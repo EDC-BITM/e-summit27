@@ -1376,6 +1376,53 @@ function texFloor() {
   return { map: c, normal: normalFromHeight(h, 1.5), rough: r };
 }
 
+/* tileable lush lawn grass — rich turf blades + dark soil undertone */
+function texLawnGrass() {
+  const W = 512, H = 512;
+  const c = cvs(W, H), x = c.getContext('2d');
+  const h = cvs(W, H), hx = h.getContext('2d');
+  const r = cvs(W, H), rx = r.getContext('2d');
+  const rnd = mulberry32(83);
+
+  /* deep mossy turf base */
+  x.fillStyle = '#182812';
+  x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'overlay'; x.globalAlpha = .55;
+  x.drawImage(fbmCanvas(W, H, 109, 5, 4, 1), 0, 0);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+
+  hx.fillStyle = '#585858';
+  hx.fillRect(0, 0, W, H);
+  rx.fillStyle = '#d4d4d4';
+  rx.fillRect(0, 0, W, H);
+
+  /* dense overlapping grass blades wrapped across edges for seamless tiling */
+  const N = 4200;
+  for (let i = 0; i < N; i++) {
+    const bx = rnd() * W, by = rnd() * H;
+    const len = 8 + rnd() * 14;
+    const ang = -Math.PI / 2 + (rnd() - .5) * 1.15;
+    const dx = Math.cos(ang) * len, dy = Math.sin(ang) * len;
+    const shade = rnd();
+    const col = shade < .35 ? '#162910' : (shade < .78 ? '#28461a' : '#3d6624');
+    const w = 1.1 + rnd() * 1.3;
+
+    [-W, 0, W].forEach(ox => {
+      [-H, 0, H].forEach(oy => {
+        const px = bx + ox, py = by + oy;
+        if (px < -20 || px > W + 20 || py < -20 || py > H + 20) return;
+        x.strokeStyle = col; x.lineWidth = w;
+        x.beginPath(); x.moveTo(px, py); x.lineTo(px + dx, py + dy); x.stroke();
+
+        hx.strokeStyle = shade > .5 ? '#b4b4b4' : '#808080'; hx.lineWidth = w;
+        hx.beginPath(); hx.moveTo(px, py); hx.lineTo(px + dx, py + dy); hx.stroke();
+      });
+    });
+  }
+
+  return { map: c, normal: normalFromHeight(h, 2.2), rough: r };
+}
+
 /* --------------------------------------------------- temple timber · cedar
    Boards, not a noise field. Three things make sawn wood read as wood and
    none of them is fbm:
@@ -1731,6 +1778,59 @@ function texLeaf() {
   x.globalCompositeOperation = 'destination-out';
   const rnd = mulberry32(3);
   for (let i = 0; i < 40; i++) { x.beginPath(); x.arc(rnd() * S, rnd() * S, rnd() * 3, 0, TAU); x.fill(); }
+  return c;
+}
+
+/* lush cascading tropical leaf-tuft cluster — fine overlapping leaflets with transparent gaps */
+function texTropicalSpray() {
+  const S = 256, c = cvs(S, S), x = c.getContext('2d');
+  const rnd = mulberry32(37);
+
+  function drawLeaflet(cx, cy, angle, len, wid, c0, c1, c2) {
+    x.save();
+    x.translate(cx, cy);
+    x.rotate(angle);
+    const g = x.createLinearGradient(0, 0, 0, len);
+    g.addColorStop(0, c0);
+    g.addColorStop(.55, c1);
+    g.addColorStop(1, c2);
+    x.fillStyle = g;
+    x.beginPath();
+    x.moveTo(0, 0);
+    x.quadraticCurveTo(wid, len * .40, 0, len);
+    x.quadraticCurveTo(-wid, len * .40, 0, 0);
+    x.closePath();
+    x.fill();
+
+    x.strokeStyle = 'rgba(185, 235, 110, 0.28)';
+    x.lineWidth = .9;
+    x.beginPath(); x.moveTo(0, 1.5); x.lineTo(0, len * .85); x.stroke();
+    x.restore();
+  }
+
+  function drawTuft(tx, ty, count, lenScale, c0, c1, c2) {
+    for (let i = 0; i < count; i++) {
+      const t = i / Math.max(1, count - 1);
+      /* fan downward and outward like drooping compound leaflets */
+      const a = (t - .5) * 2.45 + (rnd() - .5) * .32;
+      const len = (24 + rnd() * 20) * lenScale;
+      const wid = (4.2 + rnd() * 2.6) * lenScale;
+      drawLeaflet(tx + (rnd() - .5) * 8, ty + (rnd() - .5) * 6, a, len, wid, c0, c1, c2);
+    }
+  }
+
+  /* deep shaded interior sub-tufts */
+  const backTufts = [[128, 72], [86, 98], [170, 96], [104, 134], [154, 132], [128, 108]];
+  backTufts.forEach(p => drawTuft(p[0], p[1], 11, 1.05, '#0c2206', '#19400c', '#265a13'));
+
+  /* mid-tone overlapping cascading sub-tufts */
+  const midTufts = [[128, 56], [76, 86], [180, 88], [94, 122], [164, 120], [128, 148], [66, 126], [190, 124]];
+  midTufts.forEach(p => drawTuft(p[0], p[1], 10, .95, '#193d0c', '#326d18', '#4f9624'));
+
+  /* sunlit outer/upper droplet tufts */
+  const topTufts = [[128, 44], [88, 70], [168, 72], [112, 98], [148, 96], [82, 114], [174, 112], [128, 130]];
+  topTufts.forEach(p => drawTuft(p[0], p[1], 8, .82, '#285713', '#4f9624', '#86cc42'));
+
   return c;
 }
 
@@ -2525,24 +2625,33 @@ function buildShell() {
     m.position.set(r[4], r[1], r[0]); m.renderOrder = 1; scene.add(m);
   });
 
-  /* floor + podium */
+  /* floor + grassy lawn + sloped podium embankments */
   const fT = texFloor();
-  const floorMat = new THREE.MeshStandardMaterial({
-    map: tx(fT.map, { wrap: THREE.RepeatWrapping, repeat: [7, 7], aniso: 16 }),
-    normalMap: tx(fT.normal, { wrap: THREE.RepeatWrapping, repeat: [7, 7], srgb: false, aniso: 16 }),
-    roughnessMap: tx(fT.rough, { wrap: THREE.RepeatWrapping, repeat: [3.4, 3.4], srgb: false }),
-    normalScale: new THREE.Vector2(.30, .30),
-    /* The court used to carry a planar mirror and this was tuned to feed it —
-       near-polished, and metal enough to hold a reflection. With the mirror
-       gone those numbers only made the paving read as sheet metal, so it goes
-       back to being wet stone: rough, barely metallic, and lit rather than
-       reflecting. */
-    roughness: .74, metalness: .06, color: 0x69757a
+  const gT = texLawnGrass();
+  const grassFloorMat = new THREE.MeshStandardMaterial({
+    map: tx(gT.map, { wrap: THREE.RepeatWrapping, repeat: [26, 26], aniso: 16 }),
+    normalMap: tx(gT.normal, { wrap: THREE.RepeatWrapping, repeat: [26, 26], srgb: false, aniso: 16 }),
+    roughnessMap: tx(gT.rough, { wrap: THREE.RepeatWrapping, repeat: [26, 26], srgb: false }),
+    normalScale: new THREE.Vector2(.75, .75),
+    roughness: .92, metalness: .01, color: 0xa8cc88,
+    emissive: 0x0a1607, emissiveIntensity: .18
   });
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), floorMat);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(150, 150), grassFloorMat);
   floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, -18); floor.receiveShadow = true;
   scene.add(floor);
-  WORLD.floor = floor; WORLD.floorMat = floorMat;
+  WORLD.floor = floor; WORLD.floorMat = grassFloorMat;
+
+  /* central wet-slate stone court walkway leading up to the stairs */
+  const walkwayMat = new THREE.MeshStandardMaterial({
+    map: tx(fT.map, { wrap: THREE.RepeatWrapping, repeat: [1.5, 4], aniso: 16 }),
+    normalMap: tx(fT.normal, { wrap: THREE.RepeatWrapping, repeat: [1.5, 4], srgb: false, aniso: 16 }),
+    roughnessMap: tx(fT.rough, { wrap: THREE.RepeatWrapping, repeat: [1.5, 4], srgb: false }),
+    normalScale: new THREE.Vector2(.30, .30),
+    roughness: .74, metalness: .06, color: 0x69757a
+  });
+  const walkway = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 28), walkwayMat);
+  walkway.rotation.x = -Math.PI / 2; walkway.position.set(0, .012, 3.0); walkway.receiveShadow = true;
+  scene.add(walkway);
 
   /* The podium and the flight use their own material: the mirror shader below
      is only ever attached to the water-level floor, and sharing it would make
@@ -2559,6 +2668,118 @@ function buildShell() {
   scene.add(plat);
   const cope = new THREE.Mesh(new THREE.BoxGeometry(43, .34, 25), wallMat);
   cope.position.set(0, PODIUM - .17, -45); cope.receiveShadow = true; scene.add(cope);
+
+  /* Sloped grassy embankments covering the empty ground & front podium walls on both sides */
+  const SLOPE_Z0 = -13.5, SLOPE_Z1 = -33.4, SLOPE_Z2 = -43.5;
+  const slopeN = noise2D(317);
+  function slopeHeight(x, z) {
+    if (z >= SLOPE_Z0) return 0;
+    const t = clamp((SLOPE_Z0 - z) / (SLOPE_Z0 - SLOPE_Z1), 0, 1);
+    const s = t * t * (3 - 2 * t);
+    const undul = Math.sin(t * Math.PI) * .28 * fbm(slopeN, x * .11, z * .11, 3, 2, .5);
+    return clamp(s * (PODIUM - .08) + undul, 0, PODIUM + .15);
+  }
+  WORLD.slopeY = slopeHeight;
+
+  const grassSlopeMat = new THREE.MeshStandardMaterial({
+    map: tx(gT.map, { wrap: THREE.RepeatWrapping, repeat: [1, 1], aniso: 16 }),
+    normalMap: tx(gT.normal, { wrap: THREE.RepeatWrapping, repeat: [1, 1], srgb: false, aniso: 16 }),
+    roughnessMap: tx(gT.rough, { wrap: THREE.RepeatWrapping, repeat: [1, 1], srgb: false }),
+    normalScale: new THREE.Vector2(.75, .75),
+    roughness: .92, metalness: .01, color: 0xa8cc88,
+    emissive: 0x0a1607, emissiveIntensity: .18
+  });
+  WORLD.grassMat = grassSlopeMat;
+
+  const NX = 28, NZ = 26;
+  [-1, 1].forEach(side => {
+    const posA = [], uvA = [], idxA = [];
+    for (let iz = 0; iz <= NZ; iz++) {
+      const tz = iz / NZ;
+      const z = SLOPE_Z0 + tz * (SLOPE_Z2 - SLOPE_Z0);
+      const stepAt = clamp((STAIR_Z0 - z) / STAIR_RUN, 0, STEPS);
+      const stairHalf = (STAIR_W + (STEPS - stepAt) * .052) / 2;
+      const xIn = stairHalf + .38;
+      const xOut = 46.0;
+      for (let ix = 0; ix <= NX; ix++) {
+        const tx2 = ix / NX;
+        const xAbs = xIn + tx2 * (xOut - xIn);
+        const x = side * xAbs;
+        const y = slopeHeight(x, z);
+        posA.push(x, y, z);
+        uvA.push(x * .173, z * .173);
+      }
+    }
+    for (let iz = 0; iz < NZ; iz++) {
+      for (let ix = 0; ix < NX; ix++) {
+        const a = iz * (NX + 1) + ix;
+        const b = a + 1;
+        const c = a + (NX + 1);
+        const d = c + 1;
+        if (side > 0) {
+          idxA.push(a, b, c, b, d, c);
+        } else {
+          idxA.push(a, c, b, b, c, d);
+        }
+      }
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.Float32BufferAttribute(posA, 3));
+    sg.setAttribute('uv', new THREE.Float32BufferAttribute(uvA, 2));
+    sg.setIndex(idxA);
+    sg.computeVertexNormals();
+    const sm = new THREE.Mesh(sg, grassSlopeMat);
+    sm.receiveShadow = true; sm.castShadow = true;
+    scene.add(sm);
+  });
+
+  /* 3D grass tufts scattered across the slopes and lawn margins so ridges look lush */
+  const tuftCanvas = (() => {
+    const W = 128, H = 128, c = cvs(W, H), x = c.getContext('2d'), rnd = mulberry32(91);
+    for (let i = 0; i < 28; i++) {
+      const bx = W * (.18 + rnd() * .64), lean = (rnd() - .5) * 34;
+      const h = 48 + rnd() * 62;
+      const g = x.createLinearGradient(bx, H, bx + lean, H - h);
+      g.addColorStop(0, '#162810'); g.addColorStop(.55, '#2e521c'); g.addColorStop(1, '#588a32');
+      x.strokeStyle = g; x.lineWidth = 2.2 + rnd() * 2.0; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(bx, H);
+      x.quadraticCurveTo(bx + lean * .4, H - h * .55, bx + lean, H - h);
+      x.stroke();
+    }
+    return c;
+  })();
+  const tuftMat = new THREE.MeshStandardMaterial({
+    map: tx(tuftCanvas), alphaTest: .35, side: THREE.DoubleSide,
+    roughness: .88, metalness: 0, color: 0xffffff, emissive: 0x0b1706, emissiveIntensity: .16
+  });
+  const tuftGeo = new THREE.PlaneGeometry(.95, .68);
+  tuftGeo.translate(0, .30, 0);
+  WORLD.tuftMat = tuftMat; WORLD.tuftGeo = tuftGeo;
+  const tuftN = LOW ? 260 : 520;
+  const tuftInst = new THREE.InstancedMesh(tuftGeo, tuftMat, tuftN);
+  const trnd = mulberry32(551), tm4 = new THREE.Matrix4(), te = new THREE.Euler(), tq = new THREE.Quaternion(), ts = new THREE.Vector3(), tp = new THREE.Vector3(), tc = new THREE.Color();
+  for (let i = 0; i < tuftN; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const z = -6.0 - trnd() * 29.0;
+    const stepAt = clamp((STAIR_Z0 - z) / STAIR_RUN, 0, STEPS);
+    const minX = z > STAIR_Z0 ? 5.6 : (STAIR_W + (STEPS - stepAt) * .052) / 2 + .95;
+    const x = side * (minX + trnd() * 16.5);
+    const y = slopeHeight(x, z);
+    tp.set(x, y - .04, z);
+    te.set((trnd() - .5) * .22, trnd() * TAU, (trnd() - .5) * .18);
+    tq.setFromEuler(te);
+    const sc = .75 + trnd() * .85;
+    ts.set(sc, sc * (.8 + trnd() * .45), sc);
+    tm4.compose(tp, tq, ts);
+    tuftInst.setMatrixAt(i, tm4);
+    const br = .62 + trnd() * .48;
+    tc.setRGB(br * .9, br, br * .85);
+    tuftInst.setColorAt(i, tc);
+  }
+  tuftInst.instanceMatrix.needsUpdate = true;
+  if (tuftInst.instanceColor) tuftInst.instanceColor.needsUpdate = true;
+  tuftInst.frustumCulled = false;
+  scene.add(tuftInst);
 
   /* The flight. Twenty-six risers merged into one buffer — as separate meshes
      it is twenty-six draw calls for a shape nobody ever gets close to. */
@@ -2696,77 +2917,6 @@ function placeMoon() {
   WORLD.moonHalo.position.x = x;
 }
 
-function buildTorii() {
-  /* the weathering costs the gate a lot of its chroma, so the tint puts it
-     back: red lifted well past green and blue rather than a flat brightening,
-     or the vermilion comes out of the grade as brick */
-  const lac = surface(lib('lacquer', () => texLacquer()), [2, 2],
-    { color: hdr(1.72, 1.02, .94), roughness: .92, metalness: .05, normal: .75 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0x7a5d2a, roughness: .50, metalness: .60 });
-  const g = new THREE.Group();
-  const BASE = .78, H = 8.2, SPAN = 3.55;
-
-  [-1, 1].forEach(s => {
-    const col = new THREE.Mesh(new THREE.CylinderGeometry(.30, .38, H, 26), lac);
-    col.position.set(s * SPAN, BASE + H / 2, 0); col.castShadow = true; g.add(col);
-    const foot = new THREE.Mesh(new THREE.CylinderGeometry(.46, .50, .52, 26), gold);
-    foot.position.set(s * SPAN, BASE + .26, 0); foot.castShadow = true; g.add(foot);
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(.345, .345, .26, 26), gold);
-    collar.position.set(s * SPAN, BASE + H - 1.42, 0); g.add(collar);
-    /* the ornate bracket where the beams cross the column */
-    const br = new THREE.Mesh(new THREE.BoxGeometry(.86, .30, .86), gold);
-    br.position.set(s * SPAN, BASE + H - .72, 0); g.add(br);
-    const br2 = new THREE.Mesh(new THREE.BoxGeometry(.60, .52, .60), gold);
-    br2.position.set(s * SPAN, BASE + H - .34, 0); g.add(br2);
-    [-1, 1].forEach(d => {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(.24, .70, .18), gold);
-      wing.position.set(s * SPAN + d * .40, BASE + H - .62, .30); g.add(wing);
-      const wing2 = wing.clone(); wing2.position.z = -.30; g.add(wing2);
-    });
-  });
-
-  /* nuki — the straight beam that pierces the columns */
-  const nuki = new THREE.Mesh(new THREE.BoxGeometry(9.4, .52, .46), lac);
-  nuki.position.set(0, BASE + H - 2.15, 0); nuki.castShadow = true; g.add(nuki);
-
-  /* gakuzuka — the little strut at the centre */
-  const gak = new THREE.Mesh(new THREE.BoxGeometry(.46, 1.22, .40), lac);
-  gak.position.set(0, BASE + H + .10, 0); g.add(gak);
-  const gakG = new THREE.Mesh(new THREE.BoxGeometry(.60, .18, .50), gold);
-  gakG.position.set(0, BASE + H + .68, 0); g.add(gakG);
-
-  /* shimaki + kasagi — the two crowning beams, swept upward at the ends */
-  function beamPath(half, rise, power) {
-    const p = [];
-    for (let i = 0; i <= 26; i++) {
-      const u = i / 26 * 2 - 1;
-      p.push(new THREE.Vector3(u * half, Math.pow(Math.abs(u), power) * rise, 0));
-    }
-    return p;
-  }
-  const shimaki = new THREE.Mesh(sweepPoly(beamPath(5.05, .40, 2.6),
-    [[-.30, -.19], [.30, -.19], [.32, .06], [.28, .21], [-.28, .21], [-.32, .06]]), lac);
-  shimaki.position.set(0, BASE + H - .52, 0); shimaki.castShadow = true; g.add(shimaki);
-
-  const kasagi = new THREE.Mesh(sweepPoly(beamPath(5.85, .62, 2.4),
-    [[-.42, -.24], [.42, -.24], [.46, .04], [.30, .28], [-.30, .28], [-.46, .04]]), lac);
-  kasagi.position.set(0, BASE + H + .96, 0); kasagi.castShadow = true; g.add(kasagi);
-  /* a black lacquer cap along the top of the kasagi */
-  const cap = new THREE.Mesh(sweepPoly(beamPath(5.95, .62, 2.4),
-    [[-.48, .22], [.48, .22], [.48, .34], [-.48, .34]]),
-    new THREE.MeshStandardMaterial({ color: 0x120c0c, roughness: .42, metalness: .14 }));
-  cap.position.set(0, BASE + H + .96, 0); g.add(cap);
-
-  /* the gate stands at the foot of the flight, not over the court — small
-     enough that the hall keeps the top of the frame to itself */
-  /* The lowest thing on the gate is the foot of each column, and it starts
-     at BASE — so anchoring the group at y=0 left the whole torii hanging
-     BASE*scale above the court. Drop it by exactly that and the feet land. */
-  const GS = .72;
-  g.position.set(0, -BASE * GS, -8.6); g.scale.setScalar(GS);
-  scene.add(g); WORLD.torii = g;
-}
-
 function buildLantern(x, z, s, y) {
   const stone = lib('lanternStone', () => surface(lib('granite', () => texStone(17)), [1.5, 1.5],
     { color: 0x9aa5a5, metalness: 0, normal: 1.45 }));
@@ -2814,81 +2964,272 @@ function buildLantern(x, z, s, y) {
   return g;
 }
 
-function buildMaple(seed, x, z, scale) {
+function buildMaple(seed, x, z, scale, variant) {
+  const side = variant || (x < 0 ? 'left' : 'right');
   const rnd = mulberry32(seed);
-  const parts = [], tips = [];
+  const nz = noise2D(seed + 13);
+  const parts = [];
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
   const dir = new THREE.Vector3(), pos = new THREE.Vector3();
 
-  function seg(from, to, r0, r1) {
+  function seg(from, to, r0, r1, radSeg) {
     dir.subVectors(to, from);
-    const len = dir.length(); dir.normalize();
-    const geo = new THREE.CylinderGeometry(r1, r0, len, 6, 1, true);
+    const len = dir.length();
+    if (len < 1e-4) return;
+    dir.normalize();
+    const geo = new THREE.CylinderGeometry(r1, r0, len, radSeg || 7, 1, false);
     Q.setFromUnitVectors(UP, dir);
     pos.addVectors(from, to).multiplyScalar(.5);
     M.compose(pos, Q, new THREE.Vector3(1, 1, 1));
     geo.applyMatrix4(M);
     parts.push(geo);
   }
-  function branch(from, dirV, len, rad, depth) {
-    const to = from.clone().addScaledVector(dirV, len);
-    to.y += len * .10;
-    seg(from, to, rad, rad * .68);
-    if (depth >= 4 || len < .34) { tips.push(to.clone()); return; }
-    const n = depth < 2 ? 3 : 2;
-    for (let i = 0; i < n; i++) {
-      const d = dirV.clone();
-      d.x += (rnd() - .5) * 1.25; d.z += (rnd() - .5) * 1.25; d.y += .30 + rnd() * .5;
+  function limb(from, to, r0, r1, depth, maxD) {
+    seg(from, to, r0, r1, depth === 0 ? 8 : 6);
+    if (depth >= maxD) return;
+    const baseDir = new THREE.Vector3().subVectors(to, from).normalize();
+    const len = from.distanceTo(to) * (.70 + rnd() * .14);
+    for (let i = 0; i < 2; i++) {
+      const d = baseDir.clone();
+      d.x += (rnd() - .5) * .95;
+      d.z += (rnd() - .5) * .95;
+      d.y += .22 + rnd() * .32;
       d.normalize();
-      branch(to, d, len * (.62 + rnd() * .16), rad * .66, depth + 1);
+      limb(to, to.clone().addScaledVector(d, len), r1, r1 * .64, depth + 1, maxD);
     }
   }
-  const root = new THREE.Vector3(0, 0, 0);
-  seg(root, new THREE.Vector3(0, 1.5, 0), .22, .16);
-  for (let i = 0; i < 4; i++) {
-    const a = i / 4 * TAU + rnd();
-    branch(new THREE.Vector3(0, 1.5, 0), new THREE.Vector3(Math.cos(a) * .8, .8, Math.sin(a) * .8).normalize(), 1.45, .155, 0);
-  }
-  const trunk = new THREE.Mesh(mergeGeos(parts),
-    new THREE.MeshStandardMaterial({ color: 0x171413, roughness: .94, metalness: .0, side: THREE.DoubleSide }));
-  trunk.castShadow = true;
-
-  const leafGeo = new THREE.PlaneGeometry(.36, .36);
-  const leafMat = new THREE.MeshStandardMaterial({
-    map: tx(texLeaf()), color: 0x2b0406, alphaTest: .42, side: THREE.DoubleSide,
-    roughness: .86, metalness: 0, emissive: 0x080000, emissiveIntensity: .12
-  });
-  const per = LOW ? 5 : 9;
-  const inst = new THREE.InstancedMesh(leafGeo, leafMat, tips.length * per);
-  const m4 = new THREE.Matrix4(), e = new THREE.Euler(), q2 = new THREE.Quaternion(), sc = new THREE.Vector3();
-  let k = 0;
-  tips.forEach(t => {
-    for (let i = 0; i < per; i++) {
-      const p = new THREE.Vector3(t.x + (rnd() - .5) * .95, t.y + (rnd() - .5) * .8, t.z + (rnd() - .5) * .95);
-      e.set(rnd() * TAU, rnd() * TAU, rnd() * TAU);
-      q2.setFromEuler(e);
-      const s = .7 + rnd() * .75; sc.set(s, s, s);
-      m4.compose(p, q2, sc);
-      inst.setMatrixAt(k++, m4);
-    }
-  });
-  inst.instanceMatrix.needsUpdate = true;
-  inst.castShadow = false; inst.frustumCulled = false;
 
   const g = new THREE.Group();
-  g.add(trunk); g.add(inst);
-  g.position.set(x, 0, z); g.scale.setScalar(scale || 1);
-  g.rotation.y = rnd() * TAU;
+  const scTree = scale || 1;
+  const rotY = (rnd() - .5) * .22;
+  const baseY = WORLD.slopeY ? Math.max(0, WORLD.slopeY(x, z) - .08) : 0;
+
+  /* Slope-conformed grassy root collar sharing the exact ground grass texture & world UVs */
+  const moundGrid = new THREE.PlaneGeometry(4.2, 4.2, 22, 22);
+  moundGrid.rotateX(-Math.PI / 2);
+  const mp = moundGrid.attributes.position;
+  const muv = moundGrid.attributes.uv;
+  const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+  for (let i = 0; i < mp.count; i++) {
+    const lx = mp.getX(i), lz = mp.getZ(i);
+    const r2 = (lx * lx + lz * lz) / 2.2;
+    const falloff = Math.exp(-r2 * 1.45);
+    const wx = x + (lx * cosR + lz * sinR) * scTree;
+    const wz = z + (-lx * sinR + lz * cosR) * scTree;
+    const groundLocalY = WORLD.slopeY ? (WORLD.slopeY(wx, wz) - baseY) / scTree : 0;
+    const swell = (.28 + .10 * fbm(nz, lx * 1.4, lz * 1.4, 3, 2, .5)) * falloff;
+    /* taper outer rim slightly below slope so there is never an exposed edge */
+    const et = clamp((Math.hypot(lx, lz) - 1.2) / .85, 0, 1);
+    const edgeDrop = et * et * (3 - 2 * et) * .10;
+    mp.setXYZ(i, lx, groundLocalY + swell - edgeDrop, lz);
+    muv.setXY(i, wx * .173, wz * .173);
+  }
+  moundGrid.computeVertexNormals();
+  const mound = new THREE.Mesh(moundGrid,
+    WORLD.grassMat || new THREE.MeshStandardMaterial({ color: 0x1c3214, roughness: .94, metalness: 0 }));
+  mound.receiveShadow = true;
+  g.add(mound);
+
+  /* ring of 3D grass tufts around the trunk & roots to blend the base organically */
+  if (WORLD.tuftGeo && WORLD.tuftMat) {
+    const baseTufts = 34;
+    const btInst = new THREE.InstancedMesh(WORLD.tuftGeo, WORLD.tuftMat, baseTufts);
+    const bm4 = new THREE.Matrix4(), be = new THREE.Euler(), bq = new THREE.Quaternion(), bsc = new THREE.Vector3(), bp = new THREE.Vector3(), bc = new THREE.Color();
+    for (let i = 0; i < baseTufts; i++) {
+      const a = (i / baseTufts) * TAU + (rnd() - .5) * .25;
+      const rad = .48 + rnd() * 1.35;
+      const lx = Math.cos(a) * rad, lz = Math.sin(a) * rad;
+      const wx = x + (lx * cosR + lz * sinR) * scTree;
+      const wz = z + (-lx * sinR + lz * cosR) * scTree;
+      const r2 = (lx * lx + lz * lz) / 2.2;
+      const groundLocalY = WORLD.slopeY ? (WORLD.slopeY(wx, wz) - baseY) / scTree : 0;
+      const swell = .22 * Math.exp(-r2 * 1.45);
+      bp.set(lx, groundLocalY + swell - .05, lz);
+      be.set((rnd() - .5) * .20, rnd() * TAU, (rnd() - .5) * .18);
+      bq.setFromEuler(be);
+      const tsz = .68 + rnd() * .62;
+      bsc.set(tsz, tsz * (.82 + rnd() * .42), tsz);
+      bm4.compose(bp, bq, bsc);
+      btInst.setMatrixAt(i, bm4);
+      const br = .65 + rnd() * .40;
+      bc.setRGB(br * .9, br, br * .85);
+      btInst.setColorAt(i, bc);
+    }
+    btInst.instanceMatrix.needsUpdate = true;
+    if (btInst.instanceColor) btInst.instanceColor.needsUpdate = true;
+    btInst.frustumCulled = false;
+    g.add(btInst);
+  }
+
+  const barkMat = new THREE.MeshStandardMaterial({
+    color: 0x1e1713, roughness: .95, metalness: 0, side: THREE.DoubleSide
+  });
+
+  if (side === 'left') {
+    /* Left tree (single broad dome): thick fluted/buttressed trunk with spreading scaffold limbs */
+    seg(new THREE.Vector3(0, -.05, 0), new THREE.Vector3(0, 1.55, 0), .44, .30, 10);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * TAU + (rnd() - .5) * .25;
+      seg(
+        new THREE.Vector3(Math.cos(a) * .78, -.05, Math.sin(a) * .72),
+        new THREE.Vector3(Math.cos(a) * .24, .82, Math.sin(a) * .22),
+        .16, .09, 6
+      );
+    }
+    [[-1.05, 2.75, .15], [1.08, 2.75, .12], [-.25, 2.95, -.75], [.25, 2.85, .75]].forEach(t => {
+      limb(new THREE.Vector3(0, 1.40, 0), new THREE.Vector3(t[0], t[1], t[2]), .22, .14, 0, 2);
+    });
+  } else {
+    /* Right tree (twin-lobed crown): multi-stemmed trunk with open see-through gaps & pale bark accents */
+    const stems = [
+      [new THREE.Vector3(-.42, -.05, .10), new THREE.Vector3(-.88, 1.85, .14), .24, .16],
+      [new THREE.Vector3(-.02, -.05, -.08), new THREE.Vector3(-.08, 2.15, -.06), .26, .18],
+      [new THREE.Vector3(.38, -.05, .08), new THREE.Vector3(.82, 1.78, .12), .23, .15]
+    ];
+    stems.forEach(st => limb(st[0], st[1], st[2], st[3], 0, 2));
+
+    [-.34, .06].forEach(bx => {
+      const patch = new THREE.Mesh(new THREE.CylinderGeometry(.12, .15, .44, 7),
+        new THREE.MeshStandardMaterial({ color: 0x4b4a42, roughness: .92 }));
+      patch.position.set(bx, .36, .14);
+      g.add(patch);
+    });
+  }
+
+  const trunk = new THREE.Mesh(mergeGeos(parts), barkMat);
+  trunk.castShadow = true; trunk.receiveShadow = true;
+  g.add(trunk);
+
+  /* 3D canopy lobes: Left = single broad dome (5a3652a8.png), Right = twin-lobed split crown (af9a3544.png) */
+  const lobes = side === 'left' ? [
+    { c: [ .00,  4.85,  .00], rx: 2.10, ry: 2.00, rz: 1.95, n: 150 }, /* main tall dome peak */
+    { c: [-1.58, 4.10,  .12], rx: 1.75, ry: 1.55, rz: 1.62, n: 110 }, /* left upper shoulder */
+    { c: [ 1.58, 4.15,  .10], rx: 1.75, ry: 1.58, rz: 1.62, n: 110 }, /* right upper shoulder */
+    { c: [-2.35, 2.75,  .22], rx: 1.68, ry: 1.32, rz: 1.55, n: 98 },  /* broad lower-left skirt */
+    { c: [ 2.38, 2.72,  .18], rx: 1.75, ry: 1.35, rz: 1.60, n: 102 }, /* broad lower-right skirt */
+    { c: [ .00,  3.10, 1.25], rx: 1.95, ry: 1.45, rz: 1.25, n: 96 },  /* front fullness */
+    { c: [ .00,  3.25,-1.25], rx: 1.95, ry: 1.45, rz: 1.25, n: 84 }   /* rear fullness */
+  ] : [
+    { c: [-1.52, 4.55,  .08], rx: 1.72, ry: 1.65, rz: 1.58, n: 118 }, /* upper-left dome */
+    { c: [ 1.18, 5.15,  .02], rx: 1.88, ry: 1.92, rz: 1.72, n: 138 }, /* taller upper-right peak */
+    { c: [-2.22, 2.85,  .22], rx: 1.60, ry: 1.32, rz: 1.50, n: 96 },  /* lower-left skirt */
+    { c: [ 2.15, 2.85,  .18], rx: 1.65, ry: 1.35, rz: 1.52, n: 100 }, /* lower-right skirt */
+    { c: [-.15,  3.48,  .78], rx: 1.62, ry: 1.38, rz: 1.28, n: 88 },  /* front mid bridge */
+    { c: [ .02,  3.68, -.78], rx: 1.62, ry: 1.40, rz: 1.28, n: 80 }   /* rear mid bridge */
+  ];
+
+  /* deep dark-green recessed interior shadow core (well inside the leaf shells
+     so smooth geometry never pokes out as bald spots) */
+  const coreMat = new THREE.MeshStandardMaterial({
+    color: 0x040b02, roughness: 1.0, metalness: 0
+  });
+  const coreGeos = [];
+  lobes.forEach((L, li) => {
+    const cg = new THREE.SphereGeometry(1, 14, 10);
+    const cp = cg.attributes.position;
+    for (let i = 0; i < cp.count; i++) {
+      const vx = cp.getX(i), vy = cp.getY(i), vz = cp.getZ(i);
+      const d = .48 + .14 * fbm(nz, vx * 1.8 + li * 5, vy * 1.8 + vz, 3, 2, .5);
+      cp.setXYZ(i, vx * L.rx * d, vy * L.ry * d, vz * L.rz * d);
+    }
+    cg.translate(L.c[0], L.c[1], L.c[2]);
+    cg.computeVertexNormals();
+    coreGeos.push(cg);
+  });
+  const coreMesh = new THREE.Mesh(mergeGeos(coreGeos), coreMat);
+  coreMesh.castShadow = true; coreMesh.receiveShadow = true;
+  g.add(coreMesh);
+
+  const sprayTex = lib('tropicalSpray', () => tx(texTropicalSpray()));
+  const leafGeo = new THREE.PlaneGeometry(1.06, 1.06);
+  const leafMat = new THREE.MeshStandardMaterial({
+    map: sprayTex,
+    color: 0xffffff,
+    alphaTest: .42,
+    side: THREE.DoubleSide,
+    roughness: .84,
+    metalness: 0,
+    emissive: 0x0a1a04,
+    emissiveIntensity: .18
+  });
+
+  /* dense two-shell Fibonacci distribution eliminates bald spots while keeping
+     natural leaf-edge silhouettes and organic rim gaps */
+  const mult = LOW ? 1.55 : 2.55;
+  const GOLDEN = 2.399963229728653;
+  const samples = [];
+  lobes.forEach((L, li) => {
+    const layers = [
+      { rBase: .72, rJit: .10, share: .42 },
+      { rBase: .96, rJit: .14, share: .58 }
+    ];
+    layers.forEach((lay, lj) => {
+      const count = Math.round(L.n * mult * lay.share);
+      const off = (li * 13 + lj * 7) * .618;
+      for (let i = 0; i < count; i++) {
+        const t = (i + .5) / count;
+        const cosP = -.78 + t * 1.74 + (rnd() - .5) * .08;
+        const clampedCos = clamp(cosP, -.92, .99);
+        const sinP = Math.sqrt(Math.max(0, 1 - clampedCos * clampedCos));
+        const u = i * GOLDEN + off + (rnd() - .5) * .35;
+        const r = lay.rBase + (rnd() - .5) * lay.rJit;
+        const lx = L.c[0] + L.rx * r * sinP * Math.cos(u);
+        const ly = L.c[1] + L.ry * r * clampedCos;
+        const lz = L.c[2] + L.rz * r * sinP * Math.sin(u);
+        if (ly < 1.32) continue;
+        samples.push({ x: lx, y: ly, z: lz, cx: L.c[0], cy: L.c[1], cz: L.c[2], r });
+      }
+    });
+  });
+
+  const inst = new THREE.InstancedMesh(leafGeo, leafMat, samples.length);
+  const m4 = new THREE.Matrix4(), e = new THREE.Euler(), q2 = new THREE.Quaternion(), sc = new THREE.Vector3();
+  const col = new THREE.Color();
+  const out = new THREE.Vector3();
+
+  samples.forEach((s, i) => {
+    pos.set(s.x, s.y, s.z);
+    out.set(s.x - s.cx, (s.y - s.cy) * .60 - .35, s.z - s.cz).normalize();
+    e.set(
+      (rnd() - .5) * .90 - .15,
+      Math.atan2(out.x, out.z) + (rnd() - .5) * 1.45,
+      (rnd() - .5) * .65
+    );
+    q2.setFromEuler(e);
+    const sz = .90 + rnd() * .56;
+    sc.set(sz, sz * (.94 + rnd() * .18), sz);
+    m4.compose(pos, q2, sc);
+    inst.setMatrixAt(i, m4);
+
+    /* upper/outer sprays get sunlit green; inner/underside sprays get deep forest shadow */
+    const light = clamp((s.y - 1.5) / 5.2 * .52 + (s.r - .66) * 1.15 + (rnd() - .5) * .16, 0, 1);
+    col.setRGB(
+      .11 + light * .42,
+      .26 + light * .60,
+      .04 + light * .15
+    );
+    inst.setColorAt(i, col);
+  });
+
+  inst.instanceMatrix.needsUpdate = true;
+  if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  inst.castShadow = true; inst.receiveShadow = true; inst.frustumCulled = false;
+
+  g.add(inst);
+  g.position.set(x, baseY, z);
+  g.scale.setScalar(scTree);
+  g.rotation.y = rotY;
   scene.add(g);
-  /* leaves breathe in the wind */
+
+  /* foliage breathes gently in the wind */
   leafMat.onBeforeCompile = sh => {
     sh.uniforms.uT = WORLD.uT;
     sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\n' +
       'vec3 wp = (instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz;\n' +
-      'float ph = wp.x*1.7 + wp.z*1.3 + wp.y*.7;\n' +
-      'transformed.x += sin(uT*1.35 + ph)*0.055;\n' +
-      'transformed.z += cos(uT*1.05 + ph*1.3)*0.045;\n');
+      'float ph = wp.x*1.5 + wp.z*1.2 + wp.y*.6;\n' +
+      'transformed.x += sin(uT*1.2 + ph)*0.04;\n' +
+      'transformed.z += cos(uT*0.95 + ph*1.3)*0.03;\n');
   };
   return g;
 }
@@ -4626,7 +4967,6 @@ const JOBS = [
   ['Pouring the ground', () => { initGL(); WORLD.uT = { value: 0 }; buildRig(); buildLights(); }],
   ['Cutting the approach', () => buildShell()],
   ['Raising the hall', () => buildTemple()],
-  ['Setting the gate', () => buildTorii()],
   ['Placing the stones', () => {
     buildRocks();
     buildLantern(7.4, -7.0, 1.15); buildLantern(-7.6, -5.2, 1.0);
@@ -4645,9 +4985,8 @@ const JOBS = [
     });
   }],
   ['Growing the maples', () => {
-    buildMaple(71, 12.6, -13.0, 1.05); buildMaple(72, -11.8, -9.4, .95);
-    buildMaple(73, 9.2, -19.0, .82);   buildMaple(74, -14.5, -17.5, 1.0);
-    buildMaple(75, 16.5, -6.0, .88);
+    buildMaple(72, -11.6, -21.0, 1.28, 'left');
+    buildMaple(71,  11.6, -21.0, 1.28, 'right');
   }],
   ['Painting the near grass', () => buildForeground()],
   ['Cutting the word', () => buildWordmark()],
