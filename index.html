@@ -3166,7 +3166,7 @@ function buildMaple(seed, x, z, scale, variant) {
     coreGeos.push(cg);
   });
   const coreMesh = new THREE.Mesh(mergeGeos(coreGeos), coreMat);
-  coreMesh.castShadow = true; coreMesh.receiveShadow = true;
+  coreMesh.castShadow = false; coreMesh.receiveShadow = true;
   g.add(coreMesh);
 
   const sprayTex = lib('tropicalSpray', () => tx(texTropicalSpray()));
@@ -3240,7 +3240,10 @@ function buildMaple(seed, x, z, scale, variant) {
 
   inst.instanceMatrix.needsUpdate = true;
   if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
-  inst.castShadow = false; inst.receiveShadow = false; inst.frustumCulled = false;
+  inst.customDepthMaterial = lib('mapleDepthMat', () => new THREE.MeshDepthMaterial({
+    depthPacking: THREE.RGBADepthPacking, map: sprayTex, alphaTest: .42
+  }));
+  inst.castShadow = true; inst.receiveShadow = false; inst.frustumCulled = false;
 
   g.add(inst);
   g.position.set(x, baseY, z);
@@ -4231,7 +4234,7 @@ function buildLights() {
     key.shadow.mapSize.set(S, S);
     const c = key.shadow.camera;
     c.left = -26; c.right = 26; c.top = 34; c.bottom = -16; c.near = 3; c.far = 78;
-    key.shadow.bias = -0.0012; key.shadow.normalBias = .035; key.shadow.radius = 2.2;
+    key.shadow.bias = -0.0012; key.shadow.normalBias = .035; key.shadow.radius = 3.6;
   }
   scene.add(key); WORLD.key = key;
 
