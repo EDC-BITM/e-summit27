@@ -1186,6 +1186,165 @@ function texLawnGrass() {
   return { map: c, normal: normalFromHeight(h, 2.2), rough: r };
 }
 
+/* smooth weathered asphalt campus road texture (dark slate-charcoal aggregate) */
+function texCampusRoad() {
+  const W = 512, H = 512;
+  const c = cvs(W, H), x = c.getContext('2d');
+  const h = cvs(W, H), hx = h.getContext('2d');
+  const r = cvs(W, H), rx = r.getContext('2d');
+  const rnd = mulberry32(137);
+
+  x.fillStyle = '#333944';
+  x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'overlay'; x.globalAlpha = .42;
+  x.drawImage(fbmCanvas(W, H, 151, 5, 4, 1), 0, 0);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+
+  /* subtle longitudinal tire-wear & tarmac sheen bands along X */
+  for (let i = 0; i < 6; i++) {
+    const by = H * (.16 + i * .14 + (rnd() - .5) * .04);
+    const bg = x.createLinearGradient(0, by - 22, 0, by + 22);
+    bg.addColorStop(0, 'rgba(68,74,86,0)');
+    bg.addColorStop(.5, i % 2 ? 'rgba(72,78,90,.16)' : 'rgba(28,32,40,.18)');
+    bg.addColorStop(1, 'rgba(68,74,86,0)');
+    x.fillStyle = bg;
+    x.fillRect(0, by - 22, W, 44);
+  }
+
+  hx.fillStyle = '#808080'; hx.fillRect(0, 0, W, H);
+  rx.fillStyle = '#cccccc'; rx.fillRect(0, 0, W, H);
+
+  /* dense fine asphalt mineral aggregate speckles tiled across seams */
+  for (let i = 0; i < 12000; i++) {
+    const px = rnd() * W, py = rnd() * H;
+    const sz = .7 + rnd() * 1.3;
+    const t = rnd();
+    x.fillStyle = t < .38 ? 'rgba(26,30,36,.65)' : (t < .82 ? 'rgba(72,79,92,.55)' : 'rgba(116,124,138,.45)');
+    x.fillRect(px, py, sz, sz);
+    hx.fillStyle = t < .45 ? '#666666' : '#a4a4a4';
+    hx.fillRect(px, py, sz, sz);
+  }
+  rx.globalCompositeOperation = 'multiply'; rx.globalAlpha = .30;
+  rx.drawImage(fbmCanvas(W, H, 163, 4, 3, 1.2), 0, 0);
+  rx.globalAlpha = 1; rx.globalCompositeOperation = 'source-over';
+  return { map: c, normal: normalFromHeight(h, 1.4), rough: r };
+}
+
+/* alternating painted black & white campus kerb stones */
+function texCurbBW() {
+  const W = 512, H = 128;
+  const c = cvs(W, H), x = c.getContext('2d');
+  const h = cvs(W, H), hx = h.getContext('2d');
+  const rnd = mulberry32(211);
+  const hw = W / 2;
+
+  /* left half: crisp weathered off-white paint; right half: matte charcoal-black */
+  x.fillStyle = '#e0e2e8'; x.fillRect(0, 0, hw, H);
+  x.fillStyle = '#1b1e25'; x.fillRect(hw, 0, hw, H);
+
+  /* slight top-edge highlight + bottom weathering gradient */
+  const vg = x.createLinearGradient(0, 0, 0, H);
+  vg.addColorStop(0.0, 'rgba(255,255,255,.16)');
+  vg.addColorStop(0.2, 'rgba(0,0,0,0)');
+  vg.addColorStop(1.0, 'rgba(0,0,0,.38)');
+  x.fillStyle = vg; x.fillRect(0, 0, W, H);
+
+  x.globalCompositeOperation = 'overlay'; x.globalAlpha = .24;
+  x.drawImage(fbmCanvas(W, H, 223, 4, 4, 1), 0, 0);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+
+  /* fine concrete grit */
+  for (let i = 0; i < 1600; i++) {
+    const px = rnd() * W, py = rnd() * H;
+    x.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.18)';
+    x.fillRect(px, py, 1.4, 1.4);
+  }
+
+  /* mortar seams between painted curb stones */
+  x.fillStyle = 'rgba(10,12,16,.65)';
+  x.fillRect(0, 0, 3, H);
+  x.fillRect(hw - 2, 0, 4, H);
+
+  hx.fillStyle = '#909090'; hx.fillRect(0, 0, W, H);
+  hx.globalAlpha = .28; hx.drawImage(fbmCanvas(W, H, 223, 4, 5, 1), 0, 0); hx.globalAlpha = 1;
+  hx.fillStyle = '#303030';
+  hx.fillRect(0, 0, 4, H);
+  hx.fillRect(hw - 2, 0, 5, H);
+  return { map: c, normal: normalFromHeight(h, 1.8) };
+}
+
+/* carved ashlar stone texture for the monumental campus stairs */
+function texStairStone() {
+  const W = 1024, H = 512;
+  const c = cvs(W, H), x = c.getContext('2d');
+  const h = cvs(W, H), hx = h.getContext('2d');
+  const r = cvs(W, H), rx = r.getContext('2d');
+  const rnd = mulberry32(277);
+
+  x.fillStyle = '#726a6c'; x.fillRect(0, 0, W, H);
+  hx.fillStyle = '#848484'; hx.fillRect(0, 0, W, H);
+  rx.fillStyle = '#c8c8c8'; rx.fillRect(0, 0, W, H);
+
+  const rows = 4, cols = 6, rh = H / rows, cw = W / cols;
+  for (let row = 0; row < rows; row++) {
+    const shift = (row % 2) * (cw * .5);
+    for (let col = -1; col <= cols; col++) {
+      const bx = col * cw + shift, by = row * rh;
+      const t = .80 + rnd() * .38;
+      const rr = Math.round(124 * t + rnd() * 14);
+      const gg = Math.round(114 * t + rnd() * 12);
+      const bb = Math.round(112 * t + rnd() * 12);
+      x.fillStyle = 'rgb(' + rr + ',' + gg + ',' + bb + ')';
+      x.fillRect(bx + 2, by + 2, cw - 4, rh - 4);
+
+      /* worn lighter stone nosing along top lip of each course */
+      const ng = x.createLinearGradient(0, by + 2, 0, by + rh - 2);
+      ng.addColorStop(0.00, 'rgba(232,220,210,.28)');
+      ng.addColorStop(0.18, 'rgba(232,220,210,.06)');
+      ng.addColorStop(0.85, 'rgba(0,0,0,0)');
+      ng.addColorStop(1.00, 'rgba(0,0,0,.20)');
+      x.fillStyle = ng;
+      x.fillRect(bx + 2, by + 2, cw - 4, rh - 4);
+
+      /* height variation per stone block */
+      const hv = Math.round(126 + (rnd() - .5) * 32);
+      hx.fillStyle = 'rgb(' + hv + ',' + hv + ',' + hv + ')';
+      hx.fillRect(bx + 3, by + 3, cw - 6, rh - 6);
+    }
+  }
+
+  /* fine sandstone & chisel tooth grain */
+  x.globalCompositeOperation = 'overlay'; x.globalAlpha = .48;
+  x.drawImage(fbmCanvas(W, H, 281, 5, 5, 1), 0, 0);
+  x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 9000; i++) {
+    const px = rnd() * W, py = rnd() * H;
+    const sz = .9 + rnd() * 1.6;
+    x.fillStyle = rnd() > .45 ? 'rgba(22,18,20,.42)' : 'rgba(186,174,166,.26)';
+    x.fillRect(px, py, sz, sz);
+    hx.fillStyle = rnd() > .5 ? '#666666' : '#a8a8a8';
+    hx.fillRect(px, py, sz, sz);
+  }
+
+  /* crisp recessed ashlar mortar seams */
+  x.strokeStyle = 'rgba(10,10,12,.78)'; x.lineWidth = 3.5;
+  hx.strokeStyle = '#242424'; hx.lineWidth = 6;
+  for (let row = 0; row <= rows; row++) {
+    const py = row * rh;
+    x.beginPath(); x.moveTo(0, py); x.lineTo(W, py); x.stroke();
+    hx.beginPath(); hx.moveTo(0, py); hx.lineTo(W, py); hx.stroke();
+    if (row < rows) {
+      const shift = (row % 2) * (cw * .5);
+      for (let col = 0; col <= cols; col++) {
+        const px = (col * cw + shift) % W;
+        x.beginPath(); x.moveTo(px, py); x.lineTo(px, py + rh); x.stroke();
+        hx.beginPath(); hx.moveTo(px, py); hx.lineTo(px, py + rh); hx.stroke();
+      }
+    }
+  }
+  return { map: c, normal: normalFromHeight(h, 2.2), rough: r };
+}
+
 /* --------------------------------------------------- temple timber · cedar
    Boards, not a noise field. Three things make sawn wood read as wood and
    none of them is fbm:
@@ -2371,7 +2530,7 @@ function buildShell() {
   const wallNrm = tx(wallT.normal, { wrap: THREE.RepeatWrapping, repeat: [4, 1.4], srgb: false });
   const wallMat = new THREE.MeshStandardMaterial({
     map: wallMap, normalMap: wallNrm, normalScale: new THREE.Vector2(.85, .85),
-    roughness: .78, metalness: .05, color: 0x525c60
+    roughness: .78, metalness: .05, color: 0x6e7880
   });
   /* The court used to be a roofless box. It is now an open mountain approach:
      nothing encloses the frame but the night, the ridge and the fog. */
@@ -2428,31 +2587,56 @@ function buildShell() {
   scene.add(walkway);
   WORLD.walkway = walkway;
 
-  /* The podium and the flight use their own material: the mirror shader below
-     is only ever attached to the water-level floor, and sharing it would make
-     the reflection buffer sample itself. It is also deliberately matte — with
-     the floor's metalness the forty risers strobed as the camera drifted. */
-  const platMat = new THREE.MeshStandardMaterial({
-    map: tx(fT.map, { wrap: THREE.RepeatWrapping, repeat: [3, 1.2], aniso: 16 }),
-    normalMap: tx(fT.normal, { wrap: THREE.RepeatWrapping, repeat: [3, 1.2], srgb: false, aniso: 16 }),
-    normalScale: new THREE.Vector2(.18, .18), roughness: .93, metalness: .02, color: 0x58636a
+  /* The podium, campus road & stairs use matte/textured stone and asphalt materials. */
+  const rdT = texCampusRoad();
+  const roadMat = new THREE.MeshStandardMaterial({
+    map: tx(rdT.map, { wrap: THREE.RepeatWrapping, repeat: [36, 2.2], aniso: 16 }),
+    normalMap: tx(rdT.normal, { wrap: THREE.RepeatWrapping, repeat: [36, 2.2], srgb: false, aniso: 16 }),
+    roughnessMap: tx(rdT.rough, { wrap: THREE.RepeatWrapping, repeat: [36, 2.2], srgb: false }),
+    normalScale: new THREE.Vector2(.85, .85), roughness: .86, metalness: .04, color: 0xb8c0cc
   });
-  /* the podium the hall stands on */
-  const plat = new THREE.Mesh(new THREE.BoxGeometry(42, PODIUM, 24), platMat);
-  plat.position.set(0, PODIUM / 2, -45); plat.receiveShadow = true; plat.castShadow = true;
+  const cbT = texCurbBW();
+  const curbMat = new THREE.MeshStandardMaterial({
+    map: tx(cbT.map, { wrap: THREE.RepeatWrapping, repeat: [82, 1], aniso: 16 }),
+    normalMap: tx(cbT.normal, { wrap: THREE.RepeatWrapping, repeat: [82, 1], srgb: false, aniso: 16 }),
+    normalScale: new THREE.Vector2(.75, .75), roughness: .82, metalness: .04, color: 0xd0d4dc
+  });
+  const stT = texStairStone();
+  const stairMat = new THREE.MeshStandardMaterial({
+    map: tx(stT.map, { wrap: THREE.RepeatWrapping, repeat: [1, 1], aniso: 16 }),
+    normalMap: tx(stT.normal, { wrap: THREE.RepeatWrapping, repeat: [1, 1], srgb: false, aniso: 16 }),
+    roughnessMap: tx(stT.rough, { wrap: THREE.RepeatWrapping, repeat: [1, 1], srgb: false }),
+    normalScale: new THREE.Vector2(1.15, 1.15), roughness: .84, metalness: .04, color: 0xe6eaf0,
+    emissive: 0x2c262c, emissiveIntensity: .18
+  });
+
+  /* the structural podium under the hall + full-width asphalt campus road in front */
+  const plat = new THREE.Mesh(new THREE.BoxGeometry(42, PODIUM - .03, 24), roadMat);
+  plat.position.set(0, (PODIUM - .03) / 2, -45); plat.receiveShadow = true; plat.castShadow = true;
   scene.add(plat);
   const cope = new THREE.Mesh(new THREE.BoxGeometry(43, .34, 25), wallMat);
-  cope.position.set(0, PODIUM - .17, -45); cope.receiveShadow = true; scene.add(cope);
+  cope.position.set(0, PODIUM - .20, -45); cope.receiveShadow = true; scene.add(cope);
 
-  /* Sloped grassy embankments covering the empty ground & front podium walls on both sides */
-  const SLOPE_Z0 = -13.5, SLOPE_Z1 = -33.4, SLOPE_Z2 = -43.5;
+  const road = new THREE.Mesh(new THREE.BoxGeometry(250, .36, 13.5), roadMat);
+  road.position.set(0, PODIUM - .16, -39.5); road.receiveShadow = true; road.castShadow = true;
+  scene.add(road);
+  /* alternating black-and-white painted campus curbs along the road edge flanking the stairs */
+  [-1, 1].forEach(dir => {
+    const curb = new THREE.Mesh(new THREE.BoxGeometry(115, .24, .36), curbMat);
+    curb.position.set(dir * 62.45, PODIUM + .06, -32.78);
+    curb.receiveShadow = true; curb.castShadow = true;
+    scene.add(curb);
+  });
+
+  /* Sloped grassy embankments covering the empty ground up to the road curb at z = -33 */
+  const SLOPE_Z0 = -13.5, SLOPE_Z1 = -32.8, SLOPE_Z2 = -33.3;
   const slopeN = noise2D(317);
   function slopeHeight(x, z) {
     if (z >= SLOPE_Z0) return 0;
     const t = clamp((SLOPE_Z0 - z) / (SLOPE_Z0 - SLOPE_Z1), 0, 1);
     const s = t * t * (3 - 2 * t);
     const undul = Math.sin(t * Math.PI) * .28 * fbm(slopeN, x * .11, z * .11, 3, 2, .5);
-    return clamp(s * (PODIUM - .08) + undul, 0, PODIUM + .15);
+    return clamp(s * (PODIUM - .06) + undul, 0, PODIUM - .04);
   }
   WORLD.slopeY = slopeHeight;
 
@@ -2535,9 +2719,10 @@ function buildShell() {
   const trnd = mulberry32(551), tm4 = new THREE.Matrix4(), te = new THREE.Euler(), tq = new THREE.Quaternion(), ts = new THREE.Vector3(), tp = new THREE.Vector3(), tc = new THREE.Color();
   for (let i = 0; i < tuftN; i++) {
     const side = i % 2 === 0 ? -1 : 1;
-    const z = -6.0 - trnd() * 29.0;
+    /* keep grass strictly on the side slopes before the top road curb (z = -32.8) and clear of stairs */
+    const z = -6.0 - trnd() * 25.0;
     const stepAt = clamp((STAIR_Z0 - z) / STAIR_RUN, 0, STEPS);
-    const minX = z > STAIR_Z0 ? 5.6 : (STAIR_W + (STEPS - stepAt) * .052) / 2 + .95;
+    const minX = z > STAIR_Z0 ? 5.8 : (STAIR_W + (STEPS - stepAt) * .052) / 2 + 1.45;
     const x = side * (minX + trnd() * 16.5);
     const y = slopeHeight(x, z);
     tp.set(x, y - .04, z);
@@ -2561,9 +2746,9 @@ function buildShell() {
   const mobTuftInst = new THREE.InstancedMesh(tuftGeo, tuftMat, mobTuftN);
   const mrnd = mulberry32(719);
   for (let i = 0; i < mobTuftN; i++) {
-    /* cluster half along center-front (Hero bottom) and half along left-front (Chapter 01 ground) */
+    /* cluster half along foreground bottom (Hero) and half along left-front (Chapter 01), clear of stair threshold */
     const cluster = i % 2;
-    const z = cluster ? (2.0 + mrnd() * 14.5) : (-4.6 + mrnd() * 17.5);
+    const z = cluster ? (2.0 + mrnd() * 14.5) : (1.5 + mrnd() * 13.0);
     const x = cluster ? (-10.2 + mrnd() * 8.4) : (-5.5 + mrnd() * 11.2);
     tp.set(x, -.02, z);
     te.set((mrnd() - .5) * .24, mrnd() * TAU, (mrnd() - .5) * .20);
@@ -2583,18 +2768,27 @@ function buildShell() {
   WORLD.mobTuft = mobTuftInst;
   scene.add(mobTuftInst);
 
-  /* The flight. Twenty-six risers merged into one buffer — as separate meshes
-     it is twenty-six draw calls for a shape nobody ever gets close to. */
+  /* The flight. Forty risers merged into one buffer with per-step proportional
+     stone-block UVs so carved masonry grain reads cleanly on every tread and riser. */
   const treads = [], cheeks = [];
   for (let i = 0; i < STEPS; i++) {
     const y = (i + 1) * (PODIUM / STEPS), z = STAIR_Z0 - (i + .5) * STAIR_RUN;
     const w = STAIR_W + (STEPS - i) * .052;               /* splayed at the foot */
-    treads.push(new THREE.BoxGeometry(w, PODIUM / STEPS + .04, STAIR_RUN + .04)
-      .translate(0, y - (PODIUM / STEPS) / 2, z));
+    const tg = new THREE.BoxGeometry(w, PODIUM / STEPS + .04, STAIR_RUN + .04);
+    const uvs = tg.attributes.uv, nrm = tg.attributes.normal;
+    const vOff = (i % 4) * .25;
+    for (let v = 0; v < uvs.count; v++) {
+      const ny = Math.abs(nrm.getY(v)), nz = Math.abs(nrm.getZ(v));
+      const uVal = uvs.getX(v) * (w / 4.2);
+      const vVal = (ny > .5 ? uvs.getY(v) * .25 : (nz > .5 ? uvs.getY(v) * .22 : uvs.getY(v) * .25)) + vOff;
+      uvs.setXY(v, uVal, vVal);
+    }
+    tg.translate(0, y - (PODIUM / STEPS) / 2, z);
+    treads.push(tg);
     [-1, 1].forEach(s => cheeks.push(new THREE.BoxGeometry(.9, 1.5, STAIR_RUN + .06)
       .translate(s * (w / 2 + .45), y - .3, z)));
   }
-  const stair = new THREE.Mesh(mergeGeos(treads), platMat);
+  const stair = new THREE.Mesh(mergeGeos(treads), stairMat);
   stair.receiveShadow = true; stair.castShadow = true; scene.add(stair);
   const rail = new THREE.Mesh(mergeGeos(cheeks), wallMat);
   rail.receiveShadow = true; rail.castShadow = true; scene.add(rail);
@@ -2646,10 +2840,11 @@ function buildTemple() {
   const W = H * (bw / bh);
   const bldgMat = new THREE.MeshBasicMaterial({
     map: tx(c, { aniso: 4 }),
-    color: 0xd6cbc0,
+    color: hdr(1.26, 1.20, 1.12),
     transparent: false,
     alphaTest: .45,
     depthWrite: true,
+    toneMapped: false,
     fog: true
   });
   const bldg = new THREE.Mesh(new THREE.PlaneGeometry(W, H), bldgMat);
@@ -2671,7 +2866,7 @@ function buildTemple() {
       const wMap = tx(wc, { wrap: THREE.RepeatWrapping, repeat: [reps, 1], aniso: 4 });
       const wing = new THREE.Mesh(new THREE.PlaneGeometry(extW, H),
         new THREE.MeshBasicMaterial({
-          map: wMap, color: 0xd6cbc0, transparent: false, alphaTest: .45, depthWrite: true, fog: true
+          map: wMap, color: hdr(1.26, 1.20, 1.12), transparent: false, alphaTest: .45, depthWrite: true, toneMapped: false, fog: true
         }));
       wing.position.set(dir * (joinX + extW / 2), F + H / 2 - .35, TEMPLE_Z + 1.48);
       wing.renderOrder = 3;
@@ -4262,7 +4457,7 @@ function layoutWord() {
   const s = Math.min(maxW / WORD.ink.w, maxH / WORD.ink.asc);
   /* on a tall frame the mounds sit near mid-height, so the baseline has to
      ride above them or the whole word disappears into the grass */
-  const base = hit(0, narrow ? -.18 : -.34);
+  const base = hit(0, narrow ? -.08 : -.34);
   WORD.group.scale.setScalar(s);
   WORD.group.position.set(-WORD.ink.cx * s, base.y, WORD_Z);
   WORD.rise = WORD.ink.asc * s * 1.25;
