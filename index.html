@@ -2426,6 +2426,7 @@ function buildShell() {
   const walkway = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 28), walkwayMat);
   walkway.rotation.x = -Math.PI / 2; walkway.position.set(0, .012, 3.0); walkway.receiveShadow = true;
   scene.add(walkway);
+  WORLD.walkway = walkway;
 
   /* The podium and the flight use their own material: the mirror shader below
      is only ever attached to the water-level floor, and sharing it would make
@@ -2554,6 +2555,33 @@ function buildShell() {
   if (tuftInst.instanceColor) tuftInst.instanceColor.needsUpdate = true;
   tuftInst.frustumCulled = false;
   scene.add(tuftInst);
+
+  /* mobile-only foreground floor 3D grass tufts so front court & Chapter 01 blend organically */
+  const mobTuftN = 260;
+  const mobTuftInst = new THREE.InstancedMesh(tuftGeo, tuftMat, mobTuftN);
+  const mrnd = mulberry32(719);
+  for (let i = 0; i < mobTuftN; i++) {
+    /* cluster half along center-front (Hero bottom) and half along left-front (Chapter 01 ground) */
+    const cluster = i % 2;
+    const z = cluster ? (2.0 + mrnd() * 14.5) : (-4.6 + mrnd() * 17.5);
+    const x = cluster ? (-10.2 + mrnd() * 8.4) : (-5.5 + mrnd() * 11.2);
+    tp.set(x, -.02, z);
+    te.set((mrnd() - .5) * .24, mrnd() * TAU, (mrnd() - .5) * .20);
+    tq.setFromEuler(te);
+    const sc = .60 + mrnd() * .68;
+    ts.set(sc * 1.15, sc * (.85 + mrnd() * .45), sc * 1.15);
+    tm4.compose(tp, tq, ts);
+    mobTuftInst.setMatrixAt(i, tm4);
+    const br = .45 + mrnd() * .38;
+    tc.setRGB(br * .56, br * .64, br * .34);
+    mobTuftInst.setColorAt(i, tc);
+  }
+  mobTuftInst.instanceMatrix.needsUpdate = true;
+  if (mobTuftInst.instanceColor) mobTuftInst.instanceColor.needsUpdate = true;
+  mobTuftInst.frustumCulled = false;
+  mobTuftInst.visible = false;
+  WORLD.mobTuft = mobTuftInst;
+  scene.add(mobTuftInst);
 
   /* The flight. Twenty-six risers merged into one buffer — as separate meshes
      it is twenty-six draw calls for a shape nobody ever gets close to. */
@@ -3110,18 +3138,72 @@ function buildForeground() {
     ['grassNear', texGrassCutout(303, { crest: .42, peak: .62, wide: .48, blades: 16000, len: 50, warm: .85, crest2: .42, crest3: .44 }),
                   -1.9,  2.37,  5.6, 12,  6, .092],
     ['rockNear',  texRockCutout(606, { blobs: [[.18, .86, .54, .44], [.54, 1.02, .50, .36], [.86, .92, .40, .32]] }),
-                  -6.6,  1.45,  6.0, 9, 6, .008]
+                  -6.6,  1.45,  6.0, 9, 6, .008],
+    /* mobile-only extra foreground grass vector sheets for Hero center-front & Chapter 01 approach */
+    ['grassMob1', texGrassCutout(707, { w: 512, h: 256, crest: .52, peak: .54, wide: .52, blades: 6500, len: 38, warm: .75, crest2: .36, crest3: .38 }),
+                   0.8,  1.60,  9.6, 11, 4.6, .072, true],
+    ['grassMob2', texGrassCutout(808, { w: 512, h: 256, crest: .44, peak: .58, wide: .54, blades: 6500, len: 42, warm: .82, crest2: .40, crest3: .42 }),
+                  -1.0,  1.25, 12.8, 12, 4.6, .085, true],
+    ['grassMob3', texGrassCutout(707, { w: 512, h: 256, crest: .48, peak: .56, wide: .54, blades: 6500, len: 40, warm: .78, crest2: .38, crest3: .36 }),
+                  -4.6,  1.55, 12.6, 13, 5.0, .078, true],
+    ['grassMob4', texGrassCutout(808, { w: 512, h: 256, crest: .55, peak: .56, wide: .56, blades: 6500, len: 44, warm: .84, crest2: -.36, crest3: .40 }),
+                  -5.6,  1.25, 14.8, 12, 4.6, .090, true]
   ];
   WORLD.fg = [];
   layers.forEach(L => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(L[5], L[6], 12, 12), cutoutMaterial(L[1], L[7]));
     m.position.set(L[2], L[3], L[4]);
+    m.userData.basePos = { x: L[2], y: L[3], z: L[4] };
+    m.userData.mobileOnly = !!L[8];
+    if (m.userData.mobileOnly) m.visible = false;
     m.renderOrder = 20 + WORLD.fg.length;
     m.name = L[0];
     m.frustumCulled = false;
     scene.add(m);
     WORLD.fg.push(m);
   });
+  placeForegroundMobile();
+}
+
+/* On narrow mobile viewports fitAspect steps the camera back (+Z) and widens
+   FOV, leaving a bare gap below the foreground grass over the front court;
+   pull foreground grass forward and expand lawn texture over that floor area. */
+function placeForegroundMobile() {
+  const mob = vpW() <= 820 ? aspectFix() : 0;
+  WORLD.isMob = mob > 0;
+  if (WORLD.fg) {
+    /* [dx, dy, dz, scaleY] */
+    const OFF = {
+      grassFar:  [ 0.0, -0.15, 3.6, 1.10 ],
+      rockLeft:  [ 2.4, -0.15, 2.6, 1.00 ],
+      grassMid:  [-1.0, -0.22, 4.8, 1.18 ],
+      grassNear: [ 0.7, -0.20, 5.0, 1.20 ],
+      rockNear:  [ 3.1, -0.25, 4.0, 1.00 ]
+    };
+    WORLD.fg.forEach(m => {
+      if (m.userData.mobileOnly) {
+        m.visible = WORLD.isMob;
+        return;
+      }
+      const b = m.userData.basePos;
+      const o = OFF[m.name];
+      if (!b || !o) return;
+      m.position.set(b.x + mob * o[0], b.y + mob * o[1], b.z + mob * o[2]);
+      m.scale.set(1, lerp(1, o[3], mob), 1);
+    });
+  }
+  if (WORLD.mobTuft) WORLD.mobTuft.visible = WORLD.isMob;
+  if (WORLD.walkway) {
+    const sy = lerp(1, 0.22, mob);
+    WORLD.walkway.scale.y = sy;
+    WORLD.walkway.position.z = -11.0 + 14.0 * sy;
+  }
+  if (WORLD.floorMat) {
+    const rx = lerp(48, 22, mob), ry = lerp(38, 18, mob);
+    [WORLD.floorMat.map, WORLD.floorMat.normalMap, WORLD.floorMat.roughnessMap].forEach(t => {
+      if (t) t.repeat.set(rx, ry);
+    });
+  }
 }
 
 /* --------------------------------------------------- the giant wordmark */
@@ -4541,6 +4623,7 @@ function resize() {
   if (WORLD.embers) WORLD.embers.material.uniforms.uSize.value = h * renderer.getPixelRatio() * .5;
   if (WISP.mesh) WISP.mesh.material.uniforms.uPx.value = h * renderer.getPixelRatio();
   placeMoon();
+  placeForegroundMobile();
   layoutWord();
   measure();
 }
@@ -4608,7 +4691,7 @@ function updateWorld(dt) {
     m.material.opacity = a;
     const needT = a < .995;
     if (m.material.transparent !== needT) { m.material.transparent = needT; m.material.needsUpdate = true; }
-    m.visible = a > .006;
+    m.visible = (!m.userData.mobileOnly || WORLD.isMob) && a > .006;
   });
   updateLeaves(dt);
   updateWisps(dt);
