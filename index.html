@@ -2175,7 +2175,7 @@ function initGL() {
      moved the hall by 0.18 of a luminance unit, the fog colour moves it
      properly. And it reaches by distance, so the foreground does not
      follow it down. */
-  scene.fog = new THREE.FogExp2(0x4a293a, 0.0122);
+  scene.fog = new THREE.FogExp2(0x462b38, 0.0074);
   scene.background = new THREE.Color(0x3a1e2d);
   camera = new THREE.PerspectiveCamera(36, vpW() / vpH(), .35, 220);
   scene.add(camera);
@@ -2646,7 +2646,7 @@ function buildTemple() {
   const W = H * (bw / bh);
   const bldgMat = new THREE.MeshBasicMaterial({
     map: tx(c, { aniso: 4 }),
-    color: 0xa07e88,
+    color: 0xd6cbc0,
     transparent: false,
     alphaTest: .45,
     depthWrite: true,
@@ -2671,7 +2671,7 @@ function buildTemple() {
       const wMap = tx(wc, { wrap: THREE.RepeatWrapping, repeat: [reps, 1], aniso: 4 });
       const wing = new THREE.Mesh(new THREE.PlaneGeometry(extW, H),
         new THREE.MeshBasicMaterial({
-          map: wMap, color: 0xa07e88, transparent: false, alphaTest: .45, depthWrite: true, fog: true
+          map: wMap, color: 0xd6cbc0, transparent: false, alphaTest: .45, depthWrite: true, fog: true
         }));
       wing.position.set(dir * (joinX + extW / 2), F + H / 2 - .35, TEMPLE_Z + 1.48);
       wing.renderOrder = 3;
@@ -2682,18 +2682,18 @@ function buildTemple() {
 
   scene.add(g); WORLD.temple = g;
 
-  /* gentle warm glow over the steps without washing out the building */
+  /* subtle warm glow over the top of the steps without tinting the building pink */
   const spill = new THREE.Mesh(new THREE.PlaneGeometry(34, 16),
-    new THREE.MeshBasicMaterial({ map: tx(texGlow('rgba(220,120,120,.55)', 'rgba(180,75,95,.20)')),
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .14 }));
+    new THREE.MeshBasicMaterial({ map: tx(texGlow('rgba(235,175,115,.40)', 'rgba(200,125,85,.15)')),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .08 }));
   spill.position.set(0, F + 3.0, TEMPLE_Z + 5.6); spill.renderOrder = 2;
   scene.add(spill); WORLD.hallHalo = spill;
 
-  /* light sunset haze separating the building from the ridge behind it */
+  /* light atmospheric sunset haze drifting softly across the building */
   const mist = new THREE.Mesh(new THREE.PlaneGeometry(72, 22),
-    new THREE.MeshBasicMaterial({ map: tx(texGlow('rgba(215,125,130,.38)', 'rgba(180,85,110,.16)')),
-      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .10 }));
-  mist.position.set(0, F - 1.4, TEMPLE_Z + 10); mist.renderOrder = 2; scene.add(mist);
+    new THREE.MeshBasicMaterial({ map: tx(texGlow('rgba(225,155,145,.36)', 'rgba(185,105,120,.15)')),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: .11 }));
+  mist.position.set(0, F - 1.4, TEMPLE_Z + 9.0); mist.renderOrder = 2; scene.add(mist);
 }
 
 /* --------------------------------------------------- the vermilion moon
@@ -3229,14 +3229,29 @@ function loadWordmarkImg() {
 function buildWordmark() {
   const w = (wordImg && wordImg.naturalWidth) || 815;
   const h = (wordImg && wordImg.naturalHeight) || 184;
-  const c = cvs(w, h), x = c.getContext('2d');
-  if (wordImg) x.drawImage(wordImg, 0, 0, w, h);
+  const P = 24, cw = w + P * 2, ch = h + P * 2;
+  const c = cvs(cw, ch), x = c.getContext('2d');
+  if (wordImg) {
+    /* soft layered drop shadow so white/crimson wordmark separates crisply from the building */
+    x.save();
+    x.shadowColor = 'rgba(10, 3, 8, 0.85)';
+    x.shadowBlur = 20;
+    x.shadowOffsetX = 0;
+    x.shadowOffsetY = 5;
+    x.drawImage(wordImg, P, P, w, h);
+    x.shadowColor = 'rgba(18, 6, 14, 0.55)';
+    x.shadowBlur = 8;
+    x.shadowOffsetY = 2;
+    x.drawImage(wordImg, P, P, w, h);
+    x.restore();
+    x.drawImage(wordImg, P, P, w, h);
+  }
 
   const group = new THREE.Group();
   WORD.glyphs = [];
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
-    new THREE.MeshBasicMaterial({ map: tx(c, { aniso: 16 }), transparent: true,
-      depthWrite: false, side: THREE.DoubleSide, fog: true, opacity: 1 }));
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(cw, ch),
+    new THREE.MeshBasicMaterial({ map: tx(c, { aniso: 16 }), color: hdr(1.28, 1.24, 1.26),
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false, opacity: 1 }));
   mesh.position.set(w / 2, h / 2, 0);
   mesh.renderOrder = 12;
   mesh.frustumCulled = false;
@@ -4242,12 +4257,12 @@ function layoutWord() {
   const narrow = asp < 1.05;
   /* Cap desktop height against viewport height so 16:9 screens keep clear of
      both the hero paragraph and the bottom-right preview card. */
-  const maxW = (R.x - L.x) * (narrow ? .88 : .80);
-  const maxH = (hit(0, 1).y - hit(0, -1).y) * (narrow ? .50 : .265);
+  const maxW = (R.x - L.x) * (narrow ? .93 : .84);
+  const maxH = (hit(0, 1).y - hit(0, -1).y) * (narrow ? .54 : .29);
   const s = Math.min(maxW / WORD.ink.w, maxH / WORD.ink.asc);
   /* on a tall frame the mounds sit near mid-height, so the baseline has to
      ride above them or the whole word disappears into the grass */
-  const base = hit(0, narrow ? -.16 : -.30);
+  const base = hit(0, narrow ? -.18 : -.34);
   WORD.group.scale.setScalar(s);
   WORD.group.position.set(-WORD.ink.cx * s, base.y, WORD_Z);
   WORD.rise = WORD.ink.asc * s * 1.25;
@@ -4636,7 +4651,7 @@ function updateWorld(dt) {
   RIG.focusAmt = damp(RIG.focusAmt, RIG.focus >= 0 ? 1 : 0, 5, dt);
   const pulse = Math.sin(clock * 1.9) * .5 + .5;
   const f = RIG.focusAmt;
-  if (WORLD.hallHalo) WORLD.hallHalo.material.opacity = .14 + f * .08 + Math.sin(clock * .6) * .02;
+  if (WORLD.hallHalo) WORLD.hallHalo.material.opacity = .08 + f * .06 + Math.sin(clock * .6) * .02;
   if (WORLD.hallLight) WORLD.hallLight.intensity = 2.0 * (1 + f * .25) * (1 + Math.sin(clock * .43) * .045);
   /* the moon only breathes — the haze in front of it is what actually moves */
   if (WORLD.moonHalo) WORLD.moonHalo.material.opacity = .44 + f * .10 + Math.sin(clock * .34) * .05;
