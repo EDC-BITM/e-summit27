@@ -18,6 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <link rel="stylesheet" href="/secret-pathways-assets/fonts.css" />
       </head>
       <body
+        suppressHydrationWarning
         data-layout-hero="b"
         data-layout-story="b"
         data-layout-gallery="b"
