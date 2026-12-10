@@ -5,7 +5,7 @@ import About from "./components/sections/about/About";
 import Events from "./components/sections/events/Events";
 import Footer from "./components/sections/footer/Footer";
 import Hero from "./components/sections/hero/Hero";
-import Speakers from "./components/sections/speakers/Speakers";
+import PastSpeakers from "./components/sections/pastSpeakers/pastSpeakers";
 import Venue from "./components/sections/venue/Venue";
 
 declare global {
@@ -43,7 +43,7 @@ export default function HomePage() {
       <div className="page" id="top">
         <Hero />
         <About />
-        <Speakers />
+        <PastSpeakers />
         <Events />
         <Venue />
         <Footer />

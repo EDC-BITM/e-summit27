@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "./components/sections/hero/hero.css";
 import "./components/sections/about/about.css";
-import "./components/sections/speakers/speakers.css";
+import "./components/sections/pastSpeakers/pastSpeakers.css";
 import "./components/sections/events/events.css";
 import "./components/sections/venue/venue.css";
 import "./components/sections/footer/footer.css";
