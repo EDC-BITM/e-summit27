@@ -1,38 +1,30 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Anton, Bricolage_Grotesque, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { Reticle } from "@/components/layout/Reticle";
 import "./globals.css";
-import "./components/sections/hero/hero.css";
-import "./components/sections/about/about.css";
-import "./components/sections/speakers/speakers.css";
-import "./components/sections/events/events.css";
-import "./components/sections/venue/venue.css";
-import "./components/sections/footer/footer.css";
+
+const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton", display: "swap" });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
+const jetbrains = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "E-Summit 2026 | EDC BIT Mesra",
+  title: "E-Summit '27 | EDC BIT Mesra",
   description:
-    "The official website of E-Summit 2026, organized by the Entrepreneurship Development Cell (EDC) of BIT Mesra. Join us for innovation, networking, and entrepreneurial opportunities.",
-  icons: {
-    icon: "/secret-pathways-assets/generated/edc-globe-logo.webp",
-  },
+    "E-Summit '27 — BIT Mesra's flagship entrepreneurship festival, organised by the Entrepreneurship Development Cell. Three days of keynotes, competitions, investors and founders.",
+  icons: { icon: "/images/edc-logo.webp" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0e0b14",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="stylesheet" href="/secret-pathways-assets/fonts.css" />
-      </head>
-      <body
-        suppressHydrationWarning
-        data-layout-hero="b"
-        data-layout-story="b"
-        data-layout-gallery="b"
-        data-layout-curriculum="b"
-        data-layout-closing="b"
-        data-layout-footer="b"
-      >
+    <html lang="en" className={`${anton.variable} ${bricolage.variable} ${jetbrains.variable}`}>
+      <body suppressHydrationWarning>
         {children}
+        <Reticle />
       </body>
     </html>
   );
