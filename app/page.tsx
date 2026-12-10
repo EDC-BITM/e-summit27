@@ -1,54 +1,44 @@
-"use client";
-
-import { useEffect } from "react";
-import About from "./components/sections/about/About";
-import Events from "./components/sections/events/Events";
-import Footer from "./components/sections/footer/Footer";
-import Hero from "./components/sections/hero/Hero";
-import Speakers from "./components/sections/speakers/Speakers";
-import Venue from "./components/sections/venue/Venue";
-
-declare global {
-  interface Window {
-    __esummitLoadPromise?: Promise<void>;
-  }
-}
-
-function loadScript(src: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const script = document.createElement("script");
-    script.src = src;
-    script.async = false;
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error(`Unable to load ${src}`));
-    document.body.appendChild(script);
-  });
-}
+import { Cheats } from "@/components/layout/Cheats";
+import { Footer } from "@/components/layout/Footer";
+import { Header } from "@/components/layout/Header";
+import { Preloader } from "@/components/layout/Preloader";
+import { SectionRail } from "@/components/layout/SectionRail";
+import { SmoothScroll } from "@/components/layout/SmoothScroll";
+import { About } from "@/components/sections/About";
+import { CampusMapSection } from "@/components/sections/CampusMapSection";
+import { Countdown } from "@/components/sections/Countdown";
+import { Events } from "@/components/sections/Events";
+import { Faq } from "@/components/sections/Faq";
+import { Finale } from "@/components/sections/Finale";
+import { Hero } from "@/components/sections/Hero";
+import { HowToJoin } from "@/components/sections/HowToJoin";
+import { Roles } from "@/components/sections/Roles";
+import { Speakers } from "@/components/sections/Speakers";
+import { Tape } from "@/components/ui/Tape";
+import { tapeRoles } from "@/lib/content";
 
 export default function HomePage() {
-  useEffect(() => {
-    if (!window.__esummitLoadPromise) {
-      window.__esummitLoadPromise = (async () => {
-        await loadScript("/secret-pathways-assets/three.min.js");
-        await loadScript("/secret-pathways-assets/esummit.js");
-      })();
-      window.__esummitLoadPromise.catch((error) => {
-        console.error("E-Summit initialization failed:", error);
-      });
-    }
-  }, []);
-
   return (
-    <main>
-      <div className="page" id="top">
+    <>
+      <Preloader />
+      <SmoothScroll />
+      <Header />
+      <SectionRail />
+      <main>
         <Hero />
+        <Tape items={tapeRoles} rotate={-2} className="mt-10" />
         <About />
-        <Speakers />
+        <CampusMapSection />
         <Events />
-        <Venue />
-        <Footer />
-      </div>
-      <div className="rail" id="rail" />
-    </main>
+        <Speakers />
+        <HowToJoin />
+        <Countdown />
+        <Roles />
+        <Faq />
+        <Finale />
+      </main>
+      <Footer />
+      <Cheats />
+    </>
   );
 }
