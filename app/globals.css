@@ -1,6 +1,26 @@
 @import "tailwindcss";
+@import "../app_styles/kinetic-nav.css";
+@import "../app_styles/transitions.css";
 
-/* ------------------------------------------------------------------ tokens */
+/* ------------------------------------------------------------------ new design root tokens */
+:root {
+  --color-primary: #6366f1;
+  --color-dark: #131313;
+  --color-neutral-100: #f5f5f5;
+  --color-neutral-200: #e5e5e5;
+  --color-neutral-300: #d4d4d4;
+  --color-neutral-800: #262626;
+  --size-container: 1400px;
+  --container-padding: 2em;
+  --section-padding: 4em;
+  --gap: 1.5em;
+  --cubic-default: cubic-bezier(0.65, 0.05, 0, 1);
+
+  --background: #07020a;
+  --foreground: #fff8e6;
+}
+
+/* ------------------------------------------------------------------ preserved EDC tokens */
 @theme {
   --color-ink: #0e0b14;
   --color-ink-2: #17121f;
@@ -59,8 +79,9 @@
 /* ------------------------------------------------------------------ base */
 @layer base {
   html {
-    background: var(--color-ink);
+    background-color: #07020a;
     color-scheme: dark;
+    scrollbar-color: rgba(240, 64, 122, 0.45) #07020a;
     -webkit-text-size-adjust: 100%;
   }
   html.lenis,
@@ -71,24 +92,25 @@
     scroll-behavior: auto !important;
   }
   body {
-    background: var(--color-ink);
-    color: var(--color-cream);
-    font-family: var(--font-body);
-    font-weight: 500;
+    margin: 0;
+    min-height: 100vh;
+    background-color: #07020a;
+    color: #fff8e6;
+    font-family: var(--font-sora), "Sora", "Avenir Next", "Segoe UI", system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
   body.is-loading {
     overflow: hidden;
   }
   ::selection {
-    background: var(--color-pink);
-    color: var(--color-ink);
+    background: rgba(240, 64, 122, 0.38);
+    color: #fff8e6;
   }
   :focus-visible {
-    outline: 2px dashed var(--color-yellow);
-    outline-offset: 4px;
+    outline: 2px solid #ffd678;
+    outline-offset: 2px;
   }
   /* The Reticle component replaces the pointer on mouse devices. */
   html.has-reticle,

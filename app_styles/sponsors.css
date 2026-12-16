@@ -1,0 +1,85 @@
+/* ============ Sponsors: liquid drops leave the coin's rim and set into tiles -> 3 rows -> rows loop sideways on their own ============
+   No background of its own: the page background, glow and 3D coin canvas show straight through.
+   Tile colours = the speaker-card palette (#1a0410 -> #450a22, accent #ff0a5c / #ff0a5c at .35).
+*/
+
+#sponsors{
+  position:relative;
+  height:480vh;               /* scroll distance: the stairs ripple away, the coin comes up, the drops leave it and set; then the rows keep moving by themselves */
+}
+
+.sp-stage{
+  position:sticky;top:0;height:100vh;overflow:hidden;   /* pinned while the rows form */
+}
+
+.sp-title{
+  position:absolute;left:0;right:0;top:12vh;margin:0;z-index:3;
+  text-align:center;font-size:clamp(20px,3.2vw,40px);font-weight:700;letter-spacing:.02em;
+  color:#fff;pointer-events:none;
+  text-shadow:0 2px 18px rgba(3,0,1,.8);
+}
+.sp-title small{
+  display:block;margin-top:6px;font-size:12px;font-weight:400;letter-spacing:.2em;
+  text-transform:uppercase;color:rgba(255,205,225,.68);
+}
+
+.sp-grid{position:absolute;inset:0;z-index:2}
+.sp-liquid{position:absolute;left:0;top:0;width:100%;height:100%;z-index:1;pointer-events:none}   /* drawn in sponsors.js */
+
+/* one tile. size + position are set from JS (--sp-size) */
+.sp-tile{
+  position:absolute;left:0;top:0;
+  width:var(--sp-size,120px);height:var(--sp-size,120px);
+  margin:calc(var(--sp-size,120px) / -2) 0 0 calc(var(--sp-size,120px) / -2);
+  border-radius:calc(var(--sp-size,120px) * .17);
+  background:linear-gradient(160deg,#1a0410,#450a22);
+  border:1px solid rgba(255,10,92,.35);
+  box-shadow:0 10px 22px rgba(0,0,0,.44),inset 0 1px 0 rgba(255,150,190,.18);
+  display:grid;place-items:center;
+  color:inherit;text-decoration:none;
+  will-change:transform;
+  contain:layout style;
+  pointer-events:none;
+  transition:border-color .25s,box-shadow .25s;
+}
+.sp-tile.is-live{pointer-events:auto}
+a.sp-tile.is-live:hover,.sp-tile.is-live:hover{
+  border-color:#ff0a5c;
+  box-shadow:0 18px 38px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,150,190,.3),0 0 30px rgba(255,10,92,.4);
+}
+/* dashed logo slot (shown only until a real logo is supplied) */
+.sp-tile::after{
+  content:"";position:absolute;inset:14%;border-radius:calc(var(--sp-size,120px) * .09);
+  border:1px dashed rgba(255,170,205,.4);pointer-events:none;
+}
+.sp-tile.has-logo::after{display:none}
+.sp-tile img{
+  position:relative;width:70%;height:70%;object-fit:contain;display:block;
+  -webkit-user-drag:none;user-select:none;
+}
+.sp-tile .sp-name{
+  position:absolute;left:0;right:0;bottom:7%;text-align:center;
+  font-size:clamp(9px,calc(var(--sp-size,120px) * .09),12px);letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(255,205,225,.7);opacity:var(--sp-label,0);pointer-events:none;
+}
+.sp-tile.has-logo .sp-name{display:none}
+
+/* visitors who ask for less motion: finished rows, no animation */
+@media (prefers-reduced-motion:reduce){
+  #sponsors{height:auto}
+  .sp-stage{position:relative;height:100vh}
+}
+
+/* ---- sponsors page: "coming soon" block ---- */
+.spn-soon{
+  display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;
+  padding:clamp(40px,7vw,80px) 24px;border-radius:20px;
+  background:rgba(42,12,24,.55);border:1px solid rgba(255,10,92,.3);
+  backdrop-filter:blur(6px);
+}
+.spn-soon strong{font-size:clamp(22px,3vw,34px);font-weight:700;letter-spacing:-.01em;color:#fff}
+.spn-soon span:last-child{font-size:14px;color:rgba(255,205,225,.7)}
+
+/* "View All Sponsors" button on the home page */
+.sp-more{position:absolute;left:50%;bottom:6vh;transform:translateX(-50%);z-index:4}
+.ev-more-btn.sp-more:hover{transform:translate(-50%,-2px)}
