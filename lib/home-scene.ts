@@ -317,7 +317,7 @@ void main(){
     antialias: true,
     powerPreference: "high-performance",
   });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   renderer.autoClear = false;
   const envPmrem = new THREE.PMREMGenerator(renderer);
   const env = envPmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -331,7 +331,7 @@ void main(){
     if (!canvas) return null;
     const r = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "high-performance" });
     aboutCoinsRenderer = r;
-    r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+    r.setPixelRatio(Math.min(devicePixelRatio, 1.25));
     r.setClearColor(0x000000, 0);
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.08;
@@ -858,6 +858,7 @@ void main(){
   let sponTop = Infinity;
   let sponLen = 0;
   let contentTop = Infinity;
+  let docScrollLen = 1;
 
   function measure() {
     if (!pastSpeakersEl || !eventsSectionEl || !sponsorsSectionEl) return;
@@ -880,6 +881,7 @@ void main(){
     sponLen = sponsorsSectionEl.offsetHeight - H;
     const hc = document.querySelector<HTMLElement>(".home-content");
     contentTop = hc ? hc.offsetTop : Infinity;
+    docScrollLen = Math.max(1, document.documentElement.scrollHeight - H);
     dirty = true;
   }
   const deckEnd = () => spkTop + spkLen * (0.62 + 0.38 * 0.65);
@@ -894,6 +896,28 @@ void main(){
   const visibleCards: THREE.Group[] = [];
   const aboutEl = $("about");
   const aboutCoinsWrap = aboutEl?.querySelector<HTMLElement>(".hm-coins") ?? null;
+  const spiralEl = $("line-spiral-bg") as PausableContainer | null;
+  const lightfallEl = $("lightfall-bg") as PausableContainer | null;
+  const spkNavEl = $("spk-nav");
+
+  let lastIntroOp = "";
+  let lastHintOp = "";
+  let lastSpkOp = "";
+  let lastAboutActive = false;
+  let lastAboutOp = "";
+  let lastAboutFade = "";
+  let lastSpiralOn: boolean | null = null;
+  let lastSpiralOp = "";
+  let lastLightfallOn: boolean | null = null;
+  let lastLightfallOp = "";
+  let lastGlowOp = "";
+  let lastRayTime = 0;
+
+  if (spkNavEl) {
+    spkNavEl.style.opacity = "0";
+    spkNavEl.style.visibility = "hidden";
+    spkNavEl.style.pointerEvents = "none";
+  }
 
   function render(s: number, time: number) {
     const dt = Math.min(Math.max(time - lastT, 0), 0.05);
@@ -907,24 +931,27 @@ void main(){
     const arrive = (o: number) => cl((t - 0.28 - 0.37 * (o / 106)) / 0.35);
     const shown = sm(t, 0.35, 1);
     const coinStart = evTop - H;
-    const p = cl((s - coinStart) / (document.documentElement.scrollHeight - H - coinStart));
+    const p = cl((s - coinStart) / Math.max(1, docScrollLen - coinStart));
     const su = sponLen > 1 ? cl((s - sponTop) / sponLen) : 0;
     coinStage.u = su;
 
-    if (introLogoEl) introLogoEl.style.opacity = String(1 - sm(merge, 0, 0.6));
-    if (hintEl) hintEl.style.opacity = s < 20 ? "1" : "0";
-    const spkVis = 0;
+    const introOp = (1 - sm(merge, 0, 0.6)).toFixed(3);
+    if (introLogoEl && introOp !== lastIntroOp) {
+      lastIntroOp = introOp;
+      introLogoEl.style.opacity = introOp;
+    }
+    const hintOp = s < 20 ? "1" : "0";
+    if (hintEl && hintOp !== lastHintOp) {
+      lastHintOp = hintOp;
+      hintEl.style.opacity = hintOp;
+    }
     const titleIn = s >= spkTop ? sm(f, 0.2, 0.45) : 0;
     const titleOut = sm(t, 0, 0.2);
-    if (spkTitleEl) {
-      spkTitleEl.style.opacity = (titleIn * (1 - titleOut)).toFixed(3);
-      spkTitleEl.style.transform = `translateY(${((titleIn - 1) * 55 + titleOut * 25).toFixed(2)}vh)`;
-    }
-    const spkNavEl = $("spk-nav");
-    if (spkNavEl) {
-      spkNavEl.style.opacity = spkVis.toFixed(3);
-      spkNavEl.style.visibility = spkVis > 0.01 ? "visible" : "hidden";
-      spkNavEl.style.pointerEvents = spkVis > 0.35 ? "auto" : "none";
+    const spkOp = (titleIn * (1 - titleOut)).toFixed(3);
+    if (spkTitleEl && (spkOp !== "0.000" || spkOp !== lastSpkOp)) {
+      lastSpkOp = spkOp;
+      spkTitleEl.style.opacity = spkOp;
+      spkTitleEl.style.transform = `translate3d(0, ${((titleIn - 1) * 55 + titleOut * 25).toFixed(2)}vh, 0)`;
     }
 
     if (aboutEl) {
@@ -935,33 +962,60 @@ void main(){
       const coinFade = 1 - sm(drop, 0.55, 1);
       const active = aboutIn > 0.002 && (aboutFade > 0.002 || coinFade > 0.002);
 
-      aboutEl.style.opacity = aboutIn.toFixed(3);
-      aboutEl.style.setProperty("--about-fade", aboutFade.toFixed(3));
-      aboutEl.style.visibility = active ? "visible" : "hidden";
-
-      if (aboutCoinsWrap) {
-        aboutCoinsWrap.style.transform = `translate3d(0, ${(fall * 72).toFixed(2)}vh, 0) scale(${(1 - fall * 0.22).toFixed(3)})`;
-        aboutCoinsWrap.style.opacity = coinFade.toFixed(3);
+      if (active !== lastAboutActive) {
+        lastAboutActive = active;
+        aboutEl.style.visibility = active ? "visible" : "hidden";
       }
-      if (active && coinFade > 0.002) aboutCoins?.(time, drop);
+      if (active) {
+        const aboutOp = aboutIn.toFixed(3);
+        if (aboutOp !== lastAboutOp) {
+          lastAboutOp = aboutOp;
+          aboutEl.style.opacity = aboutOp;
+        }
+        const fadeStr = aboutFade.toFixed(3);
+        if (fadeStr !== lastAboutFade) {
+          lastAboutFade = fadeStr;
+          aboutEl.style.setProperty("--about-fade", fadeStr);
+        }
+        if (aboutCoinsWrap) {
+          aboutCoinsWrap.style.transform = `translate3d(0, ${(fall * 72).toFixed(2)}vh, 0) scale(${(1 - fall * 0.22).toFixed(3)})`;
+          aboutCoinsWrap.style.opacity = coinFade.toFixed(3);
+        }
+        if (coinFade > 0.002) aboutCoins?.(time, drop);
+      } else if (lastAboutOp !== "0") {
+        lastAboutOp = "0";
+        aboutEl.style.opacity = "0";
+      }
     }
 
     const spiralVis = 1 - sm(merge, 0.45, 0.95);
     const lightfallFadeOut = 1 - sm(s, spkTop + spkLen * 0.75, evTop);
     const lightfallVis = sm(merge, 0.55, 1) * lightfallFadeOut;
-    const spiralEl = $("line-spiral-bg") as PausableContainer | null;
-    const lightfallEl = $("lightfall-bg") as PausableContainer | null;
     if (spiralEl) {
       const spiralOn = spiralVis > 0.002;
-      spiralEl.style.opacity = spiralVis.toFixed(3);
-      spiralEl.style.visibility = spiralOn ? "visible" : "hidden";
-      if (spiralEl._setPaused) spiralEl._setPaused(!spiralOn);
+      if (spiralOn !== lastSpiralOn) {
+        lastSpiralOn = spiralOn;
+        spiralEl.style.visibility = spiralOn ? "visible" : "hidden";
+        if (spiralEl._setPaused) spiralEl._setPaused(!spiralOn);
+      }
+      const spiralOp = spiralOn ? spiralVis.toFixed(3) : "0";
+      if (spiralOp !== lastSpiralOp) {
+        lastSpiralOp = spiralOp;
+        spiralEl.style.opacity = spiralOp;
+      }
     }
     if (lightfallEl) {
       const lightfallOn = lightfallVis > 0.002;
-      lightfallEl.style.opacity = lightfallVis.toFixed(3);
-      lightfallEl.style.visibility = lightfallOn ? "visible" : "hidden";
-      if (lightfallEl._setPaused) lightfallEl._setPaused(!lightfallOn);
+      if (lightfallOn !== lastLightfallOn) {
+        lastLightfallOn = lightfallOn;
+        lightfallEl.style.visibility = lightfallOn ? "visible" : "hidden";
+        if (lightfallEl._setPaused) lightfallEl._setPaused(!lightfallOn);
+      }
+      const lfOp = lightfallOn ? lightfallVis.toFixed(3) : "0";
+      if (lfOp !== lastLightfallOp) {
+        lastLightfallOp = lfOp;
+        lightfallEl.style.opacity = lfOp;
+      }
     }
 
     if (s > contentTop + 120) {
@@ -971,7 +1025,11 @@ void main(){
 
     renderer.clear();
     fade.value = 1;
-    if (glowEl) glowEl.style.opacity = String(shown);
+    const glowOp = shown.toFixed(3);
+    if (glowEl && glowOp !== lastGlowOp) {
+      lastGlowOp = glowOp;
+      glowEl.style.opacity = glowOp;
+    }
     const coinZ = lerp(9, -1, sm(p, 0.005, 0.15));
     if (t > 0.3 && slabs && halo && zs && slabShow) {
       slabs.visible = halo.visible = su < STAIRS_GONE;
@@ -1038,7 +1096,7 @@ void main(){
           coinAim.position.copy(coinTo);
           coinAim.lookAt(cam.position);
           coin.quaternion.slerp(coinAim.quaternion, k);
-          const start = -(((sponTop - coinStart) / (document.documentElement.scrollHeight - H - coinStart)) * WAVE + 10);
+          const start = -(((sponTop - coinStart) / Math.max(1, docScrollLen - coinStart)) * WAVE + 10);
           roll.rotation.z = lerp(spin, Math.floor(start / (2 * Math.PI)) * 2 * Math.PI, k);
         }
       }
@@ -1052,13 +1110,16 @@ void main(){
       if (merge < 0.002) tumble += dt;
       cylSpin += dt * 0.3 * (1 - unroll);
       const settled = merge < 0.08 || (merge > 0.98 && f < 0.1) || (unroll > 0.98 && t < 0.02);
-      if (!mouse.in || !settled) {
+      const scrolling = Math.abs(scrollY - s) > 2;
+      if (!mouse.in || !settled || scrolling) {
         cachedHover = null;
         cachedHu = cachedHvv = 0;
-      } else if (rayDirty) {
+      } else if (rayDirty || time - lastRayTime > 0.12) {
         rayDirty = false;
+        lastRayTime = time;
         ray.setFromCamera(ndc.set(mouse.x, mouse.y), deckCam);
-        const hit = ray.intersectObjects(stack, true)[0];
+        const targets = visibleCards.length ? visibleCards : stack;
+        const hit = ray.intersectObjects(targets, true)[0];
         if (hit && hit.object.userData.card) {
           cachedHover = hit.object.userData.card as THREE.Object3D;
           cachedHover.worldToLocal(hitLocal.copy(hit.point));
@@ -1201,11 +1262,10 @@ void main(){
       for (let k = 0; k < visibleCards.length; k++) {
         const c = visibleCards[k];
         c.visible = true;
-        renderer.clearDepth();
-        renderer.render(deck, deckCam);
-        c.visible = false;
+        c.renderOrder = k;
       }
-      stack.forEach((c) => (c.visible = true));
+      renderer.clearDepth();
+      renderer.render(deck, deckCam);
     }
     mouse.click = false;
   }
@@ -1219,7 +1279,6 @@ void main(){
     const dt = Math.min((now - last) / 1000, 0.05);
     last = now;
     cur = Math.abs(scrollY - cur) < 0.3 ? scrollY : cur + (scrollY - cur) * (1 - Math.exp(-dt * 4.5));
-    if (cur !== drawn) rayDirty = true;
     if (!dirty && cur === drawn && (cur >= deckEnd() || cur > contentTop + 160)) return;
     dirty = false;
     drawn = cur;

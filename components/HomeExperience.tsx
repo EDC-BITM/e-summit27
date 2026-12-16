@@ -33,7 +33,7 @@ export function HomeExperience() {
         mouseInteraction: true,
         clickBurst: true,
         intro: true,
-        dpr: 1.25,
+        dpr: 0.9,
       });
       if (typeof destroySpiral === "function") cleanups.push(destroySpiral);
     }
@@ -54,7 +54,7 @@ export function HomeExperience() {
         holdToWarp: true,
         intro: true,
         paused: true,
-        dpr: 1.25,
+        dpr: 0.85,
       });
       if (typeof destroyLightfall === "function") cleanups.push(destroyLightfall);
     }

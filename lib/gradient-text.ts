@@ -106,6 +106,7 @@ function mountGradientText(root: HTMLElement | null, options?: GradientTextOptio
   const state = { time: 0, inside: false, visible: true, x: 0.5, y: 0.5, px: 0.5, py: 0.5, vx: 0, vy: 0, pull: 0 };
   let raf = 0;
   let last = 0;
+  let lastPaint = 0;
   let alive = true;
 
   function paint() {
@@ -173,6 +174,12 @@ function mountGradientText(root: HTMLElement | null, options?: GradientTextOptio
     root.style.setProperty("--gt-gradient", image);
   }
 
+  function isHidden(): boolean {
+    if (!root) return true;
+    const style = getComputedStyle(root);
+    return style.visibility === "hidden" || style.opacity === "0";
+  }
+
   function tick(now: number) {
     raf = 0;
     if (!alive) return;
@@ -187,8 +194,12 @@ function mountGradientText(root: HTMLElement | null, options?: GradientTextOptio
     state.vy += ((state.y - state.py) * stiffness - state.vy * 2 * Math.sqrt(stiffness)) * dt;
     state.px += state.vx * dt;
     state.py += state.vy * dt;
-    paint();
     const settling = Math.abs(state.pull - target) > 0.001 || Math.abs(state.vx) + Math.abs(state.vy) > 0.001;
+    // Skip DOM gradient mutation while overlay ancestor is hidden, and throttle CSS gradient paints to ~30fps
+    if (!isHidden() && (settling || now - lastPaint >= 32)) {
+      lastPaint = now;
+      paint();
+    }
     if (!state.visible || (paused && !settling)) return;
     raf = requestAnimationFrame(tick);
   }
