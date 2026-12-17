@@ -43,8 +43,8 @@ export function normalizeAppHref(href: string): string {
   return hash ? `${normalizedBase}#${hash}` : normalizedBase;
 }
 
-const EXIT_MS = 620;
-const ENTER_MS = 760;
+const EXIT_MS = 580;
+const ENTER_MS = 840;
 
 export function TransitionProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -52,7 +52,21 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
   const curtainRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
   const pendingRef = useRef<string | null>(null);
-  const [curtainPhase, setCurtainPhase] = useState<"idle" | "exit" | "enter">("idle");
+  const [curtainPhase, setCurtainPhase] = useState<"idle" | "exit" | "enter" | "revealing">("idle");
+
+  // Sync html transition classes cleanly
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.remove("pt-leave", "pt-curtain-on", "pt-enter");
+    if (curtainPhase === "exit") {
+      html.classList.add("pt-leave", "pt-curtain-on");
+    } else if (curtainPhase === "enter" || curtainPhase === "revealing") {
+      html.classList.add("pt-enter");
+    }
+    return () => {
+      html.classList.remove("pt-leave", "pt-curtain-on", "pt-enter");
+    };
+  }, [curtainPhase]);
 
   // Trigger enter wipe whenever pathname changes after a pending transition
   useEffect(() => {
@@ -63,26 +77,38 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const rafId = window.requestAnimationFrame(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    let timer = 0;
+
+    raf1 = window.requestAnimationFrame(() => {
+      if (window.location.hash) {
+        const hashTarget = document.getElementById(window.location.hash.slice(1));
+        if (hashTarget) {
+          hashTarget.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth" });
+        }
+      }
+
       if (prefersReduced) {
         setCurtainPhase("idle");
         busyRef.current = false;
         return;
       }
+
       setCurtainPhase("enter");
+      raf2 = window.requestAnimationFrame(() => {
+        setCurtainPhase("revealing");
+      });
+
+      timer = window.setTimeout(() => {
+        setCurtainPhase("idle");
+        busyRef.current = false;
+      }, ENTER_MS);
     });
 
-    if (prefersReduced) {
-      return () => window.cancelAnimationFrame(rafId);
-    }
-
-    const timer = window.setTimeout(() => {
-      setCurtainPhase("idle");
-      busyRef.current = false;
-    }, ENTER_MS);
-
     return () => {
-      window.cancelAnimationFrame(rafId);
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
       window.clearTimeout(timer);
     };
   }, [pathname]);
@@ -181,7 +207,9 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
     curtainPhase === "exit"
       ? "pt-curtain is-active"
       : curtainPhase === "enter"
-      ? "pt-curtain pt-curtain--enter is-active"
+      ? "pt-curtain pt-curtain--enter"
+      : curtainPhase === "revealing"
+      ? "pt-curtain pt-curtain--enter is-revealing"
       : "pt-curtain";
 
   return (

@@ -13,11 +13,12 @@ export function TypewriterMount({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (ref.current) {
-      initTypewriter(ref.current);
+    const el = ref.current;
+    if (el) {
+      initTypewriter(el);
     }
     return () => {
-      destroyTypewriter();
+      if (el) destroyTypewriter(el);
     };
   }, []);
 

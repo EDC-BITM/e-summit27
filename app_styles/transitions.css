@@ -1,10 +1,8 @@
 /* E-Summit '27 — Smooth 60fps left-to-right wipe & reveal cross-page transition */
 
 /* Keep frosted button backdrop lightweight while curtain moves beneath the header */
-html.pt-enter .site-header-wrapper .header::before,
-html.pt-leave.pt-curtain-on .site-header-wrapper .header::before,
-html.pt-enter .nav-close-btn,
-html.pt-leave.pt-curtain-on .nav-close-btn,
+html.pt-enter .site-navbar::before,
+html.pt-leave.pt-curtain-on .site-navbar::before,
 html.pt-enter .gooey-nav__link,
 html.pt-leave.pt-curtain-on .gooey-nav__link {
   -webkit-backdrop-filter: none;
@@ -19,11 +17,13 @@ html.pt-leave.pt-curtain-on .gooey-nav__link {
   place-items: center;
   padding: 24px;
   pointer-events: none;
+  visibility: hidden;
   contain: layout paint;
   backface-visibility: hidden;
   background: linear-gradient(115deg, #07020a 0%, #240717 50%, #07020a 100%);
   transform: translate3d(-100%, 0, 0);
   will-change: transform;
+  transition: none;
 }
 
 /* Soft crimson-gold sheen on the sweeping edge */
@@ -70,30 +70,36 @@ html.pt-leave.pt-curtain-on .gooey-nav__link {
 }
 
 /* ---------- Exit: silky wipe IN left -> right ---------- */
+.pt-curtain.is-active,
 html.pt-leave.pt-curtain-on .pt-curtain {
+  visibility: visible;
   transform: translate3d(0, 0, 0);
-  transition: transform 0.54s cubic-bezier(0.32, 0.72, 0, 1);
+  transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.pt-curtain.is-active .pt-curtain__brand,
 html.pt-leave.pt-curtain-on .pt-curtain__brand {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition:
-    opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.16s,
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.16s;
+    opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
 }
 
+.pt-curtain.is-active .pt-curtain__rule,
 html.pt-leave.pt-curtain-on .pt-curtain__rule {
   opacity: 1;
   transform: scaleX(1);
   transition:
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.22s,
-    opacity 0.32s ease 0.22s;
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
+    opacity 0.32s ease 0.2s;
 }
 
 /* ---------- Enter: keep logo intact & sweep left edge to right end ---------- */
 .pt-curtain--enter {
+  visibility: visible;
   transform: translate3d(0, 0, 0);
+  transition: none;
 }
 
 .pt-curtain--enter .pt-curtain__brand {
@@ -113,8 +119,17 @@ html.pt-leave.pt-curtain-on .pt-curtain__rule {
 }
 
 .pt-curtain--enter.is-revealing {
+  visibility: visible;
   transform: translate3d(100%, 0, 0);
-  transition: transform 0.88s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.76s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pt-curtain--enter.is-revealing .pt-curtain__brand {
+  opacity: 0;
+  transform: translate3d(24px, 0, 0) scale(0.96);
+  transition:
+    opacity 0.32s ease 0.04s,
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
 }
 
 /* ---------- Reduced motion ---------- */

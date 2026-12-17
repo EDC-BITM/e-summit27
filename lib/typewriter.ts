@@ -3,21 +3,28 @@ export interface TypewriterOptions {
 }
 
 /* E-Summit '27 — Zero-layout-shift typewriter reveal for [data-typewriter] page headings */
-let timers: number[] = [];
+const activeTimers: number[] = [];
 
-function clearTimers() {
-  for (let i = 0; i < timers.length; i++) {
-    window.clearTimeout(timers[i]);
+function clearTimers(list: number[] = activeTimers) {
+  for (let i = 0; i < list.length; i++) {
+    window.clearTimeout(list[i]);
   }
-  timers = [];
+  list.length = 0;
 }
 
-function animateHeading(titleEl: HTMLElement | null) {
+function animateHeading(titleEl: HTMLElement | null, timers: number[]) {
   if (!titleEl || titleEl.dataset.typed === "true") return;
 
-  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced =
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const fullText = (titleEl.textContent || "").replace(/\s+/g, " ").trim();
   if (!fullText || reduced) return;
+
+  if (!titleEl.dataset.twOriginal) {
+    titleEl.dataset.twOriginal = titleEl.innerHTML;
+  }
 
   titleEl.dataset.typed = "true";
   titleEl.setAttribute("aria-label", fullText);
@@ -91,8 +98,9 @@ function animateHeading(titleEl: HTMLElement | null) {
   const entering =
     document.documentElement.classList.contains("pt-enter") ||
     Boolean(document.querySelector(".pt-curtain--enter"));
-  const initialDelay = entering ? 340 : 140;
-  const baseDelay = chars.length <= 16 ? 55 : 28;
+  // Wait for the sweeping enter curtain to uncover the left-aligned hero heading
+  const initialDelay = entering ? 420 : 120;
+  const baseDelay = chars.length <= 16 ? 72 : 34;
 
   function step() {
     if (!titleEl || !document.body.contains(titleEl)) return;
@@ -105,7 +113,7 @@ function animateHeading(titleEl: HTMLElement | null) {
       }
       const ch = el.textContent || "";
       idx++;
-      const pause = ch === " " ? 24 : /[.,!?]/.test(ch) ? 110 : baseDelay;
+      const pause = ch === " " ? 28 : /[.,!?]/.test(ch) ? 130 : baseDelay;
       timers.push(window.setTimeout(step, pause));
     } else {
       timers.push(
@@ -125,28 +133,32 @@ function animateHeading(titleEl: HTMLElement | null) {
 }
 
 function init(root: Document | HTMLElement = document) {
-  clearTimers();
+  clearTimers(activeTimers);
   const headings = root.querySelectorAll<HTMLElement>("[data-typewriter]");
   for (let i = 0; i < headings.length; i++) {
-    animateHeading(headings[i]);
+    animateHeading(headings[i], activeTimers);
   }
 }
 
-function destroy() {
-  clearTimers();
-  if (typeof document !== "undefined") {
-    document.querySelectorAll<HTMLElement>("[data-typewriter]").forEach((el) => {
+function destroy(root?: Document | HTMLElement) {
+  clearTimers(activeTimers);
+  const scope = root ?? (typeof document !== "undefined" ? document : null);
+  if (!scope) return;
+  scope.querySelectorAll<HTMLElement>("[data-typewriter]").forEach((el) => {
+    if (el.dataset.twOriginal) {
+      el.innerHTML = el.dataset.twOriginal;
+    } else {
       el.querySelectorAll(".tw-ch").forEach((c) => c.classList.add("is-on"));
       el.querySelectorAll(".tw-caret").forEach((c) => c.remove());
-      delete el.dataset.typed;
-    });
-  }
+    }
+    delete el.dataset.typed;
+  });
 }
 
 export function initTypewriter(root?: Document | HTMLElement): void {
   init(root);
 }
 
-export function destroyTypewriter(): void {
-  destroy();
+export function destroyTypewriter(root?: Document | HTMLElement): void {
+  destroy(root);
 }

@@ -1,0 +1,162 @@
+/* WebGL2 SDF Gooey Navigation (Underline at Rest + Full Pill Gooey Burst on Switch) */
+
+.gooey-nav {
+  --gn-gap: clamp(12px, 2.2vw, 32px);
+  --gn-font: 15px;
+  --gn-x: 14px;
+  --gn-y: 9px;
+  --gn-ink: #ffffff;
+  --gn-muted: rgba(255, 255, 255, 0.78);
+  --gn-pill: #ef3373;
+  --gn-active-ink: #ffffff;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  font-size: var(--gn-font);
+  line-height: 1.25;
+}
+
+.gooey-nav__stage {
+  position: relative;
+  max-width: 100%;
+}
+
+.gooey-nav__canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.gooey-nav__list {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--gn-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gooey-nav__list--active {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  color: var(--gn-active-ink);
+  visibility: hidden;
+  clip-path: inset(100%);
+  pointer-events: none;
+}
+
+.gooey-nav__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.gooey-nav__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: var(--gn-y) var(--gn-x);
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--gn-muted);
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.gooey-nav__label {
+  position: relative;
+  display: inline-block;
+}
+
+/* Screenshot active indicator: pink underline + detached slanted dash (visible when settled) */
+.gooey-nav__underline {
+  position: absolute;
+  left: 12px;
+  right: 20px;
+  bottom: 1px;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--gn-pill);
+  opacity: 0;
+  transform: scaleX(0.6);
+  transform-origin: left center;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gooey-nav__dash {
+  position: absolute;
+  right: 11px;
+  bottom: 1px;
+  width: 6px;
+  height: 3px;
+  border-radius: 1px;
+  background: var(--gn-pill);
+  transform: skewX(-28deg) scaleX(0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease 0.04s, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
+}
+
+.gooey-nav__stage[data-settled="true"] .gooey-nav__item[data-active] .gooey-nav__underline {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.gooey-nav__stage[data-settled="true"] .gooey-nav__item[data-active] .gooey-nav__dash {
+  opacity: 1;
+  transform: skewX(-28deg) scaleX(1);
+}
+
+.gooey-nav__list--active .gooey-nav__link {
+  color: inherit;
+}
+
+.gooey-nav__item[data-active] .gooey-nav__link {
+  color: var(--gn-ink);
+}
+
+.gooey-nav__link:focus-visible {
+  outline: 2px solid #ffd678;
+  outline-offset: 2px;
+}
+
+.gooey-nav__icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.gooey-nav__icon svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+@media (hover: hover) {
+  .gooey-nav__link:hover {
+    color: var(--gn-ink);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gooey-nav__link,
+  .gooey-nav__underline,
+  .gooey-nav__dash {
+    transition: none;
+  }
+}

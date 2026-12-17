@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anton, Bricolage_Grotesque, Instrument_Serif, JetBrains_Mono, Sora } from "next/font/google";
 import type { ReactNode } from "react";
 import { TransitionProvider } from "@/components/TransitionProvider";
-import { SterlingGateKineticNav } from "@/components/ui/sterling-gate-kinetic-navigation";
+import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import "./globals.css";
 
 const sora = Sora({
@@ -43,7 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     >
       <body suppressHydrationWarning>
         <TransitionProvider>
-          <SterlingGateKineticNav />
+          <SiteNavbar />
           {children}
         </TransitionProvider>
       </body>

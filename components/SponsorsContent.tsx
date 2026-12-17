@@ -11,9 +11,10 @@ export function SponsorsContent() {
 
   useEffect(() => {
     const cleanups: Array<() => void> = [];
-    if (rootRef.current) {
-      initTypewriter(rootRef.current);
-      cleanups.push(() => destroyTypewriter());
+    const rootEl = rootRef.current;
+    if (rootEl) {
+      initTypewriter(rootEl);
+      cleanups.push(() => destroyTypewriter(rootEl));
     }
     const destroySponsors = mountSponsorsGrid();
     cleanups.push(destroySponsors);
