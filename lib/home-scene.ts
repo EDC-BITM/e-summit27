@@ -80,43 +80,59 @@ void main(){
   const EVENTS = [
     {
       title: "Investor’s Summit",
+      category: "Networking & Strategic",
       img: 3,
-      date: "Day 2 - 10:00 AM",
+      date: "Day 2 · 10:00 AM",
       venue: "Seminar Hall 1",
       href: "/events#evx-ch-5",
       desc: "A strategic networking forum connecting founders with leading angels, VCs, and industry stakeholders.",
-      longDesc:
-        "The Investors Summit is a strategic networking and investment forum designed to bring together ambitious founders, emerging startups, leading angel investors, venture capitalists, and influential industry stakeholders under one roof. Serving as a bridge between innovative ideas and investment opportunities, the summit provides a dynamic platform for entrepreneurs to showcase their ventures, pitch groundbreaking solutions, and connect with potential investors. Through meaningful interactions and live due-diligence discussions, the event aims to foster a thriving entrepreneurial ecosystem and transform promising ideas into scalable businesses.",
+      highlights: [
+        "Direct 1-on-1 pitch room with early-stage angels & VCs",
+        "Live term-sheet feedback and equity due-diligence Q&A",
+        "Seed-funding & LOI mentorship opportunities",
+      ],
     },
     {
       title: "B-Plan",
+      category: "Formal",
       img: 1,
-      date: "Day 3 - 10:00 AM",
+      date: "Day 3 · 10:00 AM",
       venue: "Seminar Hall 1",
       href: "/events#evx-ch-2",
       desc: "A flagship business plan competition evaluating startup ideas on innovation, feasibility, and scale.",
-      longDesc:
-        "B-Plan is E-Summit’s flagship business plan competition where raw ideas evolve into venture-ready enterprises. Student founders and early-stage teams build comprehensive startup blueprints, refine go-to-market strategies, and craft high-impact pitch decks before defending unit economics, market moats, and growth projections in front of an experienced jury of founders, operators, and investors. Designed to reward sharp execution and commercial viability, B-Plan awards flagship prizes alongside mentorship and incubation support.",
+      highlights: [
+        "Two-stage deck screening & live boardroom pitch",
+        "Jury evaluation on unit economics & market moat",
+        "Flagship cash prize pool & incubation support",
+      ],
     },
     {
       title: "Reverse Shark Tank",
+      category: "Pitch",
       img: 5,
-      date: "Day 3 - 10:00 AM",
+      date: "Day 3 · 10:00 AM",
       venue: "LH1",
       href: "/events",
       desc: "Flip the table and grill investors on high-conviction startup bets in live founder-led evaluations.",
-      longDesc:
-        "Reverse Shark Tank flips the classic pitch room completely upside down. Instead of founders defending their decks, seasoned investors and venture operators step onto the hot seat to pitch bold market theses and startup bets while student entrepreneurs challenge every assumption. Expect sharp cross-questioning on market timing, unit economics, risk handling, and exit pathways—giving participants a rare look inside how real investors evaluate conviction under pressure.",
+      highlights: [
+        "Investors pitch bold theses while founders challenge them",
+        "Sharp grilling on market timing, risks & exit paths",
+        "Interactive live scoring & rapid counter-questions",
+      ],
     },
     {
       title: "UI/UX Arena",
+      category: "Informal",
       img: 2,
-      date: "Day 3 - 2:00 PM",
+      date: "Day 3 · 2:00 PM",
       venue: "Classroom",
       href: "/events#evx-ch-11",
       desc: "Craft intuitive, high-impact digital products and interactive prototypes under real-time constraints.",
-      longDesc:
-        "UI/UX Arena brings product thinkers, visual storytellers, and interface builders together for an intense real-time design sprint. Given a surprise problem statement on the spot, participants research user journeys, structure clean information architecture, and craft high-craft interactive prototypes under strict time constraints. Entries are evaluated live on usability, visual hierarchy, craft, and problem-solving clarity by seasoned product design leaders.",
+      highlights: [
+        "Surprise product brief & live prototyping sprint",
+        "Scored on usability, visual hierarchy & flow clarity",
+        "Design critique & feedback from product leaders",
+      ],
     },
   ];
 
@@ -178,6 +194,11 @@ void main(){
   const pinIcon =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
 
+  const flipIcon =
+    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="2.25" width="10" height="5" rx="1"/><rect x="3" y="8.75" width="10" height="5" rx="1"/><path d="M1.5 5.5v5M14.5 5.5v5"/></svg>';
+  const arrowUpRightIcon =
+    '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5L11.5 4.5M6 4.5h5.5V10"/></svg>';
+
   if (eventListEl) {
     eventListEl.innerHTML = EVENTS.map(
       (ev) => `
@@ -187,10 +208,10 @@ void main(){
     data-flip-on-click="true"
     data-draggable="true"
     data-tilt="true"
-    data-tilt-max="12"
+    data-tilt-max="10"
     data-glare="true"
-    data-glare-opacity="0.22"
-    data-hover-scale="1.03"
+    data-glare-opacity="0.18"
+    data-hover-scale="1.02"
     data-perspective="1100"
     data-stiffness="170"
     data-damping="20"
@@ -205,25 +226,46 @@ void main(){
       <div class="flip-card__face flip-card__face--front ev-card__face ev-card__front">
         <div class="ev-card__media">
           <img loading="lazy" src="/assets/images/events/event-${ev.img}.jpg" alt="${ev.title}" draggable="false">
+          <button type="button" class="ev-card__flip-btn ev-card__flip-btn--front" data-flip-trigger aria-label="Flip ${ev.title} card">
+            ${flipIcon}
+            <span>Flip</span>
+          </button>
+          <span class="ev-card__kicker">${ev.category}</span>
         </div>
         <div class="ev-card__body">
           <h3>${ev.title}</h3>
           <p>${ev.desc}</p>
-          <div class="ev-card__pills">
-            <div class="ev-card__pill">${calIcon}<span>${ev.date}</span></div>
-            <div class="ev-card__pill">${pinIcon}<span>${ev.venue}</span></div>
+          <div class="ev-card__meta">
+            <div class="ev-card__meta-item">${calIcon}<span>${ev.date}</span></div>
+            <div class="ev-card__meta-item">${pinIcon}<span>${ev.venue}</span></div>
           </div>
           <div class="ev-card__actions">
-            <a class="ev-card__btn ev-card__btn--ghost" href="${ev.href}">View Details <span aria-hidden="true">→</span></a>
-            <a class="ev-card__btn ev-card__btn--primary" href="${ev.href}">Register now</a>
+            <a class="ev-card__link ev-card__link--details" href="${ev.href}">Details</a>
+            <a class="ev-card__link ev-card__link--register" href="${ev.href}"><span>Register</span>${arrowUpRightIcon}</a>
           </div>
         </div>
       </div>
       <div class="flip-card__face flip-card__face--back ev-card__face ev-card__back">
-        <img class="ev-card__back-bg" loading="lazy" src="/assets/images/events/event-${ev.img}.jpg" alt="" aria-hidden="true" draggable="false">
         <div class="ev-card__back-content">
+          <div class="ev-card__back-top">
+            <span class="ev-card__kicker">${ev.category}</span>
+            <button type="button" class="ev-card__flip-btn ev-card__flip-btn--back" data-flip-trigger aria-label="Flip ${ev.title} card back">
+              Flip back
+            </button>
+          </div>
           <h3>${ev.title}</h3>
-          <p>${ev.longDesc}</p>
+          <span class="ev-card__subhead">Format &amp; Highlights</span>
+          <ul class="ev-card__highlights">
+            ${ev.highlights.map((item) => `<li>${item}</li>`).join("")}
+          </ul>
+          <div class="ev-card__meta">
+            <div class="ev-card__meta-item">${calIcon}<span>${ev.date}</span></div>
+            <div class="ev-card__meta-item">${pinIcon}<span>${ev.venue}</span></div>
+          </div>
+          <div class="ev-card__actions">
+            <a class="ev-card__link ev-card__link--details" href="${ev.href}">Details</a>
+            <a class="ev-card__link ev-card__link--register" href="${ev.href}"><span>Register</span>${arrowUpRightIcon}</a>
+          </div>
         </div>
       </div>
     </div>
@@ -234,7 +276,16 @@ void main(){
 
   const flipHandles: Array<FlipCardHandle | null> = Array.from(
     document.querySelectorAll<HTMLElement>("#event-list [data-flip-card]")
-  ).map((el) => mountFlipCard(el));
+  ).map((el) => {
+    const handle = mountFlipCard(el);
+    el.querySelectorAll<HTMLElement>("[data-flip-trigger]").forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        handle?.flip(false);
+      });
+    });
+    return handle;
+  });
 
   function renderSchedule(day: number) {
     const panel = $("schedule-panel");

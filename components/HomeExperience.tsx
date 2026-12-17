@@ -225,8 +225,19 @@ export function HomeExperience() {
           </div>
           <div className="list" id="event-list" />
           <div className="ev-footer">
-            <TransitionLink className="ev-more-btn" href="/events">
-              Explore More Events
+            <TransitionLink className="ev-ticket-btn" href="/events">
+              <span className="ev-ticket-btn__label">Explore more events</span>
+              <span className="ev-ticket-btn__stub" aria-hidden="true">
+                <svg viewBox="0 0 24 22" fill="currentColor">
+                  <rect x="0" y="0" width="2" height="22" />
+                  <rect x="4" y="0" width="1.2" height="22" />
+                  <rect x="7" y="0" width="2.4" height="22" />
+                  <rect x="11" y="0" width="1.2" height="22" />
+                  <rect x="14" y="0" width="2" height="22" />
+                  <rect x="18" y="0" width="1.2" height="22" />
+                  <rect x="21" y="0" width="2.4" height="22" />
+                </svg>
+              </span>
             </TransitionLink>
           </div>
         </div>
