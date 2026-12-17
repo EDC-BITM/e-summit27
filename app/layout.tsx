@@ -28,7 +28,6 @@ export const metadata: Metadata = {
   title: "E-Summit '27 | EDC BIT Mesra",
   description:
     "E-Summit '27 — BIT Mesra's flagship entrepreneurship festival, organised by the Entrepreneurship Development Cell. Three days of keynotes, competitions, investors and founders.",
-  icons: { icon: "/images/edc-logo.webp" },
 };
 
 export const viewport: Viewport = {
