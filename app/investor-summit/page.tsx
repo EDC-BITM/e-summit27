@@ -128,6 +128,34 @@ export default function InvestorSummitPage() {
             </div>
           </div>
         </section>
+
+        {/* Key Details & Objectives */}
+        <section className="section-block" aria-labelledby="objectives-heading">
+          <h2 id="objectives-heading" className="section-heading">
+            Event Overview &amp; Objectives
+          </h2>
+          <p className="section-sub">
+            A strategic networking forum connecting founders with investors and industry stakeholders.
+          </p>
+
+          <InvestorFocusFlipCards />
+        </section>
+
+        {/* Objectives (scroll-dealt 3D curl cards via CardDeal) */}
+        <div className="investor-objectives-bleed">
+          <InvestorObjectivesDeal />
+        </div>
+
+        {/* Horizontal Scroll Timeline Section */}
+        <div className="investor-timeline-bleed" aria-label="Summit Format & Funnel">
+          <TimelineBlock01
+            title="Summit Format & Funnel"
+            description="Round 1 â€” Round 2 Â· TBD"
+            coverImage="/assets/images/gallery/esummit-2.jpg"
+            items={INVESTOR_TIMELINE_ITEMS}
+          />
+        </div>
+
       </main>
       <SiteFooter />
     </InvestorSummitScrollShell>
