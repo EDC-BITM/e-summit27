@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 import "@/app_styles/subpages.css";
 import "@/app_styles/investor-summit.css";
 import FolderFloat from "@/components/ui/FolderFloat";
@@ -14,28 +14,28 @@ import { TypewriterMount } from "@/components/TypewriterMount";
 
 const INVESTOR_TIMELINE_ITEMS = [
   {
-    date: "Round 1 Â· Online Qualifier",
+    date: "Round 1 · Online Qualifier",
     title: "Pitch Deck & Video Screening",
     description:
-      "Submit a 9-slide Pitch Deck (PDF) and a 3-minute Video Pitch. The Investment Committee evaluates submissions asynchronously on Problemâ€“Solution Fit, Market Sizing, and Hygiene Metrics.",
+      "Submit a 9-slide Pitch Deck (PDF) and a 3-minute Video Pitch. The Investment Committee evaluates submissions asynchronously on Problem–Solution Fit, Market Sizing, and Hygiene Metrics.",
     image: "/images/currency/inr-500.jpg",
   },
   {
-    date: "Shortlist Â· Dealbook",
-    title: "Top 10â€“12 Finalists & Dossier",
+    date: "Shortlist · Dealbook",
+    title: "Top 10–12 Finalists & Dossier",
     description:
-      "Top 10â€“12 startups advance as finalists while non-shortlisted teams receive constructive feedback. Finalists are compiled into a physical Dealbook handed to investors 1 hour prior to the summit.",
+      "Top 10–12 startups advance as finalists while non-shortlisted teams receive constructive feedback. Finalists are compiled into a physical Dealbook handed to investors 1 hour prior to the summit.",
     image: "/images/currency/usd-1.jpg",
   },
   {
-    date: "Round 2 Â· Seminar Hall 1",
+    date: "Round 2 · Seminar Hall 1",
     title: "The Summit Boardroom Pitch",
     description:
       "Physical final round at Seminar Hall, BIT Mesra featuring a 7-minute Founder Presentation followed by 5 minutes of sharp Investor Q&A.",
     image: "/images/currency/cny-100.jpg",
   },
   {
-    date: "Post-Pitch Â· Soft Commit",
+    date: "Post-Pitch · Soft Commit",
     title: "LOIs & Due Diligence Access",
     description:
       "Investors signal follow-up interest during the Soft Commit phase, opening doors to Letters of Intent (LOIs) and external Due Diligence meetings with Angels, VCs, and BIT Alumni.",
@@ -44,7 +44,7 @@ const INVESTOR_TIMELINE_ITEMS = [
 ];
 
 export const metadata: Metadata = {
-  title: "Investor Summit â€” E-Summit '27",
+  title: "Investor Summit — E-Summit '27",
   description:
     "A strategic networking and deal-pipeline forum connecting vetted startups with Angel Investors, VCs, and industry stakeholders at BIT Mesra.",
 };
@@ -150,12 +150,104 @@ export default function InvestorSummitPage() {
         <div className="investor-timeline-bleed" aria-label="Summit Format & Funnel">
           <TimelineBlock01
             title="Summit Format & Funnel"
-            description="Round 1 â€” Round 2 Â· TBD"
+            description="Round 1 — Round 2 · TBD"
             coverImage="/assets/images/gallery/esummit-2.jpg"
             items={INVESTOR_TIMELINE_ITEMS}
           />
         </div>
 
+        {/* Eligibility & Pitch Deck Specifications */}
+        <section
+          className="section-block investor-guidelines-section"
+          aria-labelledby="guidelines-heading"
+        >
+          <h2 id="guidelines-heading" className="section-heading">
+            Eligibility &amp; Pitch Deck Guidelines
+          </h2>
+          <div className="investor-audience-grid">
+            <article className="investor-card investor-glass-card">
+              <h3>Eligibility Requirements</h3>
+              <p>
+                Teams of 1&ndash;4 members must register online and meet the following standards:
+              </p>
+              <ul className="investor-list">
+                <li>Open to startups with a clear Problem&ndash;Solution Fit and defined Market Sizing</li>
+                <li>Mandatory submission of a comprehensive Pitch Deck (PDF) and a 3-minute Video Pitch</li>
+                <li>Strict adherence to Y-Combinator&ndash;modeled documentation standards</li>
+                <li>Clear disclosure of incorporation status and IP ownership is required</li>
+              </ul>
+            </article>
+
+            <article className="investor-card investor-glass-card">
+              <h3>Required Pitch Deck Structure (PDF &middot; Max 9 Slides)</h3>
+              <ol className="investor-slides-list">
+                <li><strong>Cover Slide:</strong> Logo &amp; Tagline</li>
+                <li><strong>Problem:</strong> Problem being solved</li>
+                <li><strong>Solution:</strong> Proposed solution</li>
+                <li><strong>Market Size:</strong> Opportunity value</li>
+                <li><strong>Product / Tech:</strong> MVP status (ideation) or Demo (live product)</li>
+                <li><strong>Business Model:</strong> Revenue strategy</li>
+                <li><strong>Competition:</strong> Competitive landscape matrix</li>
+                <li><strong>Team:</strong> Founders and key members</li>
+                <li><strong>The Ask:</strong> Funding amount and equity offered</li>
+              </ol>
+            </article>
+          </div>
+        </section>
+
+        {/* Judging Criteria & Code of Conduct */}
+        <section className="section-block" aria-labelledby="judging-heading">
+          <h2 id="judging-heading" className="section-heading">
+            Judging Criteria &amp; Guidelines
+          </h2>
+          <div className="investor-criteria-grid">
+            <InvestorGradFlowCard type="aurora" variant="primary" className="investor-metric-card">
+              <span className="investor-metric-card__value">30%</span>
+              <h3>Execution &amp; Traction</h3>
+              <p>Demonstrated ability to build and sell.</p>
+            </InvestorGradFlowCard>
+            <InvestorGradFlowCard type="aurora" variant="secondary" className="investor-metric-card">
+              <span className="investor-metric-card__value">25%</span>
+              <h3>Innovation &amp; IP</h3>
+              <p>Proprietary advantage and defensibility.</p>
+            </InvestorGradFlowCard>
+            <InvestorGradFlowCard type="aurora" variant="primary" className="investor-metric-card">
+              <span className="investor-metric-card__value">25%</span>
+              <h3>Market Potential</h3>
+              <p>Market size suitability for venture-scale outcomes.</p>
+            </InvestorGradFlowCard>
+            <InvestorGradFlowCard type="aurora" variant="secondary" className="investor-metric-card">
+              <span className="investor-metric-card__value">20%</span>
+              <h3>Team Composition</h3>
+              <p>Balance of technical and business expertise.</p>
+            </InvestorGradFlowCard>
+          </div>
+
+          <div className="investor-audience-grid">
+            <article className="investor-card investor-glass-card">
+              <h3>Prizes &amp; Recognition</h3>
+              <ul className="investor-list">
+                <li><strong>Investment Opportunities:</strong> LOIs with Angel Investors, VCs, and BIT Alumni</li>
+                <li><strong>Due Diligence Access:</strong> External meetings scheduled for potential funding</li>
+                <li><strong>Strategic Feedback:</strong> Direct insights from the Investment Committee and external investors</li>
+              </ul>
+            </article>
+
+            <article className="investor-card investor-glass-card">
+              <h3>Code of Conduct</h3>
+              <ul className="investor-list">
+                <li><strong>Zero Equity Policy:</strong> EDC BIT Mesra acts solely as a non-profit facilitator and takes no equity or commission</li>
+                <li><strong>Confidentiality:</strong> Round 1 is reviewed under NDA by the IC; Round 2 is semi-public, so avoid disclosing sensitive trade secrets</li>
+                <li><strong>Integrity &amp; Attendance:</strong> Misrepresentation causes immediate disqualification; physical presence at BIT Mesra is required on D-Day</li>
+              </ul>
+            </article>
+          </div>
+        </section>
+
+        {/* Contact & Registration Tear Ticket */}
+        <section className="section-block investor-ticket-section" aria-labelledby="cta-heading">
+          <InvestorContactTicket />
+        </section>
       </main>
       <SiteFooter />
     </InvestorSummitScrollShell>
