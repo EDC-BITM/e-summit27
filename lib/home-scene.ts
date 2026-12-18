@@ -6,10 +6,6 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { CARD_DATA, CARD_ART } from "@/lib/card-data";
 import { mountFlipCard, type FlipCardHandle } from "@/lib/flip-card";
 
-interface PausableContainer extends HTMLElement {
-  _setPaused?: (paused: boolean) => void;
-}
-
 interface CardGeometryPart {
   p: number[];
   c?: number[];
@@ -947,8 +943,7 @@ void main(){
   const visibleCards: THREE.Group[] = [];
   const aboutEl = $("about");
   const aboutCoinsWrap = aboutEl?.querySelector<HTMLElement>(".hm-coins") ?? null;
-  const spiralEl = $("line-spiral-bg") as PausableContainer | null;
-  const lightfallEl = $("lightfall-bg") as PausableContainer | null;
+  const tunnelEl = $("tunnel-bg");
   const spkNavEl = $("spk-nav");
 
   let lastIntroOp = "";
@@ -957,10 +952,7 @@ void main(){
   let lastAboutActive = false;
   let lastAboutOp = "";
   let lastAboutFade = "";
-  let lastSpiralOn: boolean | null = null;
-  let lastSpiralOp = "";
-  let lastLightfallOn: boolean | null = null;
-  let lastLightfallOp = "";
+  let lastTunnelOp = "";
   let lastGlowOp = "";
   let lastRayTime = 0;
 
@@ -1039,33 +1031,15 @@ void main(){
       }
     }
 
-    const spiralVis = 1 - sm(merge, 0.45, 0.95);
-    const lightfallFadeOut = 1 - sm(s, spkTop + spkLen * 0.75, evTop);
-    const lightfallVis = sm(merge, 0.55, 1) * lightfallFadeOut;
-    if (spiralEl) {
-      const spiralOn = spiralVis > 0.002;
-      if (spiralOn !== lastSpiralOn) {
-        lastSpiralOn = spiralOn;
-        spiralEl.style.visibility = spiralOn ? "visible" : "hidden";
-        if (spiralEl._setPaused) spiralEl._setPaused(!spiralOn);
-      }
-      const spiralOp = spiralOn ? spiralVis.toFixed(3) : "0";
-      if (spiralOp !== lastSpiralOp) {
-        lastSpiralOp = spiralOp;
-        spiralEl.style.opacity = spiralOp;
-      }
-    }
-    if (lightfallEl) {
-      const lightfallOn = lightfallVis > 0.002;
-      if (lightfallOn !== lastLightfallOn) {
-        lastLightfallOn = lightfallOn;
-        lightfallEl.style.visibility = lightfallOn ? "visible" : "hidden";
-        if (lightfallEl._setPaused) lightfallEl._setPaused(!lightfallOn);
-      }
-      const lfOp = lightfallOn ? lightfallVis.toFixed(3) : "0";
-      if (lfOp !== lastLightfallOp) {
-        lastLightfallOp = lfOp;
-        lightfallEl.style.opacity = lfOp;
+    // Fade the tunnel out as the opaque content rises over it. display:none also
+    // trips its IntersectionObserver, which stops the GPU work while it is covered.
+    if (tunnelEl) {
+      const tunnelVis = Number.isFinite(contentTop) ? 1 - sm(s, contentTop - H, contentTop) : 1;
+      const tunnelOp = tunnelVis > 0.002 ? tunnelVis.toFixed(3) : "0";
+      if (tunnelOp !== lastTunnelOp) {
+        lastTunnelOp = tunnelOp;
+        tunnelEl.style.opacity = tunnelOp;
+        tunnelEl.style.display = tunnelOp === "0" ? "none" : "";
       }
     }
 

@@ -4,60 +4,16 @@ import React, { useEffect, useRef } from "react";
 import "@/app_styles/home.css";
 import "@/app_styles/sponsors.css";
 import { TransitionLink } from "@/components/TransitionProvider";
-import { mountLineSpiral } from "@/lib/line-spiral";
-import { mountLightfall } from "@/lib/lightfall";
+import { TunnelBackground } from "@/components/TunnelBackground";
 import { mountGradientText } from "@/lib/gradient-text";
 import { mountHomeScene } from "@/lib/home-scene";
 import { mountSponsorsGrid } from "@/lib/sponsors-grid";
 
 export function HomeExperience() {
-  const spiralRef = useRef<HTMLDivElement>(null);
-  const lightfallRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const cleanups: Array<() => void> = [];
-
-    if (spiralRef.current) {
-      const destroySpiral = mountLineSpiral(spiralRef.current, {
-        colors: ["#ffd8e7", "#ff0a5c", "#8f1d4d"],
-        lines: 5,
-        layers: 3,
-        twist: 1,
-        speed: 0.85,
-        spin: 0.18,
-        streaks: 0.6,
-        glow: 0.55,
-        brightness: 0.85,
-        opacity: 0.72,
-        mouseInteraction: true,
-        clickBurst: true,
-        intro: true,
-        dpr: 0.9,
-      });
-      if (typeof destroySpiral === "function") cleanups.push(destroySpiral);
-    }
-
-    if (lightfallRef.current) {
-      const destroyLightfall = mountLightfall(lightfallRef.current, {
-        colors: ["#ffd8e7", "#ff0a5c", "#f0407a"],
-        backgroundColor: "#8f1d4d",
-        speed: 0.35,
-        streakCount: 3,
-        streakWidth: 0.85,
-        twinkle: 0.3,
-        backgroundGlow: 0.14,
-        headGlow: 0.65,
-        bloom: 0.38,
-        opacity: 0.85,
-        mouseInteraction: true,
-        holdToWarp: true,
-        intro: true,
-        paused: true,
-        dpr: 0.85,
-      });
-      if (typeof destroyLightfall === "function") cleanups.push(destroyLightfall);
-    }
 
     if (rootRef.current) {
       rootRef.current.querySelectorAll<HTMLElement>("[data-gradient-text]").forEach((el) => {
@@ -86,8 +42,9 @@ export function HomeExperience() {
   return (
     <div ref={rootRef} className="home-root">
       <div id="bg" />
-      <div ref={spiralRef} id="line-spiral-bg" aria-hidden="true" />
-      <div ref={lightfallRef} id="lightfall-bg" aria-hidden="true" />
+      <div id="tunnel-bg" aria-hidden="true">
+        <TunnelBackground />
+      </div>
       <div id="glow" />
       <canvas id="gl" />
 
