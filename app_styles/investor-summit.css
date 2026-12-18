@@ -1,0 +1,180 @@
+﻿/* Investor Summit standalone skeleton page styles */
+
+.subpage-root.investor-summit-root {
+  position: relative;
+  background: #000000;
+}
+
+.investor-light-rays-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: var(--page-rays-opacity, 0);
+  transition: opacity 0.12s linear;
+}
+
+.investor-summit-root .site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+.investor-hero-banner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  min-height: 100svh;
+  overflow: hidden;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.investor-hero-banner__media {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: transparent;
+  opacity: var(--hero-rays-opacity, 1);
+  transition: opacity 0.12s linear;
+}
+
+.investor-hero-banner__content {
+  position: relative;
+  z-index: 2;
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+  padding: 96px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.investor-summit-root a.investor-hero-cta,
+.investor-summit-root a.investor-hero-cta:visited {
+  position: absolute;
+  top: calc(50% + clamp(56px, 7vw, 88px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.01) 100%
+  );
+  backdrop-filter: blur(8px) saturate(135%);
+  -webkit-backdrop-filter: blur(8px) saturate(135%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 28px rgba(0, 0, 0, 0.36);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.investor-summit-root a.investor-hero-cta:hover {
+  transform: translateX(-50%) translateY(-2px);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.44);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.34),
+    0 16px 34px rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(224, 9, 72, 0.22);
+}
+
+.investor-main {
+  padding-top: clamp(72px, 9vw, 120px);
+  padding-bottom: clamp(72px, 9vw, 120px);
+}
+
+.investor-first-section {
+  margin-top: 0;
+}
+
+.investor-summit-root .section-block + .section-block {
+  margin-top: clamp(88px, 11vw, 144px);
+}
+
+.investor-summit-root .investor-first-section + .section-block {
+  margin-top: clamp(136px, 17vw, 230px);
+}
+
+.investor-summit-root .investor-guidelines-section {
+  margin-top: clamp(110px, 13vw, 180px);
+}
+
+.investor-summit-root .section-block.investor-guidelines-section + .section-block {
+  margin-top: clamp(136px, 16vw, 220px);
+}
+
+.investor-summit-root .section-block[data-revealed='false'] {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+.investor-summit-root .section-block[data-revealed] {
+  transition:
+    opacity 1.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 1.65s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.investor-summit-root .section-block[data-revealed='true'] {
+  opacity: 1;
+  transform: none;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .investor-summit-root .section-block[data-revealed='false'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .investor-summit-root .section-block[data-revealed] {
+    transition: none;
+  }
+}
+
+.investor-summit-root .section-heading,
+.investor-summit-root .investor-main h2,
+.investor-summit-root .investor-main h3,
+.investor-summit-root .investor-main h4 {
+  color: #ffffff;
+}
+
+.investor-hero-banner__title {
+  margin: 0;
+  font-size: clamp(46px, 8vw, 104px);
+  font-weight: 700;
+  line-height: 0.94;
+  letter-spacing: -0.04em;
+  color: #f4eef0;
+  text-wrap: balance;
+  text-shadow:
+    0 4px 18px rgba(0, 0, 0, 0.88),
+    0 14px 44px rgba(0, 0, 0, 0.95),
+    0 0 36px rgba(224, 9, 72, 0.28);
+}
