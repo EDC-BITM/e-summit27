@@ -1,4 +1,4 @@
-﻿/* Investor Summit standalone skeleton page styles */
+/* Investor Summit standalone skeleton page styles */
 
 .subpage-root.investor-summit-root {
   position: relative;
@@ -503,3 +503,263 @@
   padding: 22px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
+  background: rgba(18, 4, 13, 0.78);
+  box-shadow: var(--shadow-card);
+}
+
+.investor-metric-card__value {
+  display: block;
+  font-family: var(--font-jetbrains), monospace;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+  color: var(--accent-gold);
+  line-height: 1.1;
+}
+
+.investor-metric-card h3 {
+  margin: 10px 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.investor-metric-card p {
+  margin: 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.investor-slides-list {
+  margin: 14px 0 0;
+  padding-left: 20px;
+  color: var(--ink-secondary);
+  font-size: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.investor-slides-list strong {
+  color: #ffffff;
+}
+
+.investor-summit-root .investor-ticket-section {
+  margin-top: clamp(136px, 16vw, 220px);
+  margin-bottom: clamp(48px, 6vw, 96px);
+}
+
+.investor-ticket-heading {
+  margin: 0 0 12px;
+  text-align: center;
+  font-size: clamp(32px, 4vw, 48px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.investor-ticket-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 36px;
+  padding: 16px 0;
+}
+
+.investor-ticket-stage {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin: clamp(24px, 3.5vw, 44px) 0;
+}
+
+.investor-tear-ticket .tear-ticket__art {
+  background: radial-gradient(circle at 50% 34%, rgba(224, 9, 72, 0.28), #0d0309 78%);
+}
+
+.investor-tear-ticket .tear-ticket__image {
+  object-fit: contain;
+  padding: 24px 36px 56px;
+}
+
+.investor-ticket-body {
+  height: 100%;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.investor-ticket-body__title {
+  margin: 0;
+  font-size: clamp(24px, 2.8vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.investor-ticket-stub {
+  height: 100%;
+  padding: 24px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.investor-ticket-stub__kicker {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.investor-ticket-stub__title {
+  margin: 0 0 6px;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.investor-ticket-stub__venue {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.investor-ticket-stub__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px dashed rgba(255, 214, 120, 0.28);
+}
+
+.investor-ticket-stub__serial {
+  font-family: var(--font-jetbrains), monospace;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.investor-ticket-stub__hint {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-gold);
+}
+
+.investor-ticket-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.investor-ticket-actions .btn-primary,
+.investor-ticket-actions .btn-secondary,
+.investor-ticket-actions .filter-btn {
+  min-height: 48px;
+  padding: 12px 26px;
+  border-radius: 8px;
+  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.25s ease,
+    border-color 0.25s ease,
+    background 0.25s ease;
+}
+
+.investor-ticket-actions .btn-primary {
+  border: 1px solid rgba(255, 118, 174, 0.45);
+  background: linear-gradient(
+    135deg,
+    rgba(224, 9, 72, 0.32) 0%,
+    rgba(164, 16, 74, 0.14) 60%,
+    rgba(255, 92, 168, 0.2) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 92, 168, 0.16),
+    0 12px 30px rgba(224, 9, 72, 0.45),
+    0 0 22px rgba(255, 92, 168, 0.3);
+}
+
+.investor-ticket-actions .btn-primary:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 150, 194, 0.72);
+  background: linear-gradient(
+    135deg,
+    rgba(224, 9, 72, 0.42) 0%,
+    rgba(164, 16, 74, 0.2) 60%,
+    rgba(255, 92, 168, 0.28) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.42),
+    0 16px 36px rgba(224, 9, 72, 0.58),
+    0 0 28px rgba(255, 92, 168, 0.42);
+}
+
+.investor-ticket-actions .btn-secondary,
+.investor-ticket-actions .filter-btn {
+  border: 1px solid rgba(255, 214, 120, 0.32);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 55%,
+    rgba(255, 214, 120, 0.09) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.3),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 12px 30px rgba(255, 92, 168, 0.22),
+    0 0 22px rgba(255, 214, 120, 0.22);
+}
+
+.investor-ticket-actions .btn-secondary:hover,
+.investor-ticket-actions .filter-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 214, 120, 0.62);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.07) 55%,
+    rgba(255, 214, 120, 0.14) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.38),
+    0 16px 36px rgba(255, 92, 168, 0.3),
+    0 0 28px rgba(255, 214, 120, 0.34);
+}
+
+@media (max-width: 980px) {
+  .investor-focus-cards,
+  .investor-criteria-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 860px) {
+  .investor-overview-grid,
+  .investor-audience-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .investor-about-folder {
+    justify-content: center;
+    min-height: 320px;
+    padding-top: 140px;
+    padding-right: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .investor-focus-cards,
+  .investor-criteria-grid {
+    grid-template-columns: 1fr;
+  }
+}
