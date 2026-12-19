@@ -1,4 +1,4 @@
-/* Investor Summit standalone skeleton page styles */
+﻿/* Investor Summit standalone skeleton page styles */
 
 .subpage-root.investor-summit-root {
   position: relative;
@@ -334,11 +334,44 @@
   margin-top: 20px;
 }
 
+.investor-overview-bleed {
+  position: relative;
+  z-index: 1;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-top: clamp(110px, 14vw, 190px);
+}
+
+.investor-overview-sticky {
+  position: relative;
+  width: 100%;
+}
+
+.investor-overview-pane {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-start;
+  padding: clamp(92px, 12vh, 132px) 0 36px;
+}
+
+.investor-overview-stage {
+  width: min(1120px, calc(100% - 40px));
+  margin: 0 auto;
+}
+
+.investor-overview-head {
+  margin-bottom: 24px;
+}
+
 .investor-focus-cards {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 18px;
-  margin-bottom: 28px;
 }
 
 .investor-focus-card {
@@ -347,6 +380,12 @@
   perspective: 1200px;
   cursor: pointer;
   outline: none;
+  transition:
+    filter 0.35s ease,
+    opacity 0.35s ease;
+}
+
+.investor-focus-cards[data-arranged='true'] .investor-focus-card {
   transition:
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     filter 0.35s ease,
@@ -358,11 +397,6 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1) var(--flip-delay, 0ms);
-}
-
-.investor-focus-card[data-flipped='true'] .investor-focus-card__inner {
-  transform: rotateY(180deg);
 }
 
 .investor-focus-card__face {
@@ -385,6 +419,7 @@
   transform: rotateY(180deg);
 }
 
+/* E-Summit '27 crimson metallic Investor Pass card back */
 /* E-Summit '27 crimson metallic card back */
 .esummit-cardback {
   position: relative;
@@ -423,17 +458,18 @@
   filter: drop-shadow(0 6px 20px rgba(0, 0, 0, 0.78));
   pointer-events: none;
   user-select: none;
+    0 -0.5px 0 rgba(255, 255, 255, 0.42);
 }
 
-.investor-focus-cards:hover .investor-focus-card:not(:hover),
-.investor-focus-cards:focus-within .investor-focus-card:not(:focus-within) {
+.investor-focus-cards[data-arranged='true']:hover .investor-focus-card:not(:hover),
+.investor-focus-cards[data-arranged='true']:focus-within .investor-focus-card:not(:focus-within) {
   filter: blur(5px);
   opacity: 0.48;
   transform: scale(0.98);
 }
 
-.investor-focus-card:hover,
-.investor-focus-card:focus-within {
+.investor-focus-cards[data-arranged='true'] .investor-focus-card:hover,
+.investor-focus-cards[data-arranged='true'] .investor-focus-card:focus-within {
   transform: scale(1.03);
   z-index: 2;
 }
@@ -485,6 +521,10 @@
   width: 100vw;
   margin-left: calc(50% - 50vw);
   margin-top: clamp(28px, 4vw, 52px);
+}
+
+.investor-objectives-bleed {
+  margin-top: clamp(48px, 6vw, 96px);
 }
 
 .investor-timeline-bleed h2,
@@ -758,8 +798,27 @@
 }
 
 @media (max-width: 560px) {
-  .investor-focus-cards,
   .investor-criteria-grid {
     grid-template-columns: 1fr;
+  }
+
+  .investor-focus-cards {
+    gap: 12px;
+  }
+
+  .investor-focus-card__content {
+    padding: 14px;
+  }
+
+  .investor-focus-card__title {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .investor-overview-pane {
+    position: static;
+    height: auto;
+    padding: 24px 0;
   }
 }
