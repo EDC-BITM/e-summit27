@@ -242,8 +242,8 @@
     rgba(255, 255, 255, 0.045) 55%,
     rgba(255, 255, 255, 0.08) 100%
   );
-  backdrop-filter: blur(32px) saturate(160%);
-  -webkit-backdrop-filter: blur(32px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.32),
@@ -778,8 +778,8 @@
   color: #ffffff;
   font-weight: 600;
   letter-spacing: 0.01em;
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
   transition:
     transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.25s ease,
@@ -893,5 +893,13 @@
     position: static;
     height: auto;
     padding: 24px 0;
+  }
+
+  .investor-summit-root a.investor-hero-cta,
+  .investor-ticket-actions .btn-primary,
+  .investor-ticket-actions .btn-secondary,
+  .investor-ticket-actions .filter-btn,
+  .investor-focus-card {
+    transition: none;
   }
 }

@@ -1,26 +1,42 @@
 'use client';
 
-import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
+import { type CSSProperties, memo, type ReactNode, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { SmoothScroll } from '@/components/layout/SmoothScroll';
-import SideRays from '@/components/ui/SideRays';
 
-export function InvestorSummitScrollShell({ children }: { children: ReactNode }) {
+const SideRays = dynamic(() => import('@/components/ui/SideRays'), { ssr: false });
+
+function InvestorSummitScrollShellBase({ children }: { children: ReactNode }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const raysLayerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
+    const raysLayer = raysLayerRef.current;
     if (!root) return;
 
-    const update = () => {
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
       const threshold = Math.max(240, window.innerHeight * 0.65);
       const progress = Math.min(1, Math.max(0, window.scrollY / threshold));
       root.style.setProperty('--hero-rays-opacity', String(1 - progress));
       root.style.setProperty('--page-rays-opacity', String(progress));
+      if (raysLayer) {
+        const culled = progress <= 0.002 ? 'true' : 'false';
+        if (raysLayer.getAttribute('data-culled') !== culled) {
+          raysLayer.setAttribute('data-culled', culled);
+        }
+      }
     };
 
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update, { passive: true });
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(apply);
+    };
+
+    apply();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
 
     const sections = Array.from(root.querySelectorAll<HTMLElement>('.section-block'));
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -45,8 +61,9 @@ export function InvestorSummitScrollShell({ children }: { children: ReactNode })
     }
 
     return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
       io?.disconnect();
     };
   }, []);
@@ -63,7 +80,12 @@ export function InvestorSummitScrollShell({ children }: { children: ReactNode })
       }
     >
       <SmoothScroll />
-      <div className="investor-light-rays-layer" aria-hidden="true">
+      <div
+        ref={raysLayerRef}
+        className="investor-light-rays-layer"
+        data-culled="true"
+        aria-hidden="true"
+      >
         <SideRays
           rayColor1="#ff7eb6"
           rayColor2="#e00948"
@@ -87,3 +109,5 @@ export function InvestorSummitScrollShell({ children }: { children: ReactNode })
     </div>
   );
 }
+
+export const InvestorSummitScrollShell = memo(InvestorSummitScrollShellBase);

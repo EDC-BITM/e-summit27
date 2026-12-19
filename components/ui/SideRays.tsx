@@ -1,6 +1,6 @@
 'use client';
 
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, memo, useEffect, useRef, useState } from 'react';
 import './SideRays.css';
 
 const PIXEL_BUDGET = 2.4e6;
@@ -252,7 +252,7 @@ const SideRays = ({
   intro = true,
   lightMode = false,
   opacity = 1,
-  maxDevicePixelRatio = 2,
+  maxDevicePixelRatio = 1.5,
   className = '',
   style
 }: SideRaysProps) => {
@@ -317,6 +317,7 @@ const SideRays = ({
     let raf = 0;
     let last = 0;
     let visible = true;
+    let culled = container.parentElement?.getAttribute('data-culled') === 'true';
     let pageVisible = document.visibilityState !== 'hidden';
     let lost = false;
 
@@ -328,7 +329,7 @@ const SideRays = ({
       const cssHeight = Math.max(1, rect.height);
       const ratio = Math.min(
         window.devicePixelRatio || 1,
-        s.maxRatio,
+        Math.min(s.maxRatio, 1.5),
         Math.sqrt(PIXEL_BUDGET / (cssWidth * cssHeight))
       );
       const width = Math.max(1, Math.round(cssWidth * ratio));
@@ -411,11 +412,11 @@ const SideRays = ({
         Math.abs(aim.velocity) > 1e-4 ||
         Math.abs(focusTarget - focus.strength) > 1e-3;
       const busy = (s.speed > 0 && !reduced) || reveal < 1 || settling;
-      if (busy && visible && pageVisible) raf = requestAnimationFrame(frame);
+      if (busy && visible && !culled && pageVisible) raf = requestAnimationFrame(frame);
     };
 
     const wake = () => {
-      if (raf || lost || !visible || !pageVisible) return;
+      if (raf || lost || !visible || culled || !pageVisible) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
@@ -469,6 +470,20 @@ const SideRays = ({
     });
     intersection.observe(container);
 
+    const parent = container.parentElement;
+    const attrObserver = parent
+      ? new MutationObserver(() => {
+          culled = parent.getAttribute('data-culled') === 'true';
+          if (culled && raf) {
+            cancelAnimationFrame(raf);
+            raf = 0;
+          } else {
+            wake();
+          }
+        })
+      : null;
+    attrObserver?.observe(parent!, { attributes: true, attributeFilter: ['data-culled'] });
+
     const onVisibility = () => {
       pageVisible = document.visibilityState !== 'hidden';
       wake();
@@ -483,6 +498,7 @@ const SideRays = ({
       wakeRef.current = null;
       resizeObserver.disconnect();
       intersection.disconnect();
+      attrObserver?.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('pointercancel', onPointerUp);
@@ -491,6 +507,8 @@ const SideRays = ({
       canvas.removeEventListener('webglcontextlost', onLost);
       canvas.removeEventListener('webglcontextrestored', onRestored);
       if (!gl.isContextLost()) {
+        gl.useProgram(null);
+        gl.bindVertexArray(null);
         gl.deleteVertexArray(vao);
         gl.deleteProgram(shader.program);
       }
@@ -504,4 +522,4 @@ const SideRays = ({
   );
 };
 
-export default SideRays;
+export default memo(SideRays);

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  memo,
   useEffect,
   useRef,
   type ComponentPropsWithoutRef,
@@ -221,7 +222,7 @@ const project = (shape: OutlineShape, px: number, py: number) => {
   return found;
 };
 
-export default function StarBorder<T extends ElementType = 'button'>({
+function StarBorderBase<T extends ElementType = 'button'>({
   as,
   children,
   className = '',
@@ -306,7 +307,7 @@ export default function StarBorder<T extends ElementType = 'button'>({
     const applyMeasure = () => {
       state.width = root.offsetWidth;
       state.height = root.offsetHeight;
-      state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      state.dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.max(1, Math.round((state.width + BLEED * 2) * state.dpr));
       canvas.height = Math.max(1, Math.round((state.height + BLEED * 2) * state.dpr));
     };
@@ -572,11 +573,17 @@ export default function StarBorder<T extends ElementType = 'button'>({
         dust.length > 0;
       const moving = Math.abs(state.motion) > 0.05 || cruise !== 0 || state.lap >= 0;
       const showing = state.reveal > 0.002 || revealTarget > 0;
-      if (state.visible && (settling || (moving && showing) || state.hovered)) raf = requestAnimationFrame(frame);
+      if (
+        state.visible &&
+        !document.hidden &&
+        (settling || (moving && showing) || state.hovered)
+      ) {
+        raf = requestAnimationFrame(frame);
+      }
     };
 
     const wake = () => {
-      if (raf || !alive || !state.visible) return;
+      if (raf || !alive || !state.visible || document.hidden) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
@@ -628,8 +635,21 @@ export default function StarBorder<T extends ElementType = 'button'>({
     const visibility = new IntersectionObserver(entries => {
       state.visible = entries.some(entry => entry.isIntersecting);
       if (state.visible) wake();
+      else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
     });
     visibility.observe(root);
+    const onVisibility = () => {
+      if (document.hidden && raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      } else {
+        wake();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     root.addEventListener('pointerenter', onEnter);
     root.addEventListener('pointerleave', onLeave);
     root.addEventListener('pointerdown', onDown);
@@ -644,6 +664,7 @@ export default function StarBorder<T extends ElementType = 'button'>({
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       visibility.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       root.removeEventListener('pointerenter', onEnter);
       root.removeEventListener('pointerleave', onLeave);
       root.removeEventListener('pointerdown', onDown);
@@ -681,3 +702,7 @@ export default function StarBorder<T extends ElementType = 'button'>({
     </Component>
   );
 }
+
+const StarBorder = memo(StarBorderBase) as typeof StarBorderBase;
+
+export default StarBorder;

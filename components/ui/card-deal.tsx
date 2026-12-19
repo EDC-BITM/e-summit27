@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { memo, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 export type DealCard = {
   /** The card's face. It fills the card, so size type with container units (cqw) if you like. It's drawn twice:
@@ -224,7 +224,7 @@ export function CardDeal({
       const { curl } = settings.current;
 
       const rect = sec.getBoundingClientRect();
-      const onScreen = rect.bottom > -200 && rect.top < H + 200;
+      const onScreen = !document.hidden && rect.bottom > -200 && rect.top < H + 200;
       const target = reduced
         ? 1
         : clamp(-rect.top / Math.max(1, rect.height - H));
@@ -263,6 +263,7 @@ export function CardDeal({
         const rz = -s * 48 * v ** 1.1;
         el.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, ${z.toFixed(2)}px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
         el.style.visibility = t <= 0 ? "hidden" : "visible";
+        el.style.willChange = t > 0 && t < 1 ? "transform" : "auto";
 
         const bend = reduced ? 0 : curl * (1 - t) ** 1.9;
         const inner = bend / HALF;
@@ -306,13 +307,14 @@ export function CardDeal({
     let running = false;
     let layoutRaf = 0;
     const wake = () => {
-      if (running) return;
+      if (running || document.hidden) return;
       running = true;
       then = performance.now();
       raf = requestAnimationFrame(frame);
     };
     addEventListener("scroll", wake, { passive: true });
     addEventListener("resize", wake, { passive: true });
+    document.addEventListener("visibilitychange", wake);
 
     layout();
     const ro = new ResizeObserver(() => {
@@ -344,6 +346,7 @@ export function CardDeal({
       cancelAnimationFrame(layoutRaf);
       removeEventListener("scroll", wake);
       removeEventListener("resize", wake);
+      document.removeEventListener("visibilitychange", wake);
       ro.disconnect();
       pane.removeEventListener("pointermove", onMove);
       pane.removeEventListener("pointerleave", onLeave);
@@ -392,7 +395,7 @@ export function CardDeal({
             <div
               key={i}
               data-card
-              className="absolute top-0 left-0 will-change-transform [transform-style:preserve-3d]"
+              className="absolute top-0 left-0 [transform-style:preserve-3d]"
               style={{ visibility: "hidden" }}
             >
               <div
@@ -422,4 +425,4 @@ export function CardDeal({
   );
 }
 
-export default CardDeal;
+export default memo(CardDeal);

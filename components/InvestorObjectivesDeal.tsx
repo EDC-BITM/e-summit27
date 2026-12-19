@@ -1,6 +1,10 @@
 "use client";
 
-import { CardDeal, type DealCard } from "@/components/ui/card-deal";
+import { memo } from "react";
+import dynamic from "next/dynamic";
+import type { DealCard } from "@/components/ui/card-deal";
+
+const CardDeal = dynamic(() => import("@/components/ui/card-deal"), { ssr: false });
 
 const OBJECTIVES = [
   {
@@ -34,7 +38,6 @@ const OBJECTIVE_CARDS: DealCard[] = OBJECTIVES.map((item) => ({
         alt=""
         className="pointer-events-none absolute inset-0 h-full w-full object-cover"
       />
-      {/* Top & bottom scrims using --deal-bg so text stays legible at rest and tints smoothly in flight */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -55,7 +58,7 @@ const OBJECTIVE_CARDS: DealCard[] = OBJECTIVES.map((item) => ({
   ),
 }));
 
-export function InvestorObjectivesDeal() {
+export const InvestorObjectivesDeal = memo(function InvestorObjectivesDeal() {
   return (
     <CardDeal
       cards={OBJECTIVE_CARDS}
@@ -82,4 +85,4 @@ export function InvestorObjectivesDeal() {
       </div>
     </CardDeal>
   );
-}
+});

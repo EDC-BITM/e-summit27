@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "@/app_styles/subpages.css";
 import "@/app_styles/investor-summit.css";
-import FolderFloat from "@/components/ui/FolderFloat";
 import ParticleRays from "@/components/ui/ParticleRays";
 import TimelineBlock01 from "@/components/ui/timeline-01";
 import { InvestorContactTicket } from "@/components/InvestorContactTicket";
@@ -9,6 +8,7 @@ import { InvestorFocusFlipCards } from "@/components/InvestorFocusFlipCards";
 import { InvestorGradFlowCard } from "@/components/InvestorGradFlowCard";
 import { InvestorObjectivesDeal } from "@/components/InvestorObjectivesDeal";
 import { InvestorSummitScrollShell } from "@/components/InvestorSummitScrollShell";
+import { InvestorWalletSection } from "@/components/InvestorWalletSection";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TypewriterMount } from "@/components/TypewriterMount";
 
@@ -93,38 +93,7 @@ export default function InvestorSummitPage() {
             </div>
 
             <div className="investor-about-folder">
-              <FolderFloat
-                variant="wallet"
-                items={[
-                  { label: "500 INR", value: "INR", image: "/images/currency/inr-500.jpg", alt: "Indian 500 Rupee note" },
-                  { label: "1 USD", value: "USD", image: "/images/currency/usd-1.jpg", alt: "US 1 Dollar bill" },
-                  { label: "100 CNY", value: "CNY", image: "/images/currency/cny-100.jpg", alt: "Chinese 100 Yuan note" },
-                  { label: "100 EUR", value: "EUR", image: "/images/currency/eur-100.jpg", alt: "Euro 100 note" },
-                ]}
-                label="E-Summit '27 Wallet"
-                sublabel="4 currencies"
-                frontLogoSrc="/assets/images/esummit-logo-new.png"
-                frontLogoAlt="E-Summit '27"
-                trigger="hover"
-                closeOnSelect={false}
-                physics
-                drift={0.55}
-                folderColor="#0b0909"
-                frontColor="#161313"
-                paperColor="#ffd678"
-                labelColor="#ffffff"
-                width={268}
-                height={192}
-                radius={10}
-                flapAngle={26}
-                restAngle={0}
-                openDuration={520}
-                openDelay={280}
-                stagger={55}
-                spread={195}
-                lift={34}
-                tilt={10}
-              />
+              <InvestorWalletSection />
             </div>
           </div>
         </section>

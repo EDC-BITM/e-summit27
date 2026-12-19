@@ -3,6 +3,7 @@
 import {
   type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
+  memo,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   useEffect,
@@ -149,7 +150,7 @@ export interface TearTicketProps {
   className?: string;
 }
 
-export default function TearTicket({
+export default memo(function TearTicket({
   children = null,
   stub = null,
   image = '',
@@ -597,17 +598,24 @@ export default function TearTicket({
   };
 
   useEffect(() => {
+    const el = rootRef.current;
     const resetTilt = () => {
       tiltX.set(0);
       tiltY.set(0);
     };
-    if (!tilt || reduce || disabled) {
+    if (!tilt || reduce || disabled || !el) {
       resetTilt();
       return;
     }
+    let inView = true;
+    const io = new IntersectionObserver(entries => {
+      inView = entries.some(entry => entry.isIntersecting);
+      if (!inView) resetTilt();
+    });
+    io.observe(el);
+
     const move = (e: PointerEvent) => {
-      const el = rootRef.current;
-      if (!el || e.pointerType === 'touch' || sim.current.id !== null) return;
+      if (!inView || document.hidden || e.pointerType === 'touch' || sim.current.id !== null) return;
       const r = el.getBoundingClientRect();
       const dx = e.clientX - r.left - r.width / 2;
       const dy = e.clientY - r.top - r.height / 2;
@@ -617,10 +625,11 @@ export default function TearTicket({
       tiltY.set(clamp(dx / (r.width / 2 + tiltReach * 0.4), -1, 1) * strength);
       tiltX.set(-clamp(dy / (r.height / 2 + tiltReach * 0.4), -1, 1) * strength);
     };
-    window.addEventListener('pointermove', move);
+    window.addEventListener('pointermove', move, { passive: true });
     document.addEventListener('pointerleave', resetTilt);
     window.addEventListener('blur', resetTilt);
     return () => {
+      io.disconnect();
       window.removeEventListener('pointermove', move);
       document.removeEventListener('pointerleave', resetTilt);
       window.removeEventListener('blur', resetTilt);
@@ -760,4 +769,4 @@ export default function TearTicket({
       </span>
     </div>
   );
-}
+});

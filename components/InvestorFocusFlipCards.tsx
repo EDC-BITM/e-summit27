@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
 interface FocusCardItem {
   kicker: string;
@@ -39,13 +39,12 @@ const FOCUS_CARDS: FocusCardItem[] = [
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
-export function InvestorFocusFlipCards() {
+export const InvestorFocusFlipCards = memo(function InvestorFocusFlipCards() {
   const sectionRef = useRef<HTMLElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<Array<HTMLElement | null>>([]);
   const innerRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const [arranged, setArranged] = useState(false);
 
   useEffect(() => {
     const sec = sectionRef.current;
@@ -64,11 +63,13 @@ export function InvestorFocusFlipCards() {
       cards.forEach(c => {
         c.style.transform = '';
         c.style.zIndex = '';
+        c.style.willChange = 'auto';
       });
       inners.forEach(inner => {
         inner.style.transform = 'rotateY(180deg)';
+        inner.style.willChange = 'auto';
       });
-      setArranged(true);
+      grid.setAttribute('data-arranged', 'true');
       return;
     }
 
@@ -90,6 +91,10 @@ export function InvestorFocusFlipCards() {
     };
 
     const tick = (now: number) => {
+      if (document.hidden) {
+        running = false;
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
@@ -107,7 +112,7 @@ export function InvestorFocusFlipCards() {
       const isSettled = currentP >= 0.84;
       if (isSettled !== arrangedFlag) {
         arrangedFlag = isSettled;
-        setArranged(isSettled);
+        grid.setAttribute('data-arranged', isSettled ? 'true' : 'false');
       }
 
       // Phase 1 (P 0..0.24): stacked deck rises from the bottom of the screen into the center
@@ -120,9 +125,16 @@ export function InvestorFocusFlipCards() {
         if (isSettled) {
           el.style.transform = '';
           el.style.zIndex = '';
-          if (inner) inner.style.transform = 'rotateY(180deg)';
+          el.style.willChange = 'auto';
+          if (inner) {
+            inner.style.transform = 'rotateY(180deg)';
+            inner.style.willChange = 'auto';
+          }
           return;
         }
+
+        el.style.willChange = onScreen ? 'transform' : 'auto';
+        if (inner) inner.style.willChange = onScreen ? 'transform' : 'auto';
 
         // Phase 2 (P 0.24..0.80): peel & fan from the stack into final 4-column grid cells
         const start = 0.24 + i * 0.045;
@@ -158,7 +170,7 @@ export function InvestorFocusFlipCards() {
     };
 
     const wake = () => {
-      if (running) return;
+      if (running || document.hidden) return;
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(tick);
@@ -177,6 +189,7 @@ export function InvestorFocusFlipCards() {
 
     window.addEventListener('scroll', wake, { passive: true });
     window.addEventListener('resize', wake, { passive: true });
+    document.addEventListener('visibilitychange', wake);
     wake();
 
     return () => {
@@ -185,6 +198,7 @@ export function InvestorFocusFlipCards() {
       ro.disconnect();
       window.removeEventListener('scroll', wake);
       window.removeEventListener('resize', wake);
+      document.removeEventListener('visibilitychange', wake);
     };
   }, []);
 
@@ -209,7 +223,7 @@ export function InvestorFocusFlipCards() {
           <div
             ref={gridRef}
             className="investor-focus-cards"
-            data-arranged={arranged ? 'true' : 'false'}
+            data-arranged="false"
           >
             {FOCUS_CARDS.map((card, i) => (
               <article
@@ -287,4 +301,4 @@ export function InvestorFocusFlipCards() {
       </div>
     </section>
   );
-}
+});

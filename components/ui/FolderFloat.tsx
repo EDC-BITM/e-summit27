@@ -2,10 +2,12 @@
 
 import {
   type CSSProperties,
+  memo,
   type PointerEvent as ReactPointerEvent,
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState
 } from 'react';
@@ -256,7 +258,7 @@ const layout = (
   return pos;
 };
 
-export default function FolderFloat({
+export default memo(function FolderFloat({
   items = DEFAULT_ITEMS,
   label = 'Design feedback',
   sublabel = '',
@@ -298,6 +300,8 @@ export default function FolderFloat({
   const [popped, setPopped] = useState(-1);
   const [live, setLive] = useState(false);
   const [sizes, setSizes] = useState<ItemSize[]>([]);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inViewRef = useRef(true);
   const anchorRef = useRef<HTMLDivElement>(null);
   const pillRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const world = useRef<PhysicsWorld>({
@@ -320,16 +324,19 @@ export default function FolderFloat({
   latest.current = { onSelect, onOpenChange, drift };
   const popTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const liveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const list: FolderFloatItemObject[] = items.map(item =>
-    typeof item === 'string' ? { label: item, value: item } : item
+  const list = useMemo<FolderFloatItemObject[]>(
+    () => items.map(item => (typeof item === 'string' ? { label: item, value: item } : item)),
+    [items]
   );
   const n = list.length;
   const sub = sublabel || `${n} ${n === 1 ? 'note' : 'notes'}`;
-  const pos = layout(list, spread, lift, tilt, sizes);
+  const pos = useMemo(() => layout(list, spread, lift, tilt, sizes), [list, spread, lift, tilt, sizes]);
 
-  const labelsKey = list.map(item => `${item.label}:${item.image ?? ''}`).join('|');
+  const labelsKey = useMemo(() => list.map(item => `${item.label}:${item.image ?? ''}`).join('|'), [list]);
   useLayoutEffect(() => {
+    let active = true;
     const measure = () => {
+      if (!active) return;
       const next = pillRefs.current
         .slice(0, n)
         .map(el => (el ? { w: el.offsetWidth, h: el.offsetHeight } : null));
@@ -343,6 +350,9 @@ export default function FolderFloat({
     };
     measure();
     document.fonts?.ready.then(measure);
+    return () => {
+      active = false;
+    };
   }, [n, labelsKey]);
 
   const stopPhysics = useCallback(() => {
@@ -421,7 +431,10 @@ export default function FolderFloat({
     setLive(true);
     const tick = (now: number) => {
       const s = world.current;
-      if (!s.engine) return;
+      if (!s.engine || !inViewRef.current || document.hidden) {
+        s.raf = 0;
+        return;
+      }
       const dt = s.last ? Math.min(32, now - s.last) : 16;
       s.last = now;
       const t = (now - s.t0) / 1000;
@@ -443,7 +456,9 @@ export default function FolderFloat({
       });
       s.raf = requestAnimationFrame(tick);
     };
-    w.raf = requestAnimationFrame(tick);
+    if (inViewRef.current && !document.hidden) {
+      w.raf = requestAnimationFrame(tick);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n, spread, lift, posKey]);
 
@@ -476,6 +491,55 @@ export default function FolderFloat({
     sync();
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el) return;
+    const resume = () => {
+      const s = world.current;
+      if (!s.engine || s.raf || !inViewRef.current || document.hidden) return;
+      s.last = 0;
+      const step = (now: number) => {
+        const w = world.current;
+        if (!w.engine || !inViewRef.current || document.hidden) {
+          w.raf = 0;
+          return;
+        }
+        const dt = w.last ? Math.min(32, now - w.last) : 16;
+        w.last = now;
+        const t = (now - w.t0) / 1000;
+        const k = latest.current.drift * 0.00005 * Math.min(1, t / 2);
+        w.bodies.forEach((b, i) => {
+          if (w.drag && w.drag.i === i) return;
+          const ph = w.phases[i] ?? 0;
+          Body.applyForce(b, b.position, {
+            x: Math.sin(t * 0.9 + ph) * k * b.mass,
+            y: Math.cos(t * 1.3 + ph * 1.7) * k * b.mass
+          });
+        });
+        Engine.update(w.engine, dt);
+        w.bodies.forEach((b, i) => {
+          const pill = pillRefs.current[i];
+          if (!pill) return;
+          pill.style.setProperty('--x', `${b.position.x.toFixed(1)}px`);
+          pill.style.setProperty('--y', `${(b.position.y - w.sizes[i].h / 2).toFixed(1)}px`);
+        });
+        w.raf = requestAnimationFrame(step);
+      };
+      s.raf = requestAnimationFrame(step);
+    };
+
+    const io = new IntersectionObserver(entries => {
+      inViewRef.current = entries.some(entry => entry.isIntersecting);
+      if (inViewRef.current) resume();
+    });
+    io.observe(el);
+    document.addEventListener('visibilitychange', resume);
+    return () => {
+      io.disconnect();
+      document.removeEventListener('visibilitychange', resume);
+    };
   }, []);
 
   useEffect(
@@ -557,6 +621,7 @@ export default function FolderFloat({
 
   return (
     <div
+      ref={rootRef}
       className={`folder-float${className ? ` ${className}` : ''}`}
       data-variant={variant}
       data-has-logo={frontLogoSrc ? '' : undefined}
@@ -724,4 +789,4 @@ export default function FolderFloat({
       </div>
     </div>
   );
-}
+});

@@ -1,7 +1,7 @@
 'use client';
 
 // Inspired by the Raycast Agents hero — https://www.raycast.com/agents
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, memo, useEffect, useRef, useState } from 'react';
 import './ParticleRays.css';
 
 const MAX_WAVES = 6;
@@ -301,7 +301,7 @@ export interface ParticleRaysProps {
   style?: CSSProperties;
 }
 
-export default function ParticleRays({
+const ParticleRays = memo(function ParticleRays({
   color = '#ff4d3d',
   particleColor = '#ff9270',
   intensity = 1,
@@ -395,7 +395,7 @@ export default function ParticleRays({
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         if (!w || !h) return;
-        const ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3200000 / (w * h)));
+        const ratio = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2400000 / (w * h)));
         canvas.width = Math.max(1, Math.round(w * ratio));
         canvas.height = Math.max(1, Math.round(h * ratio));
         gl.viewport(0, 0, canvas.width, canvas.height);
@@ -548,7 +548,8 @@ export default function ParticleRays({
       observer.disconnect();
       intersection.disconnect();
       cancelAnimationFrame(raf);
-      if (!contextLost) {
+      if (!contextLost && !gl.isContextLost()) {
+        gl.useProgram(null);
         gl.deleteProgram(beam.program);
         gl.deleteProgram(dust.program);
       }
@@ -556,4 +557,6 @@ export default function ParticleRays({
   }, [generation]);
 
   return <canvas ref={canvasRef} className={`particle-rays ${className}`} style={style} aria-hidden="true" />;
-}
+});
+
+export default ParticleRays;

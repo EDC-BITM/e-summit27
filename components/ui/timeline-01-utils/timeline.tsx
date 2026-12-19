@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 export interface TimelineItem {
@@ -20,7 +20,7 @@ export interface TimelineProps {
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-export default function Timeline({
+export default memo(function Timeline({
   items,
   title = "Summit Format & Funnel",
   subtitle = "Round 1 — Round 2 · TBD",
@@ -73,6 +73,10 @@ export default function Timeline({
     };
 
     const tick = (now: number) => {
+      if (document.hidden) {
+        running = false;
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
@@ -129,6 +133,7 @@ export default function Timeline({
 
       const needsPan = Math.abs(target - currentP) > 1e-4;
       const needsBar = Math.abs(targetBar - currentBarP) > 1e-4;
+      track.style.willChange = onScreen && needsPan ? "transform" : "auto";
       if (onScreen && (needsPan || needsBar)) {
         raf = requestAnimationFrame(tick);
       } else {
@@ -137,7 +142,7 @@ export default function Timeline({
     };
 
     const wake = () => {
-      if (running) return;
+      if (running || document.hidden) return;
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(tick);
@@ -165,6 +170,7 @@ export default function Timeline({
 
     window.addEventListener("scroll", wake, { passive: true });
     window.addEventListener("resize", wake, { passive: true });
+    document.addEventListener("visibilitychange", wake);
     wake();
 
     return () => {
@@ -174,6 +180,7 @@ export default function Timeline({
       img?.removeEventListener("load", onImageReady);
       window.removeEventListener("scroll", wake);
       window.removeEventListener("resize", wake);
+      document.removeEventListener("visibilitychange", wake);
     };
   }, [items.length]);
 
@@ -311,4 +318,4 @@ export default function Timeline({
       </div>
     </section>
   );
-}
+});
