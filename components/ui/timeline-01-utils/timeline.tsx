@@ -56,8 +56,8 @@ export default function Timeline({
     let running = false;
 
     const measure = () => {
-      paneW = pane.clientWidth;
-      paneH = pane.clientHeight;
+      paneW = pane.clientWidth || window.innerWidth;
+      paneH = pane.clientHeight || window.innerHeight;
       maxX = Math.max(0, track.scrollWidth - paneW);
       const nextHeight = reduced ? "auto" : `calc(100svh + ${Math.round(maxX * 1.1)}px)`;
       if (sec.style.height !== nextHeight) {
@@ -76,14 +76,17 @@ export default function Timeline({
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
+      const vh = pane.clientHeight || window.innerHeight || paneH;
       const rect = sec.getBoundingClientRect();
-      const onScreen = rect.bottom > -240 && rect.top < paneH + 240;
+      const onScreen = rect.bottom > -240 && rect.top < vh + 240;
 
       if (reduced) {
         track.style.transform = "none";
-        const targetBar = clamp((paneH * 0.75 - rect.top) / Math.max(1, sec.offsetHeight));
+        const targetBar = clamp((vh * 0.75 - rect.top) / Math.max(1, sec.offsetHeight));
         currentBarP =
-          currentBarP < 0 ? targetBar : currentBarP + (targetBar - currentBarP) * (1 - Math.exp(-dt * 12));
+          !onScreen || currentBarP < 0
+            ? targetBar
+            : currentBarP + (targetBar - currentBarP) * (1 - Math.exp(-dt * 12));
         const pct = Math.max(2.5, currentBarP * 100);
         fill.style.width = `${pct.toFixed(2)}%`;
         nodes.forEach((node, i) => {
@@ -98,18 +101,23 @@ export default function Timeline({
         return;
       }
 
-      const travel = Math.max(1, sec.offsetHeight - paneH);
+      const travel = Math.max(1, sec.offsetHeight - vh);
       const target = clamp(-rect.top / travel);
-      currentP = currentP < 0 ? target : currentP + (target - currentP) * (1 - Math.exp(-dt * 12));
+      currentP =
+        !onScreen || currentP < 0
+          ? target
+          : currentP + (target - currentP) * (1 - Math.exp(-dt * 14));
 
       const panX = currentP * maxX;
       track.style.transform = `translate3d(${(-panX).toFixed(1)}px, 0, 0)`;
 
       // Begin advancing slightly as the section enters the viewport, then sweep 10% -> 100% across the pinned scroll
-      const entryBoost = clamp((paneH * 0.45 - rect.top) / Math.max(1, paneH * 0.45)) * 0.1;
+      const entryBoost = clamp((vh * 0.45 - rect.top) / Math.max(1, vh * 0.45)) * 0.1;
       const targetBar = currentP > 0 ? clamp(0.1 + currentP * 0.9) : entryBoost;
       currentBarP =
-        currentBarP < 0 ? targetBar : currentBarP + (targetBar - currentBarP) * (1 - Math.exp(-dt * 12));
+        !onScreen || currentBarP < 0
+          ? targetBar
+          : currentBarP + (targetBar - currentBarP) * (1 - Math.exp(-dt * 14));
 
       const pct = Math.max(2.2, currentBarP * 100);
       fill.style.width = `${pct.toFixed(2)}%`;
@@ -135,6 +143,15 @@ export default function Timeline({
       raf = requestAnimationFrame(tick);
     };
 
+    const onImageReady = () => {
+      measure();
+      wake();
+    };
+    const img = track.querySelector("img");
+    if (img && !img.complete) {
+      img.addEventListener("load", onImageReady, { once: true });
+    }
+
     measure();
     const ro = new ResizeObserver(() => {
       cancelAnimationFrame(measureRaf);
@@ -154,6 +171,7 @@ export default function Timeline({
       cancelAnimationFrame(raf);
       cancelAnimationFrame(measureRaf);
       ro.disconnect();
+      img?.removeEventListener("load", onImageReady);
       window.removeEventListener("scroll", wake);
       window.removeEventListener("resize", wake);
     };
@@ -163,6 +181,7 @@ export default function Timeline({
     <section
       ref={sectionRef}
       className={cn("relative w-full", className)}
+      style={{ height: "calc(100svh + 1500px)" }}
       aria-label={title}
     >
       <div
@@ -171,7 +190,7 @@ export default function Timeline({
       >
         <div
           ref={trackRef}
-          className="relative flex items-center will-change-transform pl-[max(24px,calc((100vw-1120px)/2))] pr-[10vw]"
+          className="relative flex shrink-0 items-center pl-[max(24px,calc((100vw-1120px)/2))] pr-[10vw]"
         >
           {/* Cover image on the far left */}
           <div className="shrink-0 pr-10 md:pr-14">
@@ -179,6 +198,8 @@ export default function Timeline({
               <img
                 src={coverImage}
                 alt={title}
+                loading="eager"
+                decoding="sync"
                 className="h-full w-full object-cover block"
               />
             </div>
