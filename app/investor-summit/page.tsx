@@ -129,17 +129,10 @@ export default function InvestorSummitPage() {
           </div>
         </section>
 
-        {/* Key Details & Objectives */}
-        <section className="section-block" aria-labelledby="objectives-heading">
-          <h2 id="objectives-heading" className="section-heading">
-            Event Overview &amp; Objectives
-          </h2>
-          <p className="section-sub">
-            A strategic networking forum connecting founders with investors and industry stakeholders.
-          </p>
-
+        {/* Key Details & Objectives (sticky stack-to-grid deal on scroll) */}
+        <div className="investor-overview-bleed">
           <InvestorFocusFlipCards />
-        </section>
+        </div>
 
         {/* Objectives (scroll-dealt 3D curl cards via CardDeal) */}
         <div className="investor-objectives-bleed">
