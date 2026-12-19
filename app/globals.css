@@ -17,10 +17,26 @@
 
   --background: #07020a;
   --foreground: #fff8e6;
+  --card: #12040d;
+  --card-foreground: #fff8e6;
+  --muted: #1b0714;
+  --muted-foreground: #e8b8cb;
+  --border: rgba(255, 150, 190, 0.22);
+  --accent: #2a0a1d;
+  --accent-foreground: #ffd678;
 }
 
 /* ------------------------------------------------------------------ preserved EDC tokens */
 @theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-muted-surface: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-ink: #0e0b14;
   --color-ink-2: #17121f;
   --color-cream: #fff6d6;

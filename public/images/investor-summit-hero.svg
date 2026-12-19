@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-label="Dummy hero image for Investor Summit">
+  <defs>
+    <radialGradient id="glow-center" cx="50%" cy="42%" r="58%">
+      <stop offset="0%" stop-color="#c4244f" stop-opacity="0.55" />
+      <stop offset="45%" stop-color="#4e102c" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#07020a" stop-opacity="1" />
+    </radialGradient>
+    <linearGradient id="gold-line" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffd678" stop-opacity="0" />
+      <stop offset="50%" stop-color="#ffd678" stop-opacity="0.65" />
+      <stop offset="100%" stop-color="#ffd678" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="pillar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffd678" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#f0407a" stop-opacity="0.03" />
+    </linearGradient>
+    <pattern id="grid" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M 80 0 L 0 0 0 80" fill="none" stroke="#ff96be" stroke-opacity="0.09" stroke-width="1" />
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="900" fill="#07020a" />
+  <rect width="1600" height="900" fill="url(#glow-center)" />
+  <rect width="1600" height="900" fill="url(#grid)" />
+
+  <!-- Abstract architectural / skyline pillars -->
+  <rect x="180" y="340" width="90" height="560" rx="6" fill="url(#pillar)" stroke="#ff96be" stroke-opacity="0.16" />
+  <rect x="300" y="240" width="120" height="660" rx="6" fill="url(#pillar)" stroke="#ffd678" stroke-opacity="0.18" />
+  <rect x="450" y="400" width="80" height="500" rx="6" fill="url(#pillar)" stroke="#ff96be" stroke-opacity="0.14" />
+  <rect x="1070" y="380" width="95" height="520" rx="6" fill="url(#pillar)" stroke="#ff96be" stroke-opacity="0.14" />
+  <rect x="1195" y="210" width="130" height="690" rx="6" fill="url(#pillar)" stroke="#ffd678" stroke-opacity="0.2" />
+  <rect x="1355" y="330" width="85" height="570" rx="6" fill="url(#pillar)" stroke="#ff96be" stroke-opacity="0.16" />
+
+  <!-- Orbit rings & horizon -->
+  <ellipse cx="800" cy="450" rx="520" ry="180" fill="none" stroke="#ffd678" stroke-opacity="0.18" stroke-width="1.5" stroke-dasharray="8 10" />
+  <ellipse cx="800" cy="450" rx="340" ry="110" fill="none" stroke="#f0407a" stroke-opacity="0.28" stroke-width="1.5" />
+  <line x1="120" y1="680" x2="1480" y2="680" stroke="url(#gold-line)" stroke-width="1.5" />
+</svg>
