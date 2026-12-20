@@ -655,9 +655,241 @@
   color: #ffffff;
 }
 
+.investor-summit-root .investor-quote-section {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(140px, 16vw, 220px);
+  padding: clamp(48px, 6vw, 72px) 16px;
+}
+
+.investor-quote-stage {
+  position: relative;
+  width: min(640px, 100%);
+  margin: 0 auto;
+}
+
+.investor-quote-glow {
+  position: absolute;
+  width: clamp(200px, 38%, 270px);
+  height: clamp(200px, 38%, 270px);
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(46px);
+}
+
+.investor-quote-glow--tl {
+  top: -36px;
+  left: -34px;
+  background: radial-gradient(
+    circle,
+    rgba(224, 9, 72, 0.36) 0%,
+    rgba(255, 92, 168, 0.14) 45%,
+    transparent 74%
+  );
+}
+
+.investor-quote-glow--br {
+  right: -24px;
+  bottom: -36px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 92, 168, 0.28) 0%,
+    rgba(224, 9, 72, 0.12) 48%,
+    transparent 74%
+  );
+}
+
+.investor-quote-starburst {
+  position: absolute;
+  top: -36px;
+  right: 12px;
+  width: 140px;
+  height: 140px;
+  color: rgba(255, 255, 255, 0.045);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.investor-quote-card {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  min-height: 290px;
+  z-index: 1;
+  filter: drop-shadow(0 24px 48px rgba(0, 0, 0, 0.52));
+}
+
+.investor-quote-card__glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse 76% 70% at 14% 12%,
+      rgba(255, 160, 206, 0.075) 0%,
+      rgba(255, 255, 255, 0.025) 38%,
+      transparent 70%
+    ),
+    linear-gradient(
+      138deg,
+      rgba(255, 255, 255, 0.055) 0%,
+      rgba(255, 210, 232, 0.018) 45%,
+      rgba(255, 255, 255, 0.012) 74%,
+      rgba(255, 92, 168, 0.03) 100%
+    );
+  backdrop-filter: blur(11px) saturate(135%);
+  -webkit-backdrop-filter: blur(11px) saturate(135%);
+  pointer-events: none;
+}
+
+.investor-quote-card__sheen {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.085) 0%,
+      rgba(255, 255, 255, 0.012) 14%,
+      transparent 38%
+    ),
+    linear-gradient(
+      105deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.035) 46%,
+      rgba(255, 180, 218, 0.02) 54%,
+      transparent 66%
+    );
+  pointer-events: none;
+}
+
+.investor-quote-card__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.024;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.investor-quote-card__border {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.investor-quote-card__body {
+  position: relative;
+  z-index: 3;
+  padding: clamp(36px, 5.5vw, 52px) clamp(32px, 7vw, 68px) clamp(84px, 11vw, 108px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 18px;
+}
+
+.investor-quote-text {
+  margin: 0;
+  max-width: 470px;
+  font-size: clamp(23px, 3vw, 33px);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+
+.investor-quote-accent {
+  color: #ff5ca8;
+  font-weight: 700;
+  font-style: italic;
+}
+
+.investor-quote-author {
+  font-size: clamp(15px, 1.8vw, 18px);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: rgba(255, 255, 255, 0.88);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.investor-quote-author[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.investor-quote-notch-meta {
+  position: absolute;
+  right: 18px;
+  bottom: 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.investor-quote-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.investor-quote-dot.is-active {
+  border-color: rgba(255, 92, 168, 0.85);
+  background: rgba(255, 92, 168, 0.35);
+}
+
+.investor-quote-rule {
+  width: 44px;
+  height: 1px;
+  margin-left: 6px;
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.investor-quote-ornament {
+  position: absolute;
+  height: auto;
+  pointer-events: none;
+  z-index: 4;
+  user-select: none;
+}
+
+.investor-quote-coin {
+  width: clamp(118px, 19vw, 158px);
+  aspect-ratio: 1 / 1;
+  top: -58px;
+  right: -52px;
+  filter:
+    drop-shadow(0 18px 28px rgba(0, 0, 0, 0.78))
+    drop-shadow(0 0 18px rgba(255, 92, 168, 0.18));
+}
+
+.investor-quote-peyush {
+  width: clamp(134px, 21vw, 174px);
+  bottom: -24px;
+  left: -52px;
+  mask-image: linear-gradient(to bottom, #000000 78%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, #000000 78%, transparent 100%);
+  filter:
+    drop-shadow(0 18px 28px rgba(0, 0, 0, 0.78))
+    drop-shadow(0 0 18px rgba(255, 92, 168, 0.16));
+}
+
 .investor-summit-root .investor-ticket-section {
   margin-top: clamp(136px, 16vw, 220px);
   margin-bottom: clamp(48px, 6vw, 96px);
+}
+
+.investor-summit-root .investor-quote-section + .investor-ticket-section {
+  margin-top: clamp(140px, 16vw, 220px);
 }
 
 .investor-ticket-heading {
@@ -886,6 +1118,18 @@
   .investor-focus-card__title {
     font-size: 15px;
   }
+
+  .investor-quote-coin {
+    width: 96px;
+    top: -38px;
+    right: -14px;
+  }
+
+  .investor-quote-peyush {
+    width: 112px;
+    bottom: -14px;
+    left: -10px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -899,7 +1143,13 @@
   .investor-ticket-actions .btn-primary,
   .investor-ticket-actions .btn-secondary,
   .investor-ticket-actions .filter-btn,
-  .investor-focus-card {
+  .investor-focus-card,
+  .investor-quote-author {
     transition: none;
+  }
+
+  .investor-quote-author {
+    opacity: 1;
+    transform: none;
   }
 }
