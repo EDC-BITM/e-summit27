@@ -7,6 +7,7 @@ import { InvestorContactTicket } from "@/components/InvestorContactTicket";
 import { InvestorFocusFlipCards } from "@/components/InvestorFocusFlipCards";
 import { InvestorGradFlowCard } from "@/components/InvestorGradFlowCard";
 import { InvestorObjectivesDeal } from "@/components/InvestorObjectivesDeal";
+import { InvestorQuoteSection } from "@/components/InvestorQuoteSection";
 import { InvestorSummitScrollShell } from "@/components/InvestorSummitScrollShell";
 import { InvestorWalletSection } from "@/components/InvestorWalletSection";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -205,6 +206,9 @@ export default function InvestorSummitPage() {
             </article>
           </div>
         </section>
+
+        {/* Editorial Quote */}
+        <InvestorQuoteSection />
 
         {/* Contact & Registration Tear Ticket */}
         <section className="section-block investor-ticket-section" aria-labelledby="cta-heading">
