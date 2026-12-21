@@ -1,37 +1,38 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useRef } from "react";
 import "@/app_styles/subpages.css";
 import "@/app_styles/events.css";
+import { EventsIntro } from "@/components/EventsIntro";
 import { destroyTypewriter, initTypewriter } from "@/lib/typewriter";
 import { initEventsStory } from "@/lib/events-story";
 
 export function EventsExperience() {
   const rootRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    const cleanups: Array<() => void> = [];
+  const openPage = useCallback(() => {
     const rootEl = rootRef.current;
-    if (rootEl) {
-      initTypewriter(rootEl);
-      cleanups.push(() => destroyTypewriter(rootEl));
-    }
+    if (!rootEl || rootEl.classList.contains("is-open")) return;
+    rootEl.classList.add("is-open");
+    initTypewriter(rootEl);
+  }, []);
+
+  useEffect(() => {
+    const rootEl = rootRef.current;
     const destroyStory = initEventsStory();
-    cleanups.push(destroyStory);
 
     return () => {
-      for (let i = cleanups.length - 1; i >= 0; i--) {
-        try {
-          cleanups[i]();
-        } catch {
-          // ignore cleanup failures
-        }
+      destroyStory();
+      if (rootEl) {
+        destroyTypewriter(rootEl);
+        rootEl.classList.remove("is-open");
       }
     };
   }, []);
 
   return (
     <main id="evx-root" ref={rootRef} className="evx">
+      <EventsIntro onOpen={openPage} />
       <div id="evx-glow" className="evx-glow" aria-hidden="true" />
 
       <section id="evx-top" className="evx-hero">
@@ -48,7 +49,7 @@ export function EventsExperience() {
               Explore the events &darr;
             </a>
             <span className="evx-hero-stat">
-              <strong id="evx-hero-count">11</strong> events &middot; 3 formats
+              <strong id="evx-hero-count">8</strong> events &middot; 2 flagship
             </span>
           </div>
         </div>
@@ -63,22 +64,25 @@ export function EventsExperience() {
           <div className="evx-heading">
             <div className="evx-eyebrow">The line-up</div>
             <h2 id="evx-lineup-heading" className="evx-h2">
-              11 events, one story.
+              8 events, one story.
             </h2>
+            <p className="evx-tentative">
+              5&ndash;7 March 2027 &middot; Tentative schedule, timings may change.
+            </p>
           </div>
 
           <div className="evx-story">
             <aside className="evx-pin" aria-label="Active event progress">
               <div id="evx-pin-cat" className="evx-pin-cat">
                 <span id="evx-pin-dot" className="evx-pin-dot" />
-                <span id="evx-pin-cat-text">Formal events</span>
+                <span id="evx-pin-cat-text">Flagship events</span>
               </div>
               <div className="evx-pin-num">
                 <span
                   id="evx-odo"
                   className="evx-odo"
                   role="img"
-                  aria-label="Event 01 of 11"
+                  aria-label="Event 01 of 08"
                 >
                   <span className="evx-odo-col">
                     <span id="evx-odo-tens" className="evx-odo-strip">
@@ -110,7 +114,7 @@ export function EventsExperience() {
                   </span>
                 </span>
                 <span id="evx-pin-of" className="evx-pin-of">
-                  / 11
+                  / 08
                 </span>
               </div>
               <div className="evx-prog" aria-hidden="true">
@@ -118,16 +122,16 @@ export function EventsExperience() {
               </div>
               <div className="evx-pin-foot">
                 <span>
-                  Next: <strong id="evx-next-title">02 Business Plan</strong> &darr;
+                  Next: <strong id="evx-next-title">02 Investor&rsquo;s Summit</strong> &darr;
                 </span>
                 <span className="evx-pin-jumps">
-                  <a id="evx-jump-formal" href="#evx-ch-1">
+                  <a href="#evx-group-flagship">
+                    Flagship
+                  </a>
+                  <a href="#evx-group-formal">
                     Formal
                   </a>
-                  <a id="evx-jump-semi" href="#evx-ch-6">
-                    Semi-formal
-                  </a>
-                  <a id="evx-jump-informal" href="#evx-ch-7">
+                  <a href="#evx-group-informal">
                     Informal
                   </a>
                 </span>

@@ -1,196 +1,153 @@
 /* E-Summit 2027 — Events page content & scroll-story controller */
 
+type EventKind = "flagship" | "formal" | "semi" | "informal";
+
 interface EventItem {
   id: number;
-  kind: "formal" | "semi" | "informal";
-  category: string;
+  kind: EventKind;
   title: string;
-  date: string;
+  day: string;
+  time: string;
   venue: string;
-  url: string;
+  /** Internal page, registration link, or null while the page is not ready. */
+  url: string | null;
   photo: string;
   photoPosition: string;
-  photoFilter: string;
   description: string;
 }
 
-const CATEGORY_COLOURS: Record<EventItem["kind"], string> = {
-  formal: "#FF165D",
-  semi: "#F27999",
-  informal: "#F7A8BA",
+const KINDS: Record<EventKind, { label: string; colour: string }> = {
+  flagship: { label: "Flagship", colour: "#E6E8EE" },
+  formal: { label: "Formal", colour: "#FF165D" },
+  semi: { label: "Semi-formal", colour: "#F27999" },
+  informal: { label: "Informal", colour: "#C6BC7E" },
 };
 
+// Keep events of the same kind together: a heading is added wherever the kind changes.
+// TODO: days, times and venues are tentative.
 // TODO: replace every `url: "#register"` with the real registration link.
+// TODO: set Build-a-thon's url to its page once that page is merged.
 const EVENTS: EventItem[] = [
   {
     id: 1,
-    kind: "formal",
-    category: "Formal",
-    title: "Innovation Webinar",
-    date: "15 May 2025",
-    venue: "Google Meet",
-    url: "#register",
-    photo: "/assets/images/events/event-3.jpg",
-    photoPosition: "30% 40%",
-    photoFilter: "grayscale(1) contrast(1.1)",
+    kind: "flagship",
+    title: "Build-a-thon",
+    day: "Day 1–3",
+    time: "5 Mar, 8:00 PM – 7 Mar, 8:00 AM",
+    venue: "Venue TBA",
+    url: null,
+    photo: "/assets/images/events/buildathon.webp",
+    photoPosition: "50% 61%",
     description:
-      "A workshop by ThinkStartup, Samsung India & FITT-IIT Delhi under Samsung Solve for Tomorrow 2025, empowering innovators to solve real-world problems with prizes up to ₹1 Crore.",
+      "36 hours. 20 teams. One problem statement. A product-first hackathon where teams design, code and refine a working product, then demo it live to the judges.",
   },
   {
     id: 2,
-    kind: "formal",
-    category: "Formal",
-    title: "Business Plan",
-    date: "10 Feb 2026",
+    kind: "flagship",
+    title: "Investor’s Summit",
+    day: "Day 2",
+    time: "6 Mar, 10:00 AM",
     venue: "Seminar Hall 1",
-    url: "#register",
-    photo: "/assets/images/events/event-1.jpg",
-    photoPosition: "40% 50%",
-    photoFilter: "saturate(1.1)",
-    description:
-      "Where raw ideas turn into real businesses. Teams build from scratch, craft high-impact pitch decks, and pitch live to a jury to prove their startup's potential.",
-  },
-  {
-    id: 3,
-    kind: "formal",
-    category: "Formal",
-    title: "Break The Pattern",
-    date: "14 Mar 2026",
-    venue: "Cat Hall, BIT Mesra",
-    url: "#register",
-    photo: "/assets/images/events/event-5.jpg",
-    photoPosition: "60% 40%",
-    photoFilter: "grayscale(1)",
-    description:
-      "Built for voices that challenge norms. Organised with GDG Ranchi, Women Techmakers & Technovation to turn ambition into action and leadership into momentum.",
-  },
-  {
-    id: 4,
-    kind: "formal",
-    category: "Formal",
-    title: "National Startup Day",
-    date: "16 Jan 2026",
-    venue: "Seminar Hall 1",
-    url: "#register",
-    photo: "/assets/images/events/event-2.jpg",
-    photoPosition: "50% 30%",
-    photoFilter: "none",
-    description:
-      "Driving Eastern India's startup revolution, from policy to pitch decks and capital to campuses, uniting founders, mentors, and ecosystem builders.",
-  },
-  {
-    id: 5,
-    kind: "formal",
-    category: "Formal",
-    title: "Investors Summit",
-    date: "10 Feb 2026",
-    venue: "Shorbagh 1",
-    url: "#register",
-    photo: "/assets/images/events/event-2.jpg",
-    photoPosition: "20% 75%",
-    photoFilter: "grayscale(1) contrast(1.2)",
+    url: "/investor-summit",
+    photo: "/assets/images/events/investors-summit.webp",
+    photoPosition: "50% 46%",
     description:
       "Bridging the gap between garage prototypes and venture-backed realities. Pitch for real equity, face rapid-fire VC due diligence, and secure on-spot LOIs and seed funding.",
   },
   {
-    id: 6,
-    kind: "semi",
-    category: "Semi-formal",
-    title: "Ad-Venture",
-    date: "10 Feb 2026",
-    venue: "LH2",
+    id: 3,
+    kind: "formal",
+    title: "Intelligent Investor",
+    day: "Day 3",
+    time: "7 Mar, 2:00 PM",
+    venue: "LH1",
     url: "#register",
-    photo: "/assets/images/events/event-3.jpg",
-    photoPosition: "85% 30%",
-    photoFilter: "saturate(1.3)",
+    photo: "/assets/images/events/intelligent-investor.webp",
+    photoPosition: "50% 33%",
     description:
-      "The lab of brand alchemy. Smash two powerhouse brands together, design their collaborative visual story, and produce a viral reel to win from ₹15,000.",
+      "A realistic virtual trading simulation that tests market insight and decision-making. Analyse trends, build portfolios and sharpen your instincts.",
+  },
+  {
+    id: 4,
+    kind: "formal",
+    title: "B-Plan",
+    day: "Day 3",
+    time: "7 Mar, 10:00 AM",
+    venue: "Seminar Hall 1",
+    url: "#register",
+    photo: "/assets/images/events/b-plan.webp",
+    photoPosition: "50% 72%",
+    description:
+      "Turn a bold idea into a sustainable business model through market research and strategy, with startup insights from industry mentors along the way.",
+  },
+  {
+    id: 5,
+    kind: "formal",
+    title: "Reverse Shark Tank",
+    day: "Day 3",
+    time: "7 Mar, 10:00 AM",
+    venue: "LH1",
+    url: "#register",
+    photo: "/assets/images/events/reverse-shark-tank.webp",
+    photoPosition: "50% 87%",
+    description:
+      "A high-intensity bidding event where teams act as investors, using virtual capital to win stakes in real-world companies as the economic scenario keeps changing.",
+  },
+  {
+    id: 6,
+    kind: "informal",
+    title: "UI/UX Arena",
+    day: "Day 3",
+    time: "7 Mar, 2:00 PM",
+    venue: "Classroom",
+    url: "#register",
+    photo: "/assets/images/events/ui-ux-arena.webp",
+    photoPosition: "50% 83%",
+    description:
+      "A design challenge in collaboration with GDG Ranchi. Ideate and prototype intuitive digital experiences that turn concepts into user-centric solutions.",
   },
   {
     id: 7,
     kind: "informal",
-    category: "Informal",
-    title: "Maze Of Markets",
-    date: "10 Feb 2026",
-    venue: "LH-1",
+    title: "Ad-Venture",
+    day: "Day 2",
+    time: "6 Mar, 3:00 PM",
+    venue: "LH2",
     url: "#register",
-    photo: "/assets/images/events/event-4.jpg",
-    photoPosition: "30% 40%",
-    photoFilter: "grayscale(1)",
+    photo: "/assets/images/events/ad-venture.webp",
+    photoPosition: "50% 36%",
     description:
-      "A business strategy battlefield where teams run a company under market shocks, managing real capital and tough trade-offs where numbers beat narratives.",
+      "A high-energy marketing challenge. Create a brand identity with a logo and tagline, then bring it to life in a video advertisement.",
   },
   {
     id: 8,
     kind: "informal",
-    category: "Informal",
     title: "IPL Auction",
-    date: "21 Mar 2026",
-    venue: "LH-1",
+    day: "Day 2",
+    time: "6 Mar, 2:00 PM",
+    venue: "LH1",
     url: "#register",
-    photo: "/assets/images/events/event-4.jpg",
-    photoPosition: "75% 65%",
-    photoFilter: "none",
+    photo: "/assets/images/events/ipl-auction.webp",
+    photoPosition: "50% 72%",
     description:
-      "A strategic bidding contest where participants manage team budgets, assess player statistics, and construct champion cricket squads.",
-  },
-  {
-    id: 9,
-    kind: "informal",
-    category: "Informal",
-    title: "Fault Lines",
-    date: "10 Feb 2026",
-    venue: "LH2",
-    url: "#register",
-    photo: "/assets/images/events/event-1.jpg",
-    photoPosition: "75% 30%",
-    photoFilter: "grayscale(1) contrast(1.4)",
-    description:
-      "Tests decisions under pressure. Teams navigate high-stakes corporate dilemmas and trade-offs, defending strategic moves live before a critical jury.",
-  },
-  {
-    id: 10,
-    kind: "informal",
-    category: "Informal",
-    title: "Intelligent Investor",
-    date: "10 Feb 2026",
-    venue: "Room 231",
-    url: "#register",
-    photo: "/assets/images/events/event-2.jpg",
-    photoPosition: "85% 50%",
-    photoFilter: "sepia(.35)",
-    description:
-      "A test of logic, discipline, and conviction. Analyze markets with macro indicators, trade virtual equities and derivatives, and defend your investment calls.",
-  },
-  {
-    id: 11,
-    kind: "informal",
-    category: "Informal",
-    title: "UI/UX Arena",
-    date: "10 Feb 2026",
-    venue: "Room 233A",
-    url: "#register",
-    photo: "/assets/images/events/event-3.jpg",
-    photoPosition: "45% 85%",
-    photoFilter: "saturate(1.15)",
-    description:
-      "Not about pretty screens, but ruthless simplicity. Understand user pain points, design intuitive wireframe flows, and justify every pixel with logic.",
+      "Step into the shoes of an IPL team owner. Build the most balanced squad from a point-based player catalogue on a tight budget.",
   },
 ];
+
+/** One panel per event for the opening sequence. */
+export const INTRO_PANELS = EVENTS.map(({ id, title, photo, photoPosition }) => ({
+  id,
+  title,
+  photo,
+  photoPosition,
+}));
 
 function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
 function colourOf(ev: EventItem) {
-  return CATEGORY_COLOURS[ev.kind] || CATEGORY_COLOURS.formal;
-}
-
-function firstOf(kind: EventItem["kind"]) {
-  for (let i = 0; i < EVENTS.length; i++) {
-    if (EVENTS[i].kind === kind) return EVENTS[i].id;
-  }
-  return 1;
+  return KINDS[ev.kind].colour;
 }
 
 function createEl<K extends keyof HTMLElementTagNameMap>(
@@ -209,38 +166,75 @@ function buildChapters(container: HTMLElement): HTMLElement[] {
   const nodes: HTMLElement[] = [];
 
   EVENTS.forEach((ev, idx) => {
-    const article = createEl("article", "evx-ch" + (idx === 0 ? " is-on" : ""));
+    const kind = KINDS[ev.kind];
+
+    if (idx === 0 || EVENTS[idx - 1].kind !== ev.kind) {
+      const count = EVENTS.filter((e) => e.kind === ev.kind).length;
+      const group = createEl("div", "evx-group evx-group--" + ev.kind);
+      group.id = "evx-group-" + ev.kind;
+      group.appendChild(createEl("h3", "evx-group-title", kind.label));
+      group.appendChild(
+        createEl("span", "evx-group-count", count + (count === 1 ? " event" : " events"))
+      );
+      fragment.appendChild(group);
+    }
+
+    const article = createEl("article", "evx-ch evx-ch--" + ev.kind + (idx === 0 ? " is-on" : ""));
     article.id = "evx-ch-" + ev.id;
+    const page = ev.url && ev.url.charAt(0) === "/" ? ev.url : null;
 
     const meta = createEl("div", "evx-ch-meta");
-    meta.style.color = colourOf(ev);
-    meta.appendChild(createEl("span", "", pad(ev.id) + " · " + ev.category));
-    meta.appendChild(createEl("span", "", ev.date + " · " + ev.venue));
+    meta.appendChild(createEl("span", "evx-ch-num", pad(ev.id)));
+    meta.appendChild(createEl("span", "evx-ch-day", ev.day));
+    meta.appendChild(createEl("span", "evx-ch-when", ev.time + " · " + ev.venue));
 
-    const title = createEl("h3", "evx-ch-title");
-    title.appendChild(createEl("span", "", ev.title));
+    const title = createEl("h4", "evx-ch-title");
+    const titleText = createEl("span", "", ev.title);
+    if (page) {
+      const titleLink = createEl("a");
+      titleLink.href = page;
+      titleLink.appendChild(titleText);
+      title.appendChild(titleLink);
+    } else {
+      title.appendChild(titleText);
+    }
 
     const photoWrap = createEl("div", "evx-ch-photo-wrap");
-    const photo = createEl("div", "evx-ch-photo");
-    photo.setAttribute("role", "img");
-    photo.setAttribute("aria-label", ev.title + " photo");
-    photo.style.backgroundImage = 'url("' + ev.photo + '")';
-    photo.style.backgroundPosition = ev.photoPosition;
-    photo.style.filter = ev.photoFilter;
+    const photo = page ? createEl("a", "evx-ch-photo") : createEl("div", "evx-ch-photo");
+    if (page && photo instanceof HTMLAnchorElement) {
+      photo.href = page;
+      photo.tabIndex = -1;
+      photo.setAttribute("aria-hidden", "true");
+    }
+    const img = createEl("div", "evx-ch-img");
+    img.style.backgroundImage = 'url("' + ev.photo + '")';
+    img.style.backgroundPosition = ev.photoPosition;
+    photo.appendChild(img);
+    const badge = createEl("span", "evx-badge", (ev.kind === "flagship" ? "★ " : "") + kind.label);
+    badge.setAttribute("aria-hidden", "true");
+    photo.appendChild(badge);
     photoWrap.appendChild(photo);
 
     const desc = createEl("p", "evx-ch-desc", ev.description);
 
-    const cta = createEl("a", "evx-cta");
-    cta.href = ev.url;
-    if (ev.url && ev.url.charAt(0) !== "#") {
-      cta.target = "_blank";
-      cta.rel = "noopener noreferrer";
+    let cta: HTMLElement;
+    if (ev.url) {
+      const link = createEl("a", "evx-cta");
+      link.href = ev.url;
+      if (/^https?:/.test(ev.url)) {
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+      }
+      link.appendChild(
+        document.createTextNode((page ? "View " : "Register for ") + ev.title + " ")
+      );
+      const arrow = createEl("span", "", page ? "→" : "↗");
+      arrow.setAttribute("aria-hidden", "true");
+      link.appendChild(arrow);
+      cta = link;
+    } else {
+      cta = createEl("span", "evx-cta evx-cta--soon", "Details coming soon");
     }
-    cta.appendChild(document.createTextNode("Register for " + ev.title + " "));
-    const arrow = createEl("span", "", "↗");
-    arrow.setAttribute("aria-hidden", "true");
-    cta.appendChild(arrow);
 
     article.appendChild(meta);
     article.appendChild(title);
@@ -283,13 +277,6 @@ function init() {
   if (headingEl) headingEl.textContent = EVENTS.length + " events, one story.";
   if (pinOfEl) pinOfEl.textContent = "/ " + totalLabel;
 
-  const jumpFormal = document.getElementById("evx-jump-formal") as HTMLAnchorElement | null;
-  const jumpSemi = document.getElementById("evx-jump-semi") as HTMLAnchorElement | null;
-  const jumpInformal = document.getElementById("evx-jump-informal") as HTMLAnchorElement | null;
-  if (jumpFormal) jumpFormal.href = "#evx-ch-" + firstOf("formal");
-  if (jumpSemi) jumpSemi.href = "#evx-ch-" + firstOf("semi");
-  if (jumpInformal) jumpInformal.href = "#evx-ch-" + firstOf("informal");
-
   const chapterEls = buildChapters(chaptersHost);
 
   const pinCat = document.getElementById("evx-pin-cat");
@@ -317,7 +304,7 @@ function init() {
       pinDot.style.background = colour;
       pinDot.style.boxShadow = "0 0 10px " + colour;
     }
-    if (pinCatText) pinCatText.textContent = cur.category + " events";
+    if (pinCatText) pinCatText.textContent = KINDS[cur.kind].label + " events";
 
     if (odoEl) odoEl.setAttribute("aria-label", "Event " + pad(active) + " of " + EVENTS.length);
     if (odoTens) odoTens.style.transform = "translateY(" + -Math.floor(active / 10) * 10 + "%)";

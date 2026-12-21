@@ -76,11 +76,11 @@ void main(){
   const EVENTS = [
     {
       title: "Investor’s Summit",
-      category: "Networking & Strategic",
-      img: 3,
+      category: "Flagship",
+      img: "investors-summit", imgY: 46,
       date: "Day 2 · 10:00 AM",
       venue: "Seminar Hall 1",
-      href: "/events#evx-ch-5",
+      href: "/events#evx-ch-2",
       desc: "A strategic networking forum connecting founders with leading angels, VCs, and industry stakeholders.",
       highlights: [
         "Direct 1-on-1 pitch room with early-stage angels & VCs",
@@ -89,40 +89,40 @@ void main(){
       ],
     },
     {
-      title: "B-Plan",
-      category: "Formal",
-      img: 1,
-      date: "Day 3 · 10:00 AM",
-      venue: "Seminar Hall 1",
-      href: "/events#evx-ch-2",
-      desc: "A flagship business plan competition evaluating startup ideas on innovation, feasibility, and scale.",
+      title: "Build-a-thon",
+      category: "Flagship",
+      img: "buildathon", imgY: 61,
+      date: "Day 1 · 8:00 PM",
+      venue: "Venue TBA",
+      href: "/events#evx-ch-1",
+      desc: "A 36-hour hackathon with equal focus on the business case and the code behind it.",
       highlights: [
-        "Two-stage deck screening & live boardroom pitch",
-        "Jury evaluation on unit economics & market moat",
-        "Flagship cash prize pool & incubation support",
+        "36 hours, 20 teams, one problem statement",
+        "Business thinking and coding in one challenge",
+        "Runs from Day 1 evening to Day 3 morning",
       ],
     },
     {
       title: "Reverse Shark Tank",
-      category: "Pitch",
-      img: 5,
+      category: "Formal",
+      img: "reverse-shark-tank", imgY: 92,
       date: "Day 3 · 10:00 AM",
       venue: "LH1",
-      href: "/events",
-      desc: "Flip the table and grill investors on high-conviction startup bets in live founder-led evaluations.",
+      href: "/events#evx-ch-5",
+      desc: "Teams act as investors and bid virtual capital for stakes in real-world companies.",
       highlights: [
-        "Investors pitch bold theses while founders challenge them",
-        "Sharp grilling on market timing, risks & exit paths",
-        "Interactive live scoring & rapid counter-questions",
+        "Timed auctions with virtual capital",
+        "Changing economic scenarios like the AI boom",
+        "Judged on cumulative portfolio value",
       ],
     },
     {
       title: "UI/UX Arena",
       category: "Informal",
-      img: 2,
+      img: "ui-ux-arena", imgY: 83,
       date: "Day 3 · 2:00 PM",
       venue: "Classroom",
-      href: "/events#evx-ch-11",
+      href: "/events#evx-ch-6",
       desc: "Craft intuitive, high-impact digital products and interactive prototypes under real-time constraints.",
       highlights: [
         "Surprise product brief & live prototyping sprint",
@@ -136,17 +136,18 @@ void main(){
     1: [
       { time: "5:30 PM", title: "Inauguration Ceremony", venue: "CAT HALL", tag: "Opening" },
       { time: "6:00 PM – 7:30 PM", title: "Keynote Session", venue: "CAT HALL", tag: "Keynote" },
+      { time: "8:00 PM", title: "Build-a-thon Begins (36 Hours)", venue: "VENUE TBA", tag: "Flagship" },
     ],
     2: [
       { time: "10:00 AM – 1:00 PM", title: "Investor’s Summit", venue: "SEMINAR HALL 1", tag: "Flagship" },
-      { time: "11:00 AM – 1:00 PM", title: "Maze of Markets", venue: "LH1", tag: "Competition" },
-      { time: "11:00 AM – 1:00 PM", title: "Fault Lines", venue: "LH2", tag: "Competition" },
       { time: "2:00 PM – 4:00 PM", title: "Workshop", venue: "CAT HALL", tag: "Workshop" },
+      { time: "2:00 PM – 4:00 PM", title: "IPL Auction", venue: "LH1", tag: "Informal" },
       { time: "3:00 PM – 5:00 PM", title: "Ad-venture", venue: "LH2", tag: "Competition" },
       { time: "5:30 PM – 7:00 PM", title: "Keynote Session", venue: "CAT HALL", tag: "Keynote" },
     ],
     3: [
-      { time: "10:00 AM – 1:00 PM", title: "B-Plan", venue: "SEMINAR HALL 1", tag: "Flagship" },
+      { time: "8:00 AM", title: "Build-a-thon Ends", venue: "VENUE TBA", tag: "Flagship" },
+      { time: "10:00 AM – 1:00 PM", title: "B-Plan", venue: "SEMINAR HALL 1", tag: "Formal" },
       { time: "10:00 AM – 1:00 PM", title: "Reverse Shark Tank", venue: "LH1", tag: "Pitch" },
       { time: "1:30 PM – 3:00 PM", title: "Keynote Session", venue: "CAT HALL", tag: "Keynote" },
       { time: "2:00 PM – 4:00 PM", title: "UI/UX Arena", venue: "CLASSROOM", tag: "Design" },
@@ -221,7 +222,7 @@ void main(){
     <div class="flip-card__rotor">
       <div class="flip-card__face flip-card__face--front ev-card__face ev-card__front">
         <div class="ev-card__media">
-          <img loading="lazy" src="/assets/images/events/event-${ev.img}.jpg" alt="${ev.title}" draggable="false">
+          <img loading="lazy" src="/assets/images/events/${ev.img}.webp" style="object-position:50% ${ev.imgY}%" alt="${ev.title}" draggable="false">
           <button type="button" class="ev-card__flip-btn ev-card__flip-btn--front" data-flip-trigger aria-label="Flip ${ev.title} card">
             ${flipIcon}
             <span>Flip</span>
