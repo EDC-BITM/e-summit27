@@ -66,10 +66,9 @@ export const venues: Venue[] = [
     short: "LH 1 & 2",
     osm: "w360852035",
     categories: ["workshop", "competition"],
-    blurb: "Hands-on workshops and the market-sim competitions.",
+    blurb: "Hands-on workshops and the pitch and design competitions.",
     events: [
       { name: "Founder workshop", when: "Day 2 · afternoon", category: "workshop", slots: [[2, "14:00", "17:00"]] },
-      { name: "Maze of Markets", when: "Day 2 · morning", category: "competition", slots: [[2, "09:30", "12:30"]] },
       { name: "Reverse Shark Tank", when: "Day 3 · morning", category: "competition", slots: [[3, "09:30", "12:30"]] },
       { name: "UI/UX Arena", when: "Day 3 · afternoon", category: "competition", slots: [[3, "14:00", "17:00"]] },
     ],

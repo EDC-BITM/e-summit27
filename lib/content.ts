@@ -101,7 +101,7 @@ export const about = {
     {
       n: "02",
       title: "Competitions with stakes",
-      body: "B-Plan, Reverse Shark Tank, UI/UX Arena and more — judged by people who actually fund and build.",
+      body: "Build-a-thon, Reverse Shark Tank, UI/UX Arena and more — judged by people who actually fund and build.",
       stat: "14",
       statLabel: "Scheduled sessions",
     },
@@ -159,13 +159,13 @@ export const events = {
     },
     {
       n: "02",
-      kind: "Competition",
-      name: "B-Plan",
-      body: "Bring the business plan you've been sitting on and defend it in front of the judges.",
+      kind: "Flagship",
+      name: "Build-a-thon",
+      body: "36 hours to take an idea from business case to working product.",
       meta: [
-        { k: "Format", v: "Deck + defence" },
-        { k: "You need", v: "A business plan" },
-        { k: "Venue", v: "Lecture Hall 3 & 4" },
+        { k: "Format", v: "36-hour hackathon" },
+        { k: "You need", v: "An idea to build" },
+        { k: "Venue", v: "To be announced" },
       ],
       footK: "Team",
       footV: "1–4 members",
@@ -392,7 +392,7 @@ export const roles = {
         { label: "Stakes", value: 5 },
       ],
       perks: [
-        "B-Plan, Reverse Shark Tank and more",
+        "Build-a-thon, Reverse Shark Tank and more",
         "Hands-on workshops",
         "Judged by founders and investors",
         "Teams of 1–4",
@@ -512,7 +512,7 @@ export const footer = {
 
 export const loaderTips = [
   "Investors make up their minds in the first three slides. Make them count.",
-  "The B-Plan finals are in Lecture Hall 3 & 4. Get there early.",
+  "Build-a-thon runs for 36 hours. Pace yourself.",
   "Lunch is on the Upper Lawn at 13:00. So is half the network.",
   "Bring business cards. Seriously.",
   "Keynotes start on time. Be early.",
