@@ -1,6 +1,6 @@
 import { LightTunnel } from "@/components/ui/LightTunnel";
 
-/** The site-wide tunnel. Every page renders this, so tune the look here. */
+/** The home page tunnel. Tune the look here. */
 export function TunnelBackground() {
   return (
     <LightTunnel
