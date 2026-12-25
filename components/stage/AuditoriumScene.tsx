@@ -10,6 +10,11 @@ import { StageText3D } from "@/components/stage/StageText3D";
 
 const MODEL_PATH = "/assets/models/event_stage_screens_off.glb";
 const SCREEN_Z = -69.37;
+const DRONE_DURATION_SEC = 4.5;
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 interface AuditoriumSceneProps {
   remainingRef: React.MutableRefObject<Remaining | null>;
@@ -64,6 +69,12 @@ export function AuditoriumScene({
   const baseEyeRef = useRef(new THREE.Vector3(0, 60, 185));
   const lookTargetRef = useRef(new THREE.Vector3(0, 56, -52));
   const lastSizeRef = useRef({ w: 0, h: 0 });
+  const droneElapsedRef = useRef(0);
+  const entranceDoneRef = useRef(reducedMotion);
+  const posCurveRef = useRef<THREE.CatmullRomCurve3 | null>(null);
+  const lookCurveRef = useRef<THREE.CatmullRomCurve3 | null>(null);
+  const scratchPosRef = useRef(new THREE.Vector3());
+  const scratchLookRef = useRef(new THREE.Vector3());
   const smoothPointerRef = useRef({ x: 0, y: 0 });
   const elapsedRef = useRef(0);
 
@@ -97,22 +108,64 @@ export function AuditoriumScene({
       const neededDistToScreen = minHalfWidth / (tanHalfV * Math.max(aspect, 0.42));
       const clampedZ = Math.max(182, Math.min(SCREEN_Z + neededDistToScreen, 315));
 
-      baseEyeRef.current.set(0, aspect < 0.85 ? 68 : 60, clampedZ);
-      lookTargetRef.current.set(0, aspect < 0.85 ? 58 : 56, -52);
+      const eyeY = aspect < 0.85 ? 68 : 60;
+      const lookY = aspect < 0.85 ? 58 : 56;
 
-      persp.position.copy(baseEyeRef.current);
-      persp.lookAt(lookTargetRef.current);
+      baseEyeRef.current.set(0, eyeY, clampedZ);
+      lookTargetRef.current.set(0, lookY, -52);
+
+      // 3-phase drone entrance curve: Aerial Hover -> Cinematic Descent -> Audience-Level Arrival
+      posCurveRef.current = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-24, eyeY + 155, clampedZ + 110),
+        new THREE.Vector3(-12, eyeY + 78, clampedZ + 58),
+        new THREE.Vector3(-3, eyeY + 22, clampedZ + 18),
+        new THREE.Vector3(0, eyeY, clampedZ),
+      ]);
+      lookCurveRef.current = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, 40, -20),
+        new THREE.Vector3(0, 48, -34),
+        new THREE.Vector3(0, lookY - 1, -46),
+        new THREE.Vector3(0, lookY, -52),
+      ]);
+
+      if (entranceDoneRef.current) {
+        persp.position.copy(baseEyeRef.current);
+        persp.lookAt(lookTargetRef.current);
+      } else {
+        persp.position.copy(posCurveRef.current.getPoint(0));
+        persp.lookAt(lookCurveRef.current.getPoint(0));
+      }
       persp.updateProjectionMatrix();
     }
 
     if (!hasSignaledReady.current) {
       hasSignaledReady.current = true;
       onFirstFrame();
+      return;
     }
 
     if (reducedMotion) return;
 
     const dt = Math.min(rawDelta, 0.05);
+
+    if (!entranceDoneRef.current && posCurveRef.current && lookCurveRef.current) {
+      droneElapsedRef.current += dt;
+      const rawT = Math.min(droneElapsedRef.current / DRONE_DURATION_SEC, 1);
+      const easedT = easeInOutCubic(rawT);
+
+      posCurveRef.current.getPoint(easedT, scratchPosRef.current);
+      lookCurveRef.current.getPoint(easedT, scratchLookRef.current);
+
+      persp.position.copy(scratchPosRef.current);
+      persp.lookAt(scratchLookRef.current);
+
+      if (rawT >= 1) {
+        entranceDoneRef.current = true;
+        smoothPointerRef.current = { x: 0, y: 0 };
+      }
+      return;
+    }
+
     elapsedRef.current += dt;
 
     let targetX = pointerRef.current.x;

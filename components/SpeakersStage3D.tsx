@@ -185,7 +185,7 @@ export function SpeakersStage3D({ onStageReady, onWebglFallback }: SpeakersStage
             dpr={isMobile ? [1, 1.25] : [1, 1.5]}
             shadows={!isMobile}
             frameloop={frameloop}
-            camera={{ fov: 38, near: 1, far: 1400, position: [0, 60, 185] }}
+            camera={{ fov: 38, near: 1, far: 1400, position: [-24, 215, 292] }}
             gl={{
               antialias: !isMobile,
               alpha: false,
