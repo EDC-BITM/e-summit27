@@ -1,0 +1,22 @@
+:where(.spotlight) {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.spotlight__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.spotlight__content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
