@@ -1,0 +1,73 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/about",
+      "destination": "/#about",
+      "permanent": true
+    },
+    {
+      "source": "/events",
+      "destination": "/#events",
+      "permanent": true
+    },
+    {
+      "source": "/schedule",
+      "destination": "/#schedule",
+      "permanent": true
+    },
+    {
+      "source": "/speakers",
+      "destination": "/#speakers",
+      "permanent": true
+    },
+    {
+      "source": "/partners",
+      "destination": "/#brands",
+      "permanent": true
+    },
+    {
+      "source": "/venue",
+      "destination": "/#venue",
+      "permanent": true
+    },
+    {
+      "source": "/contact",
+      "destination": "/#register",
+      "permanent": true
+    }
+  ],
+  "headers": [
+    {
+      "source": "/assets/([a-z-]+)-([0-9a-f]{8})/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/js/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(img|share)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
+  ]
+}

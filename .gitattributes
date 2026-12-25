@@ -1,0 +1,2 @@
+# keep every file byte for byte, so a build from here matches a build anywhere else
+* -text

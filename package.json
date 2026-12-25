@@ -1,0 +1,24 @@
+{
+  "name": "esummit27-site",
+  "private": true,
+  "version": "13.0.0",
+  "description": "E-Summit ’27, BIT Mesra",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "dev": "node tools/build.mjs --out .out-dev --watch",
+    "serve": "node tools/serve.mjs 5180",
+    "map": "node tools/map.mjs",
+    "stills": "node tools/bake.mjs"
+  },
+  "dependencies": {
+    "lenis": "^1.3.31",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
