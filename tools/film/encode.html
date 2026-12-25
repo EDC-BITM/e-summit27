@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>encode</title><script type="module">
+import { Muxer, ArrayBufferTarget } from '/lib/mp4-muxer.js';
+// Numbered frames in, one .mp4 out, using the browser's own encoder.
+window.encode = async ({ name, frames, w, h, fps, rate, codec, hw = 'no-preference', key = 48 }) => {
+  const short = codec.startsWith('avc') ? 'avc' : codec.startsWith('vp09') ? 'vp9' : 'av1', target = new ArrayBufferTarget(), mux = new Muxer({ target, video: { codec: short, width: w, height: h, frameRate: fps }, fastStart: 'in-memory' });
+  const cfg = { codec, width: w, height: h, bitrate: rate, framerate: fps, bitrateMode: 'variable', latencyMode: 'quality', hardwareAcceleration: hw, ...(short === 'avc' ? { avc: { format: 'avc' } } : {}) }, can = await VideoEncoder.isConfigSupported(cfg);
+  if (!can.supported) return { error: 'not supported ' + codec + ' ' + hw };
+  let bad = null; const enc = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: (e) => { bad = String(e); } }); enc.configure(cfg);
+  const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  for (let i = 0; i < frames.length; i++) {
+    const b = await createImageBitmap(await (await fetch('/in/' + frames[i])).blob()); g.drawImage(b, 0, 0, w, h); b.close();
+    const f = new VideoFrame(c, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) }); enc.encode(f, { keyFrame: i % key === 0 }); f.close();
+    while (enc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 4)); if (bad) return { error: bad };
+  }
+  await enc.flush(); if (bad) return { error: bad }; mux.finalize(); await fetch('/out/' + name, { method: 'PUT', body: target.buffer }); return { bytes: target.buffer.byteLength, frames: frames.length };
+};
+window.ready = true;
+</script>
