@@ -1,0 +1,143 @@
+/* What the visitor uses: the opening's controls, the event entries, the lists under Venue, the form. Read after site.css. */
+
+/* ---------- the opening ---------- */
+/* fixed, so that reaching it by keyboard cannot scroll the page and end the opening by itself */
+/* a faint gradient, too weak to see. Chrome needs 0.3 s to prepare the first gradient it draws on a page: this one makes it do so
+   while the page loads, and not in the middle of a scroll at the campus map. Leave it in */
+:is(html, #x) .hero__skip, .motion { background: linear-gradient(135deg, transparent 4px, rgb(11 4 7 / 0.02) 0) 50% 50% / 20.5px 20.5px no-repeat; }
+html.gl:not(.open) .hero__skip { position: fixed; display: inline-flex; min-height: 48px; opacity: 1; animation: none; }
+/* until the canvas is ready the hero is a picture with the logo on it; then it fades off the same view */
+html.gl:is(.early, .handing) .hero__still { display: block; }
+html.gl .hero__still img { opacity: 0; transition: opacity 600ms linear; }
+html.gl.early .hero__still img.is-in, html.early.live .hero__logo { opacity: 1; }
+html:is(.early, .handing) .hero__logo { transition: opacity 600ms linear; }
+
+/* pause: beside the hero's first buttons, and in the menu */
+.motion { --x: calc(100% + 20px); position: absolute; left: var(--gutter); top: calc(max(100svh, 560px) - 72px); z-index: 2; width: 44px; min-height: 44px; padding: 0; transition: opacity 240ms linear, visibility 240ms, transform 280ms var(--pop); }
+.motion:is(:hover, :focus-visible, :active) { --x: calc(100% + 20px); --block: var(--press); }
+.btn.motion:is(:hover, :focus-visible) { z-index: 2; }
+html.gl .motion { position: fixed; top: auto; bottom: 28px; }
+html.gl:not(.open) .motion, .motion.is-gone { opacity: 0; visibility: hidden; }
+.motion__icon { flex: none; }
+html:not(.is-paused) .motion__play, html.is-paused .motion__pause { display: none; }
+.sheet__motion { gap: 12px; }
+.sheet__note { padding: 0 24px 8px; font-size: 1rem; line-height: 1.4; color: var(--t2); }
+
+/* the hero stays where it is when its last buttons are reached by keyboard */
+:is(.hero__acts a, .motion) { scroll-margin-bottom: -96px; }
+
+/* ---------- event entries: the name comes first for a screen reader, the date first for the eye ---------- */
+.events__open { margin-top: 8px; }
+.group { margin-bottom: 40px; font: 600 2rem/1.15 var(--display); letter-spacing: -0.015em; }
+.group--2 { margin: 104px 0 32px; }
+.group--2 + .rows { margin-top: 0; }
+.flag, .row__main { display: flex; flex-direction: column; }
+.flag__top, .row__top { order: -1; }
+.flag__top { max-width: calc(100% - 220px); }
+.clash { margin-top: 4px; font-size: 1rem; line-height: 1.5; text-wrap: pretty; }
+.flag__more { margin-top: 8px; max-width: min(52ch, 100% - 236px); text-wrap: pretty; }
+.row { grid-template-columns: 56px minmax(0, 1fr) 148px; }
+.row__stone { width: 56px; height: 56px; object-fit: contain; }
+.row__title { margin-top: 12px; }
+.row__desc { text-wrap: pretty; }
+.share { display: none; }
+
+/* ---------- partners ---------- */
+.ask { margin-top: 16px; }
+.ask__alumni { margin-top: 24px; }
+
+/* ---------- venue ---------- */
+.arrive { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 64px 56px; }
+.arrive .routes { flex-direction: column; align-items: flex-start; }
+.tba { max-width: none; }
+.tba + .credit { margin-top: 40px; }
+.tba__lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 56px; margin-block: 24px 32px; font-size: 1.125rem; }
+.tba__lists h4 { font-size: inherit; font-weight: 600; }
+.tba__lists ul { display: grid; gap: 8px; margin-top: 12px; color: var(--t2); }
+
+/* ---------- register ---------- */
+.steps { display: grid; gap: 12px; margin-top: 24px; padding-left: 1.4em; list-style: decimal; font-size: 1.25rem; line-height: 1.4; }
+.steps li { padding-left: 0.4em; text-wrap: pretty; }
+.steps li::marker { font-weight: 600; font-variant-numeric: tabular-nums; }
+.register__contact .reach { margin-top: 16px; }
+@media (min-width: 1000px) {
+  .register__grid { grid-template-rows: auto 1fr; }
+  .register__grid .panel { grid-area: 1 / 2 / span 2; }
+}
+.evchip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; }
+.evchip__line { font-size: 1.25rem; line-height: 1.35; }
+.evchip .link, .done__more > * { display: inline-flex; align-items: center; min-height: 44px; }
+.evchip__meta, .evchip__note { grid-column: 1 / -1; }
+.evchip__meta span { display: block; }
+.evchip__note { margin-top: 8px; color: var(--t2); text-wrap: pretty; }
+.meet legend { margin-bottom: 8px; font-weight: 600; }
+.tick { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding-block: 8px; cursor: pointer; }
+.tick input { flex: none; width: 24px; height: 24px; margin: 2px 0; border: 1px solid #857a80; background: var(--bar) center / 16px no-repeat; appearance: none; cursor: pointer; }
+.tick input:checked { border-color: #fff; background-color: #fff; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%231a0610' stroke-width='2.4'%3E%3Cpath d='m2.5 8.5 3.6 3.6 7.4-8'/%3E%3C/svg%3E"); }
+.tick:hover input:not(:checked) { border-color: var(--t2); }
+.tick input[aria-invalid='true'] { border-color: #ff8296; }
+.tick b { font-weight: 600; }
+.meet .field__error { margin-top: 8px; }
+.done__what { border-bottom: 1px solid var(--line); }
+.done__what li { display: grid; gap: 4px; padding-block: 16px; border-top: 1px solid var(--line); }
+.done__what strong { font-size: 1.25rem; font-weight: 600; }
+.done__help { display: grid; gap: 16px; }
+.done__status:empty { display: none; }
+.done__more { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.panel__plain, html:not(.js) :is(.form, .seg) { display: none; }
+html:not(.js) .panel__plain { display: block; }
+
+/* ---------- questions ---------- */
+.faq details .body:has(+ .acts) { padding-bottom: 16px; }
+.faq details .acts { padding-bottom: 16px; }
+
+/* ---------- during the weekend ---------- */
+.slot.is-now { position: relative; }
+.slot.is-now::before { content: ''; position: absolute; inset: 0 auto 0 -14px; width: 3px; background: var(--hot); }
+.slot__now { color: var(--hot); font-weight: 600; }
+@media (min-width: 1280px) { .slot.is-now::before { left: 0; } }
+
+html:not(.js) .nav__btn { display: none; }                         /* it opens nothing without the script */
+
+/* ---------- small screens ---------- */
+@media (max-width: 999px) {
+  .group { margin-bottom: 24px; font-size: 1.75rem; }
+  .group--2 { margin: 64px 0 24px; }
+  html.gl .group--2 { margin-top: 64px; }
+  .flag__top { max-width: calc(100% - 88px); }
+  .flag__more { max-width: 56ch; }
+  .row { grid-template-columns: 56px minmax(0, 1fr); gap: 16px; }
+  .row .acts { grid-column: 1 / -1; margin: 0; }
+  html.js .share { display: inline; }
+  .evchip__line [data-chip-verb] { display: block; font-size: 1.0625rem; color: var(--t2); }
+  :is(.flag, .row, .ask) .acts .link { padding-block: 9px; }
+  /* a thumb needs 44px */
+  :is(.about .acts, .flag, .row, .arrive .acts, .register__contact) :is(.link, .hall)::after { inset-block: -11px; }
+  .arrive, .tba__lists { grid-template-columns: minmax(0, 1fr); }
+  .arrive { gap: 48px; }
+}
+@media (max-aspect-ratio: 4/5) {
+  /* above the two buttons, level with the date */
+  .motion { top: calc(max(100svh, 560px) - 156px - env(safe-area-inset-bottom)); }
+  html.gl .motion { top: auto; bottom: calc(112px + env(safe-area-inset-bottom)); }
+}
+
+/* a link that stands alone is as easy to hit as a button; the words stay where they are */
+.flag__more a, .reach a { position: relative; }
+.flag__more a::after, .reach a::after { content: ''; position: absolute; inset: -11px 0; }
+
+/* the narrowest phones stack the two opening buttons, so the pause button moves up with them */
+@media (max-width: 349px) {
+  .motion { top: calc(max(100svh, 560px) - 220px - env(safe-area-inset-bottom)); }
+  html.gl .motion { top: auto; bottom: calc(176px + env(safe-area-inset-bottom)); }
+}
+/* phones and browsers from before 2022 do not know the small screen height: they get the full one */
+@supports not (height: 100svh) {
+  .hero { --s: max(100vh, 560px, 56.25vw); }
+  html.gl .hero { --s: max(100vh, 56.25vw); }
+  .end { --e: max(100vh, 56.25vw); min-height: calc(var(--e) + 12vh); }
+  .end__in { padding-top: calc(12vh + 0.084 * var(--e)); }
+  .motion { top: calc(max(100vh, 560px) - 72px); }
+  @media (max-width: 999px) { .end { --e: min(80vh, 162vw); min-height: max(100vh, calc(var(--e) + 24vh)); } .end__in { padding-top: 24px; } .motion { top: calc(max(100vh, 560px) - 156px); } }
+  @media (max-aspect-ratio: 4/5) { .hero { --s: max(100vh, 560px, 177.78vw); } html.gl .hero { --s: max(100vh, 177.78vw); } }
+}
