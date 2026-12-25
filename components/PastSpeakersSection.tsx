@@ -78,7 +78,7 @@ export function PastSpeakersSection() {
   return (
     <section
       aria-labelledby="past-speakers-heading"
-      className="relative border-t border-white/10 bg-gradient-to-b from-transparent via-[#07020a]/75 to-[#07020a]/95 px-4 py-20 sm:px-6 sm:py-24 md:px-8 lg:py-28"
+      className="relative border-t border-white/10 bg-[#07020a] px-4 py-20 sm:px-6 sm:py-24 md:px-8 lg:py-28"
     >
       <div className="mx-auto w-full max-w-6xl">
         <div className="mx-auto max-w-2xl text-center">

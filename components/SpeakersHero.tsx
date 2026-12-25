@@ -1,12 +1,17 @@
 "use client";
 
-import React from "react";
+import React, { useCallback, useState } from "react";
+import dynamic from "next/dynamic";
 import { site } from "@/lib/content";
 import { pad, useCountdown } from "@/lib/useCountdown";
+import { Spotlight } from "@/components/ui/spotlight";
 
-export function SpeakersHero() {
+const SpeakersStage3D = dynamic(() => import("@/components/SpeakersStage3D"), {
+  ssr: false,
+});
+
+function WebglFallbackStage() {
   const left = useCountdown(site.startsAt);
-
   const units = [
     { label: "Days", value: pad(left?.days) },
     { label: "Hrs", value: pad(left?.hours) },
@@ -15,66 +20,113 @@ export function SpeakersHero() {
   ];
 
   return (
+    <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-4 text-center">
+      <p
+        className="text-balance text-[clamp(2.5rem,7.2vw,5.5rem)] leading-[0.94] font-extrabold tracking-[0.03em] text-white"
+        style={{
+          fontFamily: "var(--font-saira-condensed), 'Saira Condensed', sans-serif",
+          fontWeight: 800,
+        }}
+      >
+        WHO&apos;S TAKING THE STAGE?
+      </p>
+      <div
+        className="mt-8 flex items-center justify-center gap-2 rounded-2xl border border-white/15 bg-black/55 px-5 py-4 backdrop-blur-md sm:gap-5 sm:px-8 sm:py-5"
+        role="timer"
+        aria-live="off"
+      >
+        {units.map((u, idx) => (
+          <React.Fragment key={u.label}>
+            <div className="flex min-w-[3.4rem] flex-col items-center sm:min-w-[4.75rem]">
+              <span
+                className="text-[clamp(1.6rem,5vw,3.2rem)] leading-none font-bold text-white tabular-nums"
+                style={{ fontFamily: "var(--font-orbitron), 'Orbitron', monospace", fontWeight: 700 }}
+              >
+                {u.value}
+              </span>
+              <span className="mt-2 text-[10px] tracking-[0.2em] text-white/75 uppercase">{u.label}</span>
+            </div>
+            {idx < units.length - 1 && (
+              <span className="-mt-4 text-[clamp(1.3rem,3.6vw,2.4rem)] font-bold text-white/85">:</span>
+            )}
+          </React.Fragment>
+        ))}
+      </div>
+      <p className="mt-7 text-sm tracking-[0.04em] text-white/80 sm:text-base">
+        The voices shaping what&apos;s next will be revealed soon.
+      </p>
+    </div>
+  );
+}
+
+export function SpeakersHero({ onHeroReady }: { onHeroReady?: () => void }) {
+  const [stageReady, setStageReady] = useState(false);
+  const [useFallback, setUseFallback] = useState(false);
+
+  const handleStageReady = useCallback(() => {
+    setStageReady(true);
+    onHeroReady?.();
+  }, [onHeroReady]);
+
+  const handleWebglFallback = useCallback(() => {
+    setUseFallback(true);
+    setStageReady(true);
+    onHeroReady?.();
+  }, [onHeroReady]);
+
+  return (
     <section
       aria-labelledby="speakers-hero-heading"
-      className="relative flex min-h-[min(100svh,54rem)] w-full flex-col items-center justify-center px-4 pt-28 pb-20 sm:min-h-[42rem] sm:px-6 sm:pt-32 sm:pb-24 md:min-h-[48rem] md:px-8"
+      className="relative isolate flex h-[100svh] min-h-[38rem] w-full flex-col items-center justify-center overflow-hidden bg-[#07020a]"
     >
-      <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center text-center">
-        <h1
-          id="speakers-hero-heading"
-          className="text-balance text-[clamp(2.85rem,8vw,6.25rem)] leading-[0.94] font-extrabold tracking-[0.03em] text-white"
-          style={{
-            fontFamily: "var(--font-saira-condensed), 'Saira Condensed', sans-serif",
-            fontWeight: 800,
-          }}
-        >
-          Who&apos;s Taking the Stage?
-        </h1>
+      {/* Semantic heading for accessibility; visually rendered as actual 3D geometry on the GLB stage */}
+      <h1 id="speakers-hero-heading" className="sr-only">
+        Who&apos;s Taking the Stage?
+      </h1>
 
+      {/* Stage-first reveal: stays pure black until the GLB stage + 3D text + LED screen render */}
+      <div
+        className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${
+          stageReady ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        {/* Layer 1 (z-0): Full-screen GLB auditorium, 3D Text3D heading, and LED screen countdown */}
+        {!useFallback ? (
+          <SpeakersStage3D
+            onStageReady={handleStageReady}
+            onWebglFallback={handleWebglFallback}
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-[#07020a]">
+            <WebglFallbackStage />
+          </div>
+        )}
+
+        {/* Layer 2 (z-[1]): Subtle dark auditorium perimeter vignette */}
         <div
-          className="mt-8 flex items-center justify-center gap-1.5 sm:mt-10 sm:gap-3.5 md:gap-4"
-          role="timer"
-          aria-live="off"
-          aria-label="Countdown to E-Summit speaker reveal"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_78%_70%_at_50%_48%,transparent_44%,rgba(7,2,10,0.68)_100%)]"
+        />
+
+        {/* Layer 3 (z-[2]): Overhead stage spotlights illuminating the 3D auditorium */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-[2] overflow-hidden mix-blend-screen"
         >
-          {units.map((unit, index) => (
-            <React.Fragment key={unit.label}>
-              <div className="flex flex-col items-center">
-                <div className="flex min-w-[4.1rem] items-center justify-center rounded-xl border border-white/15 bg-black/45 px-2.5 py-2.5 backdrop-blur-md sm:min-w-[5.75rem] sm:px-4 sm:py-3.5 md:min-w-[6.75rem] md:px-5 md:py-4">
-                  <span
-                    className="inline-block min-w-[2ch] text-center text-[clamp(1.65rem,5.2vw,3.35rem)] leading-none font-bold tracking-[0.06em] text-white tabular-nums"
-                    style={{
-                      fontFamily: "var(--font-orbitron), 'Orbitron', monospace",
-                      fontWeight: 700,
-                    }}
-                  >
-                    {unit.value}
-                  </span>
-                </div>
-                <span className="mt-2.5 text-[10px] font-medium tracking-[0.22em] text-white/75 uppercase sm:mt-3 sm:text-[11px]">
-                  {unit.label}
-                </span>
-              </div>
-
-              {index < units.length - 1 && (
-                <span
-                  aria-hidden="true"
-                  className="-mt-6 text-[clamp(1.35rem,4vw,2.6rem)] leading-none font-bold text-white/90 select-none"
-                  style={{
-                    fontFamily: "var(--font-orbitron), 'Orbitron', monospace",
-                    fontWeight: 700,
-                  }}
-                >
-                  :
-                </span>
-              )}
-            </React.Fragment>
-          ))}
+          <Spotlight
+            className="h-full w-full opacity-55 blur-[3px] sm:blur-[5px]"
+            color="#ff008a"
+            count={3}
+            dust={0}
+            haze={0.85}
+            intensity={0.28}
+            interactive={true}
+            reach={1.0}
+            softness={0.2}
+            sway={1.8}
+            width={0.46}
+          />
         </div>
-
-        <p className="mt-8 max-w-xl text-[clamp(0.95rem,1.6vw,1.15rem)] leading-relaxed tracking-[0.04em] text-white/85 sm:mt-10">
-          The voices shaping what&apos;s next will be revealed soon.
-        </p>
       </div>
     </section>
   );
