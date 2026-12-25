@@ -88,6 +88,8 @@ export function SiteNavbar() {
   const [openForPathname, setOpenForPathname] = useState<string | null>(null);
   const [pendingNav, setPendingNav] = useState<{ href: string; from: string } | null>(null);
 
+  const isHiddenRoute = pathname.startsWith("/buildathon");
+
   const isMenuOpen = openForPathname === pathname;
   const activeHref = pendingNav && pendingNav.from === pathname ? pendingNav.href : pathname;
 
@@ -137,6 +139,10 @@ export function SiteNavbar() {
     setOpenForPathname(null);
     navigate(targetHref);
   };
+
+  if (isHiddenRoute) {
+    return null;
+  }
 
   return (
     <div className={`site-header-wrapper${isScrolled ? " is-scrolled" : ""}`}>

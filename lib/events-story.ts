@@ -26,7 +26,6 @@ const KINDS: Record<EventKind, { label: string; colour: string }> = {
 // Keep events of the same kind together: a heading is added wherever the kind changes.
 // TODO: days, times and venues are tentative.
 // TODO: replace every `url: "#register"` with the real registration link.
-// TODO: set Build-a-thon's url to its page once that page is merged.
 const EVENTS: EventItem[] = [
   {
     id: 1,
@@ -35,7 +34,7 @@ const EVENTS: EventItem[] = [
     day: "Day 1–3",
     time: "5 Mar, 8:00 PM – 7 Mar, 8:00 AM",
     venue: "Venue TBA",
-    url: null,
+    url: "/buildathon",
     photo: "/assets/images/events/buildathon.webp",
     photoPosition: "50% 61%",
     description:
