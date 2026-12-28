@@ -241,7 +241,7 @@ void main() {
   }
   // the surface itself, projected along whichever axes of the resting body it faces
 #ifdef NEAR
-  float rough = hair > 0.5 ? 0.45 : vK > 6.5 ? 0.28 : 0.85, near = 1.0 - smoothstep(0.007, 0.014, length(fwidth(vO))); int sf = bare > 0.5 ? 6 : int(vWear.w + 0.5);
+  float rough = hair > 0.5 ? 0.45 : vK > 6.5 ? 0.28 : 0.85, near = 1.0 - smoothstep(0.010, 0.032, length(fwidth(vO))); int sf = bare > 0.5 ? 6 : int(vWear.w + 0.5);
   if (near * live > 0.0 && sf < 9) {
     float per = sf == 0 ? 3.6 : sf == 1 ? 4.6 : sf == 2 ? 3.4 : sf == 6 ? 7.0 : 4.2, lay = float(sf);
     vec3 rp = vO * per + vSeed * vec3(3.0, 7.0, 5.0), gx = dFdx(rp), gy = dFdy(rp), bw = abs(cross(gx, gy)), g = vec3(0.0); bw = pow(bw / max(max(bw.x, max(bw.y, bw.z)), 1e-12), vec3(5.0)); bw = max(bw - 0.12, 0.0); bw /= bw.x + bw.y + bw.z; vec2 ra = vec2(0.0);
@@ -277,7 +277,12 @@ void main() {
     c+=hair*(fill+.38*bounce)*sheen*crown*exposure;
     c+=tone*MAG*loft*loft*.085*occlusion*uOn;
 #ifdef NEAR
-    if(hair<.5&&near>0.) c+=near*S*far*occlusion*min(ggx(N,V,Ls,max(rough,.4),vec3(.04)),vec3(1.5))*1.5;
+    if (hair < .5 && near > 0.) {
+      c += near*S*far*occlusion*min(ggx(N,V,Ls,max(rough,.4),vec3(.04)),vec3(1.5))*1.5;
+      // Reflected stage light reaches the camera-facing side of clothing.
+      vec3 reflected = normalize(vec3(.45, .72, .53));
+      c += cloth*near*occlusion*(fill + bounce)*ggx(N,V,reflected,max(rough,.48),vec3(.04));
+    }
 #endif
     air+=S*(.009+.112*exp(-max(vP.z,0.)/24.))*exp(-max(vP.y-1.,0.)/14.);
   }
@@ -508,7 +513,18 @@ vec3 surf(vec2 u) {
   vec2 a = vec2(u.x * 4.0, u.y * 2.0); ivec2 id = ivec2(floor(a)); vec2 f = fract(a), e = min(f, 1.0 - f) * vec2(0.5, 1.0); float lip = smoothstep(0.006, 0.030, min(e.x, e.y)), bolt = 1.0 - smoothstep(0.010, 0.016, length(e - 0.055)), scr = F, br = Q, own = hs(id, 64, 51);
   return vec3(lip * 0.012 + bolt * 0.004 + br * 0.0005, clamp(0.34 + 0.40 * scr + 0.12 * br, 0.2, 0.9), (0.72 + 0.34 * own + 0.30 * scr) * (0.45 + 0.55 * lip) + 0.10 * bolt);
 }
-void main() { o = vec4(surf(vUv), 1.0); }`;
+void main() {
+  vec3 material = surf(vUv);
+  // Bake roughness into the cloth maps so distant threads filter together.
+  if (uLayer < 4.5) {
+    float nap = fbm(vUv, 5, 83);
+    float thread = material.z - 0.9;
+    material.y = clamp(material.y + 0.32 * (nap - 0.5) - 0.24 * thread, 0.48, 0.98);
+    material.z *= 0.84 + 0.34 * nap;
+    material.x += 0.012 * nap;
+  }
+  o = vec4(material, 1.0);
+}`;
     // and turns their height into slope. Two small steps: asked for in one, some drivers take many seconds to compile it
     const MS = `in vec2 vUv; out vec4 o; uniform sampler2D uA;
 void main() { ivec2 n = textureSize(uA, 0), c = ivec2(gl_FragCoord.xy); vec3 m = texelFetch(uA, c, 0).rgb;
