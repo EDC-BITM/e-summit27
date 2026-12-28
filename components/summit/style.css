@@ -368,7 +368,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 }
 .brochure svg{color:#ff5087}
 .hero-copy .brochure:hover{background:var(--ink);border-color:var(--ink);color:var(--black);box-shadow:0 0 39px #ff44853d}
-.show-campus .hero-copy .brochure{pointer-events:none}
+.show-campus .hero-cta a{pointer-events:none}
 
 .depth .mast{transition:background .35s,border-color .35s}
 .depth .mast:not(.open){padding-block:0;height:clamp(4.85rem,10.6svh,7.5rem)}
@@ -600,7 +600,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 }
 @supports (animation-timeline:scroll(root)) and (animation-range:0px 100svh){
   @media(prefers-reduced-motion:no-preference){
-    .depth .hero-copy,.depth .brochure,.depth .hero-tools,.depth #hero,.depth #optics,.depth .backdrop,
+    .depth .hero-copy,.depth .hero-cta,.depth .hero-tools,.depth #hero,.depth #optics,.depth .backdrop,
     .depth .about-visual>*,.depth .about-copy{
       animation:var(--track) auto linear both;
       animation-timeline:scroll(root);
@@ -608,7 +608,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
     }
     .depth #hero{--track:clear-view;--start:34svh;--end:100svh}
     .depth .hero-copy{--track:lockup-leave;--start:0px;--end:54svh}
-    .depth .brochure{--track:clear-view;--start:9svh;--end:25svh}
+    .depth .hero-cta{--track:clear-view;--start:9svh;--end:25svh}
     .depth .hero-tools{--track:clear-view;--start:0px;--end:21svh}
     .depth #optics{--track:clear-view;--start:0px;--end:55svh}
     .depth .backdrop{--track:cross-night;--start:0px;--end:100svh}
@@ -769,7 +769,9 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .register-link:hover:before{background:#ffdae9}.register-link:hover:after{background:#fa2476}
 .register-link:hover span{transform:translate(1px,-1px)}
 @media(max-width:1100px){.header-ops{gap:.8rem}}
-@media(max-width:570px){.mast .register-link{font-size:.74rem}.header-ops{gap:.65rem}}
+@media(max-width:570px){.header-ops{gap:.65rem}}
+.hero-cta{display:grid;grid-template-columns:1fr 1fr;gap:.7rem 1.1rem}
+@media(max-width:480px){.hero-cta{grid-template-columns:1fr}}
 @media(max-width:370px){.brand span{display:none}.header-ops{gap:.42rem}}
 .story{position:relative;isolation:isolate;z-index:5}
 .story-pin{position:relative;overflow:hidden;height:80svh;min-height:23rem;background:var(--black);contain:paint}
@@ -1144,8 +1146,8 @@ html:not(.depth) #seats .story-pin{height:max(38rem,90svh)}
 .afterlight{display:none}
 @media(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
   .has-point .afterlight{display:block;pointer-events:none;position:fixed;z-index:23;inset:0 auto auto 0;width:184px;height:184px;margin:-92px;border-radius:50%;background:radial-gradient(#ff966f62,#ff195f3a 23%,transparent 68%);transition:opacity .18s;will-change:transform,opacity}
-  :is(.mast nav a,.mast .register-link,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a){translate:var(--mx,0) var(--my,0);transition:translate .38s cubic-bezier(.2,.7,.25,1),border-color .32s,color .3s,background .28s}
-  :is(.mast nav a,.mast .register-link,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a).tracking{transition-duration:.075s,.32s,.3s,.28s}
+  :is(.mast nav a,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a){translate:var(--mx,0) var(--my,0);transition:translate .38s cubic-bezier(.2,.7,.25,1),border-color .32s,color .3s,background .28s}
+  :is(.mast nav a,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a).tracking{transition-duration:.075s,.32s,.3s,.28s}
   .questions summary,.event-list summary{position:relative;isolation:isolate}
   .questions summary:before,.event-list summary.tracking:before{height:100%;transform:scaleX(1);content:'';pointer-events:none;position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 43% 92% at var(--pool,50%) 114%,#ff387046,transparent 85%),linear-gradient(90deg,transparent calc(var(--pool,50%) - 26%),#ffd4c6 var(--pool,50%),transparent calc(var(--pool,50%) + 26%)) no-repeat center bottom/100% 1px;opacity:0;transition:opacity .34s}
   .questions summary.tracking:before,.event-list summary.tracking:before{opacity:1}

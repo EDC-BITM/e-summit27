@@ -3,7 +3,7 @@
   const root=document.documentElement, stage=document.querySelector('#hero');
   const get=s=>document.querySelector(s);
   const tools=get('.hero-tools'),copy=get('.hero-copy'),skip=get('.skip-intro'),logo=get('.brand');
-  const meta=get('.meta'),cta=get('.brochure'),title=get('#summit'),art=get('.summit-art');
+  const meta=get('.meta'),cta=get('.hero-cta'),title=get('#summit'),art=get('.summit-art');
   const hand=get('.reveal'),caption=get('.reveal-caption');
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const {max,min,abs,exp,sin}=Math;
@@ -158,7 +158,7 @@
         transform:'translate3d('+(dx*ratio)+'%,'+dy+'%,0) rotateX('+rx+'deg) rotateY('+(-u*rx*.58)+'deg) scale('+scale+')'}));
       play(piece,keys,1010+46*i,1410);
     }
-    for(const [selector,delay,dy] of [['.meta',2050,10],['.brochure',2180,12],['.brand',2390,-6],['.header-ops',2620,-6],['.hero-tools',2690,9]]){
+    for(const [selector,delay,dy] of [['.meta',2050,10],['.hero-cta',2180,12],['.brand',2390,-6],['.header-ops',2620,-6],['.hero-tools',2690,9]]){
       play(get(selector),[
         {opacity:0,filter:'blur(8px)',translate:'0 '+dy+'px'},
         {opacity:1,filter:'blur(0px)',translate:'0 0'}

@@ -28,9 +28,6 @@ export function Masthead() {
           <a href="/contact" data-section="contact">Contact</a>
         </nav>
         <div className="header-ops">
-          <a className="register-link" href="#register">
-            Register <span aria-hidden="true">↗</span>
-          </a>
           <button
             className="menu"
             aria-controls="nav"

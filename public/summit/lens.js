@@ -24,7 +24,7 @@
   afterlight.className='afterlight';afterlight.setAttribute('aria-hidden','true');
   document.body.append(afterlight);
   let surface=null,boxCache=null,following=null,inGallery=false;
-  const magnet='.site-mast__nav a,.site-mast__register,.mast nav a,.mast .register-link,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a';
+  const magnet='.site-mast__nav a,.mast nav a,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a';
   function setSurface(next){
     if(next===surface)return;
     if(surface){

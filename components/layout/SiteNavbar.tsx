@@ -83,10 +83,6 @@ export function SiteNavbar() {
       </nav>
 
       <div className="site-mast__ops">
-        <TransitionLink href="/#register" className="site-mast__register">
-          Register <span aria-hidden="true">↗</span>
-        </TransitionLink>
-
         <button
           ref={menuRef}
           type="button"

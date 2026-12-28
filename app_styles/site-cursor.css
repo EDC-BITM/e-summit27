@@ -85,11 +85,11 @@
   }
 
   /* Header links lean towards the pointer, as on the homepage. */
-  :is(.site-mast__nav a, .site-mast__register) {
+  .site-mast__nav a {
     translate: var(--mx, 0) var(--my, 0);
     transition: translate 0.38s cubic-bezier(0.2, 0.7, 0.25, 1), color 0.28s, transform 0.47s cubic-bezier(0.19, 0.75, 0.24, 1);
   }
-  :is(.site-mast__nav a, .site-mast__register).tracking {
+  .site-mast__nav a.tracking {
     transition-duration: 0.075s, 0.28s, 0.47s;
   }
 }

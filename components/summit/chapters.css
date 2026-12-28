@@ -267,10 +267,10 @@ html.gl .stage{will-change:opacity}
 .depth #hero .hero-copy{animation:none!important;transform:translateY(-.35svh)!important;opacity:1!important}
 .depth #hero.leaving .hero-copy>*{transition:none}
 .depth #hero.dissolving #summit{opacity:0!important;transition:none}
-.depth #hero.leaving :is(.meta,.brochure,.hero-tools,#optics){
+.depth #hero.leaving :is(.meta,.hero-cta,.hero-tools,#optics){
  animation:none!important;opacity:var(--controls-alpha,1)!important;transition:none!important
 }
 .depth #hero.leaving .summit-art{transform:none!important}
 .depth .mast:not(.open):not(:focus-within){opacity:var(--nav-alpha,1)}
 .depth .mast.in-reveal:not(.open):not(:focus-within){pointer-events:none}
-.depth #hero.leaving :is(.brochure,.hero-tools){pointer-events:none}
+.depth #hero.leaving :is(.hero-cta,.hero-tools),.depth #hero.leaving .hero-cta a{pointer-events:none}

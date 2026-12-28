@@ -50,27 +50,45 @@ export function Hero() {
                 draggable="false"
               />
             </h1>
-            <a
-              href="/summit/assets/brochure.pdf"
-              download="E-Summit-2027-Brochure.pdf"
-              className="brochure mono"
-              aria-label="Download E-Summit ’27 brochure (PDF)"
-            >
-              Download brochure
-              <svg
-                viewBox="0 0 20 20"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.55"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
+            <div className="hero-cta">
+              <a
+                href="/summit/assets/brochure.pdf"
+                download="E-Summit-2027-Brochure.pdf"
+                className="brochure mono"
+                aria-label="Download E-Summit ’27 brochure (PDF)"
               >
-                <path d="M10 2v10m-4-4 4 4 4-4M3 12v4.8h14V12" />
-              </svg>
-            </a>
+                Download brochure
+                <svg
+                  viewBox="0 0 20 20"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.55"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M10 2v10m-4-4 4 4 4-4M3 12v4.8h14V12" />
+                </svg>
+              </a>
+              <a className="brochure mono" href="#register">
+                Register
+                <svg
+                  viewBox="0 0 20 20"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.55"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 15 15 5M7 5h8v8" />
+                </svg>
+              </a>
+            </div>
           </div>
           <div className="campus-meta mono" aria-hidden="true">
             <span>BIT Mesra</span>Ranchi, Jharkhand &nbsp; / &nbsp;{" "}
