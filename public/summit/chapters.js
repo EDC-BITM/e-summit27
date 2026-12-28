@@ -106,10 +106,21 @@ vec3 withAir(vec3 c, vec3 p) { float d = distance(p, uEye), f = 1.0 - exp(-d * u
     const PV = `layout(location=0) in vec3 aP; layout(location=1) in float aM; layout(location=2) in vec3 aN; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; layout(location=5) in vec4 iC; layout(location=6) in vec4 iD; layout(location=7) in vec4 iPose;
 ${COMMON}
 // everything that is the same for a whole person is worked out once, in draw(): iA place and turn, iB seed, light, sway, clothes, iC the raised arm and height, iD the hand and nod
-uniform float uArm; uniform vec3 uTop[6]; out vec4 vPK, vLL; out vec3 vN, vC, vO; out float vSd;
+vec3 hairTone(float s) { float q = h1(s * 7.13 + 0.37); return q < 0.52 ? vec3(0.011, 0.007, 0.007) : q < 0.80 ? vec3(0.026, 0.013, 0.009) : q < 0.95 ? vec3(0.052, 0.022, 0.012) : vec3(0.075, 0.066, 0.064); }
+vec3 gearTone(float s) { float q = h1(s * 3.71 + 0.11) * 7.0; return q < 1.0 ? vec3(0.018, 0.016, 0.022) : q < 2.0 ? vec3(0.20, 0.022, 0.032) : q < 3.0 ? vec3(0.030, 0.060, 0.17) : q < 4.0 ? vec3(0.40, 0.37, 0.33) : q < 5.0 ? vec3(0.27, 0.125, 0.032) : q < 6.0 ? vec3(0.036, 0.075, 0.062) : vec3(0.21, 0.080, 0.125); }
+uniform float uArm, uMir; uniform vec3 uTop[14]; out vec4 vWear; out vec4 vPK, vLL; out vec3 vN, vC, vO; out float vSd;
 vec3 armTurn(vec3 q) { q = vec3(q.x, iC.x * q.y + iC.y * q.z, iC.x * q.z - iC.y * q.y); float co = sqrt(1.0 - iC.z * iC.z); return vec3(co * q.x - iC.z * q.y, co * q.y + iC.z * q.x, q.z); }
 void main() {
   vec3 p = aP * (32767.0 / 12000.0), n = aN;
+  // iB.w packs the top's colour, the build (average, woman, heavy, lean) and the skin
+  float build = floor(iB.w / 16.0), top = floor(mod(iB.w, 16.0)), skinMix = fract(iB.w), tee = step(h1(iB.x * 5.3 + 0.7), build > 0.5 && build < 1.5 ? 0.42 : 0.34);
+  vWear = vec4(uArm > 0.5 ? -p.y : -1.0, skinMix, tee, build);
+  if (uArm > 0.5) { if (aM < 0.5) p -= n * tee * 0.009 * smoothstep(0.225, 0.24, -p.y) * smoothstep(0.49, 0.40, -p.y); }
+  else if (aM < 2.5 || aM > 4.5) {
+    float waist = exp(-pow((p.y - 1.10) / 0.13, 2.0)), hip = exp(-pow((p.y - 0.90) / 0.13, 2.0));
+    vec2 q = build < 0.5 ? vec2(0.0) : build < 1.5 ? vec2(-0.15, 0.10) : build < 2.5 ? vec2(0.27, 0.17) : vec2(-0.08, -0.06);
+    float k = waist * q.x + hip * q.y; p.x += clamp(p.x, -0.17, 0.17) * k; p.z += clamp(p.z, -0.14, 0.14) * k * 1.15;
+  }
   if (uArm > 0.5) {
     // Negative light encodes the recording pose. Flex around the elbow.
     if (iB.y < 0.0) {
@@ -139,37 +150,66 @@ void main() {
     float curl=sin(97.*p.x+31.*iB.x)*sin(106.*p.z+41.*p.y);
     p+=normalize(n+1e-6)*crown*(iPose.w+.0035*curl);
   }
+  p.x *= uMir; n.x *= uMir;
   vO = p; float b = p.y * p.y * 0.36; p.x += iB.z * b; p.z += iD.w * b;
   vec3 w = vec3(iA.z * p.x + iA.w * p.z + iA.x, p.y * iC.w, iA.z * p.z - iA.w * p.x + iA.y);
   vN = vec3(iA.z * n.x + iA.w * n.z, n.y * iC.w, iA.z * n.z - iA.w * n.x);
   vPK = vec4(w, aM); vLL = vec4(iD.xyz, iB.y); vSd = iB.x;
-  vC = aM < 0.5 ? uTop[int(iB.w)] : aM < 1.5 ? vec3(0.022, 0.012, 0.018) : aM < 2.5 ? vec3(0.2) : aM < 3.5 ? mix(vec3(0.20, 0.085, 0.055), vec3(0.42, 0.21, 0.145), fract(iB.w)) : aM < 4.5 ? vec3(0.012, 0.006, 0.007) : vec3(0.05, 0.012, 0.025);
-  if(aM<.5) vC*=mix(.54,1.24,fract(iB.x*35.31));
+  vec3 shirt = uTop[int(top)] * mix(0.62, 1.22, fract(iB.x * 35.31));
+  // trousers, denim, or a long kurta that carries the colour of the top down
+  float leg = h1(iB.x * 9.1 + 0.3); vec3 legs = leg < 0.45 ? vec3(0.022, 0.014, 0.020) : leg < 0.75 ? vec3(0.030, 0.045, 0.095) : vec3(0.085, 0.066, 0.048);
+  if (build > 0.5 && build < 1.5 && leg > 0.62 && aP.y * 2.7306 > 0.52) legs = shirt;
+  vC = aM < 0.5 ? shirt : aM < 1.5 ? legs : aM < 2.5 ? vec3(0.2) : aM < 3.5 ? mix(vec3(0.115, 0.046, 0.028), vec3(0.42, 0.21, 0.145), skinMix) : aM < 4.5 ? hairTone(iB.x) : aM < 6.5 ? gearTone(iB.x + aM) : vec3(0.05, 0.045, 0.05);
   gl_Position = uVP * vec4(w, 1.0);
 }`;
-    const PF = `in vec4 vPK, vLL; in vec3 vN, vC, vO; in float vSd; out vec4 o; uniform vec4 uFirst; uniform float uNear;
+    const PF = `in vec4 vPK, vLL, vWear; in vec3 vN, vC, vO; in float vSd; out vec4 o; uniform vec4 uFirst; uniform float uNear;
 ${COMMON}
 // the first idea lights the people round it
 #define vP vPK.xyz
-#define vK vPK.w
 #define vLamp vLL.xyz
 #define vLit vLL.w
 #define vH vO.y
 float nearLight(vec3 p, vec3 n) { vec3 l = uFirst.xyz - p; float d2 = dot(l, l); return uNear * clamp(dot(n, l) / sqrt(d2) * 0.8 + 0.2, 0.0, 1.0) / (d2 * d2 * 0.35 + d2 + 0.25) * 0.85; }
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise2(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + 1.0), f.x), f.y); }
+// drapery: creases pulled along the diagonal, sharper on one side than the other
+float drape(vec2 q, float s) { q.x += 0.32 * q.y * (s > 0.5 ? 1.0 : -1.0); float a = noise2(q * vec2(15.0, 6.5) + s * 37.0), b = noise2(q * vec2(9.0, 23.0) + s * 91.0); return a * a * 0.022 + b * 0.008; }
+// light along a strand of hair
+float strandGlow(vec3 T, vec3 L, vec3 V, float e) { float h = dot(T, normalize(L + V)); return pow(max(1.0 - h * h, 0.0), e); }
 // every light is worked out only where it shines: a person far away has no folds to see, and before the ideas begin there is no gold
 void main() {
-  float vSeed = floor(vSd * 4096.0 + 0.5) / 4096.0, px = 1.0 - smoothstep(0.006, 0.023, length(fwidth(vO))), hair = step(3.5, vK) * step(vK, 4.5), cloth = step(vK, 1.5) * px, hr = hair * px;
-  vec3 N = normalize(vN + 1e-5);
+  float vSeed = floor(vSd * 4096.0 + 0.5) / 4096.0, vK = vPK.w;
+  // how far down the sleeve we are: known on the lifted arm, judged by place on the other
+  float sl = vWear.x >= 0.0 ? vWear.x : smoothstep(0.185, 0.20, abs(vO.x)) * max(1.405 - vO.y, 0.0), bare = vK < 0.5 ? vWear.z * step(0.23, sl) : 0.0;
+  if (bare > 0.5) vK = 3.0;
+  float px = 1.0 - smoothstep(0.006, 0.023, length(fwidth(vO))), live = step(0.0005, abs(vLit) + uOn + uGold + uNear), hair = step(3.5, vK) * step(vK, 4.5), cloth = (step(vK, 1.5) + step(4.5, vK) * step(vK, 6.5)) * px * live, hr = hair * px * live;
+  vec3 N = normalize(vN + 1e-5), tone = bare > 0.5 ? mix(vec3(0.115, 0.046, 0.028), vec3(0.42, 0.21, 0.145), vWear.y) : vC; float lock = 0.5, fine = 0.5;
   if (cloth > 0.0) {
-    float a1 = vO.y * 21.0 + 2.6 * sin(vO.x * 11.0 + vSeed * 40.0) + 1.7 * sin(vO.z * 17.0 + vO.y * 6.0), a2 = vO.y * 47.0 - vO.x * 31.0 + 3.0 * sin(vO.y * 9.0 + vSeed * 17.0);
-    N = normalize(N + cloth * (vec3(0.10, 0.34, 0.10) * cos(a1) * (0.55 + 0.45 * sin(vO.x * 7.0 + vSeed * 60.0)) + vec3(-0.12, 0.13, 0.0) * cos(a2)));
+    vec2 q = vec2(vO.x + 0.6 * vO.z, vO.y); float e = 0.006, d0 = drape(q, vSeed), dx = drape(q + vec2(e, 0.0), vSeed) - d0, dy = drape(q + vec2(0.0, e), vSeed) - d0;
+    N = normalize(N - cloth * 0.62 * vec3(-dx, dy, 0.0) / e);
+    if (vK < 0.5) {
+      // what people wear: plain, striped or checked, with a collar, a yoke and set-in sleeves
+      float w = abs(vO.x), kind = fract(vSeed * 57.31), wear = fract(vSeed * 23.7), sx = smoothstep(0.35, 0.65, abs(fract(vO.x * 15.0) - 0.5) * 2.0), sy = smoothstep(0.35, 0.65, abs(fract(vO.y * 15.0) - 0.5) * 2.0);
+      float cut = kind < 0.14 ? mix(0.52, 1.18, smoothstep(0.42, 0.58, abs(fract(vO.y * 11.0) - 0.5) * 2.0)) : kind < 0.30 ? 0.50 + 0.36 * (sx + sy) : 1.0;
+      // sleeves of another colour, or something printed across the back
+      if (kind > 0.30 && kind < 0.42) cut *= mix(1.0, kind < 0.36 ? 2.3 : 0.32, smoothstep(0.02, 0.035, sl));
+      if (kind > 0.42 && kind < 0.56 && vWear.x < 0.0) { vec2 b = vec2(vO.x, vO.y - 1.24); float mark = kind < 0.47 ? smoothstep(0.004, 0.0, abs(length(b) - 0.062) - 0.013) : kind < 0.52 ? step(abs(b.x), 0.075) * max(step(abs(b.y - 0.018), 0.011), step(abs(b.y + 0.014), 0.006) * step(b.x, 0.03)) : step(abs(b.y), 0.028); tone = mix(tone, vec3(0.36, 0.33, 0.31) * step(tone.r, 0.2) + 0.02, mark * 0.8 * px); }
+      cut *= 1.0 - 0.4 * vWear.z * smoothstep(0.006, 0.0, abs(sl - 0.222));
+      float yoke = vO.y - 1.405 + 0.05 * w, rib = (1.0 - smoothstep(0.007, 0.013, abs(vO.y - 1.452 - 0.05 * smoothstep(0.0, 0.13, w)))) * (1.0 - smoothstep(0.09, 0.13, w));
+      float stitch = (1.0 - smoothstep(0.0015, 0.005, abs(yoke))) * step(w, 0.17) * step(0.45, wear);
+      tone *= mix(1.0, cut * (1.0 - 0.38 * rib - 0.42 * stitch) * (0.90 + 0.20 * noise2(vO.xy * 9.0 + vSeed * 50.0)), px);
+    }
+    tone *= 1.0 - cloth * 0.22 * smoothstep(0.012, 0.0, d0);
   } else if (hr > 0.0) {
-    float at = atan(vO.x, vO.z), an = at * 34.0 + 2.0 * sin(vO.y * 24.0 + vSeed * 9.0) + 1.2 * sin(vO.y * 61.0);
-    N = normalize(N + hr * vec3(cos(at), 0.0, -sin(at)) * sin(an + 3.0 * sin(vO.y * 13.0 + vO.x * 40.0)) * 0.24);
+    // locks and strands run down from the crown; the join is kept on the face side
+    float at = atan(vO.x, -vO.z), wv = 0.35 * sin(vO.y * 21.0 + vSeed * 40.0);
+    lock = noise2(vec2(at * 6.5 + wv, vO.y * 9.0 + vSeed * 60.0)); fine = noise2(vec2(at * 46.0 + wv * 4.0, vO.y * 7.0 + vSeed * 31.0));
+    N = normalize(N + hr * vec3(-cos(at), 0.0, sin(at)) * ((lock - 0.5) * 0.55 + (fine - 0.5) * 0.50));
+    tone *= mix(1.0, (0.45 + 1.1 * lock) * (0.60 + 0.8 * fine), hr);
   }
   vec3 V = normalize(uEye - vP); if (dot(N, V) < 0.0) N = normalize(N - 1.02 * dot(N, V) * V);
-  float open = smoothstep(0.75, 1.55, vH), nv = clamp(dot(N, V), 0.0, 0.999), rim = 1.0 - nv, strand = hair > 0.5 ? 0.35 + 1.3 * h1(floor(atan(vN.x, vN.z) * 26.0) + vSeed * 91.0) : 1.0;
-  vec3 air = WINE * (0.30 + 0.6 * uGold) + vec3(0.30, 0.010, 0.085) * uGold * 0.60 * exp(-max(vP.y, 0.0) / 7.0), c = vC * WINE * 0.9 * (0.65 + 0.35 * N.y) * open;
+  float open = smoothstep(0.75, 1.55, vH), nv = clamp(dot(N, V), 0.0, 0.999), rim = 1.0 - nv, strand = hair > 0.5 ? 0.35 + 1.3 * mix(0.5, fine, px) : 1.0;
+  vec3 air = WINE * (0.30 + 0.6 * uGold) + vec3(0.30, 0.010, 0.085) * uGold * 0.60 * exp(-max(vP.y, 0.0) / 7.0), c = tone * WINE * 0.9 * (0.65 + 0.35 * N.y) * open;
   // what the big screen gives: a bright edge on whoever stands between it and us
   if (uOn > 0.0) {
     vec3 Ls = normalize(vec3(-vP.x * 0.45, 9.0 - vP.y, -max(vP.z, 6.0))), S = screenLight(vP.x) * uOn;
@@ -182,41 +222,42 @@ void main() {
     vec3 bounce=mix(vec3(.11,.045,.085),S,.38)*uOn;
     float side=clamp(.48+N.x*.47+N.y*.24,.0,1.);
     vec3 fill=mix(vec3(.042,.052,.095),vec3(.20,.022,.061),side)*uOn;
-    c+=vC*occlusion*(S*wrap*far*.91+fill*(.17+.32*loft)+bounce*loft*.23);
+    c+=tone*occlusion*(S*wrap*far*.91+fill*(.17+.32*loft)+bounce*loft*.23);
     c+=S*edge*far*occlusion*(.16+.33*loft)*mix(.76,1.,hair);
     // Break up broad highlights with tapered locks and fine cloth structure.
     float sheen=.022+.13*loft*loft;
-    if(hr>0.){
-      float lock=atan(vO.x,vO.z)*22.+sin(29.*vH+vSeed*33.)*1.7;
-      sheen*=1.+hr*(.27*sin(lock)+.16*sin(lock*3.3+vH*12.));
-    }
+    sheen*=mix(1.,.45+1.1*lock,hr);
     c+=hair*(fill+.38*bounce)*sheen*crown*exposure;
-    if(vK<.5 && px>0.){
-      float width=abs(vO.x);
-      float collar=vH-1.443-.056*smoothstep(.0,.135,width);
-      float rib=(1.-smoothstep(.006,.016,abs(collar)))*(1.-smoothstep(.108,.154,width));
-      float seam=1.-smoothstep(.002,.009,abs(width-.162+.14*(1.4-vH)));
-      float fold=sin(84.*vH+19.*width+1.2*sin(33.*width+vSeed*30.));
-      c*=1.+px*(.095*fold-.48*rib-.23*seam);
-      c+=px*occlusion*loft*(.007*seam+.013*rib)*fill;
-    }
-    c+=vC*MAG*loft*loft*.085*occlusion*uOn;
+    c+=tone*MAG*loft*loft*.085*occlusion*uOn;
     air+=S*(.009+.112*exp(-max(vP.z,0.)/24.))*exp(-max(vP.y-1.,0.)/14.);
   }
   if(vLit<0.0){
     vec3 delta=vLamp-vP;
     float spill=1.0/(1.0+dot(delta,delta)*145.0);
-    c+=(vec3(.012,.017,.024)+vC*.11)*spill*(-vLit)*uOn;
+    c+=(vec3(.012,.017,.024)+tone*.11)*spill*(-vLit)*uOn;
   }
   // the idea in this person's own hand
   if (vLit > 0.0) {
-    vec3 l = vLamp - vP; float d2 = dot(l, l), d1 = sqrt(d2), skin = step(2.5, vK) * step(vK, 3.5), ww = mix(0.15, 0.62, skin), e = clamp(dot(N, l / d1) * (1.0 - ww) + ww, 0.0, 1.0) / (d2 + mix(0.055, 0.050, skin)) * mix(1.0, 0.42, skin);
-    c += (vC * 0.8 + mix(0.012, 0.004, hair)) * mix(WARM, vec3(1.0, 0.50, 0.24), skin) * e * vLit * 0.62;
-    c += WARM * pow(rim, 3.0) * clamp(dot(N, l / d1), 0.0, 1.0) / (d2 + 0.12) * vLit * 0.055 * (1.0 + strand * hair);
+    vec3 l = vLamp - vP; float d2 = dot(l, l), d1 = sqrt(d2), skin = step(2.5, vK) * step(vK, 3.5), nl = dot(N, l / d1);
+    // red travels further through skin than blue, so its shadows end warm; cloth only softens
+    vec3 ww = mix(vec3(0.62), vec3(0.95, 0.80, 0.70), skin), e = clamp((nl + ww) / (1.0 + ww), 0.0, 1.0); e = mix(e, e * e, 0.30);
+    // the head and the lifted arm stand between the light and the small of the back
+    float shade = mix(1.0, 0.35 + 0.65 * smoothstep(0.80, 1.50, vH), 1.0 - skin);
+    vec3 lamp = mix(WARM, vec3(1.0, 0.60, 0.34), 0.50 + 0.45 * skin) * vLit * shade / (d2 + mix(0.075, 0.060, skin));
+    c += (tone * mix(0.86, 0.43, skin) + mix(0.007, 0.0, max(hair, skin))) * lamp * (e + 0.13 * (1.0 - skin)) * 0.62;
+    // fingers round the stone let some of it through
+    c += skin * vec3(0.95, 0.27, 0.09) * vLit * exp(-d2 * 160.0) * (0.35 + 0.65 * rim) * 0.42;
+    c += skin * lamp * pow(clamp(dot(N, normalize(l / d1 + V)), 0.0, 1.0), 22.0) * 0.030;
+    if (hair > 0.5) {
+      vec3 T = normalize(vec3(0.0, -1.0, 0.0) + N * N.y + 1e-4), T1 = normalize(T + N * (0.10 + 0.34 * (fine - 0.5))), T2 = normalize(T - N * (0.12 - 0.30 * (lock - 0.5)));
+      float seen = smoothstep(-0.25, 0.55, nl);
+      c += lamp * seen * (0.011 * strandGlow(T1, l / d1, V, 70.0) + (tone * 0.9 + 0.002) * strandGlow(T2, l / d1, V, 14.0)) * (0.4 + 1.2 * fine);
+    }
+    c += WARM * pow(rim, 3.2) * clamp(nl, 0.0, 1.0) / (d2 + 0.12) * vLit * 0.050 * (1.0 + strand * hair);
   }
   // and everybody else's, from in front
-  if (uGold > 0.0) c += mix(vec3(0.95, 0.07, 0.24), WARM, 0.45) * (pow(rim, 2.6) * smoothstep(-0.7, 0.6, dot(N, normalize(vec3(0.0, 0.55, -1.0)))) * strand * 0.50 + vC * max(N.y, 0.0) * 0.55) * uGold * open;
-  if (uNear > 0.0) c += WARM * nearLight(vP, N) * ((vC * 0.62 + mix(0.013, 0.004, hair)) + pow(rim, 2.5) * 0.22);
+  if (uGold > 0.0) c += mix(vec3(0.95, 0.07, 0.24), WARM, 0.45) * (pow(rim, 2.6) * smoothstep(-0.7, 0.6, dot(N, normalize(vec3(0.0, 0.55, -1.0)))) * strand * 0.50 + tone * max(N.y, 0.0) * 0.55) * uGold * open;
+  if (uNear > 0.0) c += WARM * nearLight(vP, N) * ((tone * 0.62 + mix(0.013, 0.004, hair)) + pow(rim, 2.5) * 0.22);
   o = vec4(mix(c, air, 1.0 - exp(-distance(vP, uEye) * uHaze)), 1.0);
 }`;
     const GV = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB;
@@ -426,7 +467,7 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
       gl.bufferData(t, d, gl.STATIC_DRAW);
       return b;
     };
-    const vbo = buf(bin), inst = gl.createBuffer(), folk = gl.createBuffer(), MAX2 = 7600, GEMS = 2600, PHONES = 2500, BEAM = 30, data = new Float32Array((GEMS + PHONES + BEAM) * 8), PF_ = 20, people = new Float32Array(MAX2 * PF_);
+    const vbo = buf(bin), inst = gl.createBuffer(), folk = gl.createBuffer(), MAX2 = 7600, GEMS = 2600, PHONES = 2500, BEAM = 30, data = new Float32Array((GEMS + PHONES + BEAM) * 8), PF_ = 20, people = new Float32Array(MAX2 * PF_), worn = gl.createBuffer(), wornAt = new Float32Array(MAX2 * 2 * PF_);
     const instAt = (o) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, inst);
       for (const l of [3, 4]) {
@@ -445,10 +486,54 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
     };
     await calm(40);
     const M = {};
+    // The packed second-level hand is a mitten and the third a spike. Weld the full arm to a grid
+    // instead: fine over the fingers, coarse along the sleeve.
+    const weld = (m, fingers, sleeve) => {
+      const S = new Int16Array(bin.buffer, m.v, m.nv * 6), C = new Int8Array(bin.buffer, m.v, m.nv * 12), I = new Uint16Array(bin.buffer, m.i, m.n);
+      const cells = new Map(), to = new Uint16Array(m.nv), sum = [];
+      for (let i = 0; i < m.nv; i++) {
+        const o = i * 6, k = S[o + 3], g = k === 3 ? fingers : sleeve, key = [k, Math.round(S[o] / g), Math.round(S[o + 1] / g), Math.round(S[o + 2] / g)].join();
+        let c = cells.get(key);
+        if (c === undefined) {
+          cells.set(key, c = sum.length);
+          sum.push([0, 0, 0, k, 0, 0, 0, 0]);
+        }
+        const q = sum[to[i] = c];
+        for (let a = 0; a < 3; a++) {
+          q[a] += S[o + a];
+          q[4 + a] += C[i * 12 + 8 + a];
+        }
+        q[7]++;
+      }
+      const raw = new ArrayBuffer(sum.length * 12), P2 = new Int16Array(raw), N2 = new Int8Array(raw), ix = [];
+      sum.forEach((q, i) => {
+        const l = Math.hypot(q[4], q[5], q[6]) || 1;
+        for (let a = 0; a < 3; a++) {
+          P2[i * 6 + a] = Math.round(q[a] / q[7]);
+          N2[i * 12 + 8 + a] = Math.round(q[4 + a] / l * 127);
+        }
+        P2[i * 6 + 3] = q[3];
+      });
+      for (let i = 0; i < m.n; i += 3) {
+        const a = to[I[i]], b = to[I[i + 1]], c = to[I[i + 2]];
+        if (a !== b && b !== c && c !== a) ix.push(a, b, c);
+      }
+      return { vbo: buf(raw), ix: new Uint16Array(ix) };
+    };
+    const arm = table.find((m) => m.name === "a0l0"), arms = { a0l1: weld(arm, 108, 300), a0l2: weld(arm, 260, 620) };
     for (const m of table) {
+      const own = arms[m.name], ix = own ? own.ix : /^b.l[0-2]$/.test(m.name) ? (() => {
+        const S = new Int16Array(bin.buffer, m.v, m.nv * 6), I = new Uint16Array(bin.buffer, m.i, m.n), o = [];
+        for (let i = 0; i < m.n; i += 3) if (S[I[i] * 6 + 3] < 4) o.push(I[i], I[i + 1], I[i + 2]);
+        return new Uint16Array(o);
+      })() : bin.subarray(m.i, m.i + m.n * 2);
+      if (own) {
+        m.v = 0;
+        m.n = ix.length;
+      }
       const v = gl.createVertexArray();
       gl.bindVertexArray(v);
-      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bindBuffer(gl.ARRAY_BUFFER, own ? own.vbo : vbo);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 3, gl.SHORT, true, 12, m.v);
       gl.enableVertexAttribArray(1);
@@ -458,9 +543,162 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
       folkAt(0);
       const ib = gl.createBuffer();
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, bin.subarray(m.i, m.i + m.n * 2), gl.STATIC_DRAW);
-      M[m.name] = { v, n: m.n };
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+      M[m.name] = { v, n: ix instanceof Uint16Array ? ix.length : m.n };
     }
+    // ---- wardrobe: hair, headwear and bags are taken off the eight packed
+    // people, joined by new pieces, and handed out separately from the bodies
+    const part = (name, mat) => {
+      const m = table.find((x) => x.name === name), S = new Int16Array(bin.buffer, m.v, m.nv * 6), C = new Int8Array(bin.buffer, m.v, m.nv * 12), I = new Uint16Array(bin.buffer, m.i, m.n), g = { p: [], n: [], m: [], i: [] }, to = new Map();
+      for (let i = 0; i < m.n; i += 3) if (S[I[i] * 6 + 3] === mat) for (let k = 0; k < 3; k++) {
+        const v = I[i + k];
+        let w = to.get(v);
+        if (w === undefined) {
+          to.set(v, w = g.m.length);
+          g.p.push(S[v * 6] / 12e3, S[v * 6 + 1] / 12e3, S[v * 6 + 2] / 12e3);
+          g.n.push(C[v * 12 + 8] / 127, C[v * 12 + 9] / 127, C[v * 12 + 10] / 127);
+          g.m.push(mat);
+        }
+        g.i.push(w);
+      }
+      return g;
+    };
+    const join = (...gs) => {
+      const g = { p: [], n: [], m: [], i: [] };
+      for (const q of gs) {
+        const o = g.m.length;
+        for (const k of ["p", "n", "m"]) for (const x of q[k]) g[k].push(x);
+        for (const x of q.i) g.i.push(x + o);
+      }
+      return g;
+    };
+    // a sheet of nu by nv points, closed round u, with normals facing away from c
+    const sheet = (nu, nv, mat, at2, c, keep = () => true) => {
+      const g = { p: [], n: new Array((nu + 1) * (nv + 1) * 3).fill(0), m: [], i: [] };
+      for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+        g.p.push(...at2(i / nu, j / nv));
+        g.m.push(mat);
+      }
+      let out = 0;
+      const tri = (a, b, d) => {
+        const P2 = g.p, u = [0, 1, 2].map((k) => P2[b * 3 + k] - P2[a * 3 + k]), v = [0, 1, 2].map((k) => P2[d * 3 + k] - P2[a * 3 + k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        for (const q of [a, b, d]) for (let k = 0; k < 3; k++) g.n[q * 3 + k] += n[k];
+        out += n.reduce((e, x, k) => e + x * (P2[a * 3 + k] - c[k]), 0);
+        g.i.push(a, b, d);
+      };
+      for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) if (keep((i + 0.5) / nu, (j + 0.5) / nv)) {
+        const a = j * (nu + 1) + i, b = a + 1, d = a + nu + 1;
+        tri(a, b, d);
+        tri(b, d + 1, d);
+      }
+      const s = out < 0 ? -1 : 1, wrap = Math.hypot(...[0, 1, 2].map((k) => g.p[(nu + 1) * 3 * (nv >> 1) + k] - g.p[((nu + 1) * (nv >> 1) + nu) * 3 + k])) < 1e-6;
+      if (s < 0) for (let i = 0; i < g.i.length; i += 3) [g.i[i], g.i[i + 1]] = [g.i[i + 1], g.i[i]];
+      if (wrap) for (let j = 0; j <= nv; j++) for (let k = 0; k < 3; k++) {
+        const a = j * (nu + 1) * 3 + k, b = a + nu * 3, q = g.n[a] + g.n[b];
+        g.n[a] = g.n[b] = q;
+      }
+      for (let i = 0; i < g.n.length; i += 3) {
+        const l = s * (Math.hypot(g.n[i], g.n[i + 1], g.n[i + 2]) || 1);
+        for (let k = 0; k < 3; k++) g.n[i + k] /= l;
+      }
+      return g;
+    };
+    const ball = (x, y, z, rx, ry, rz, mat, d) => sheet(d ? 7 : 12, d ? 5 : 8, mat, (u, v) => {
+      const a = u * Math.PI * 2, t = v * Math.PI;
+      return [x + rx * Math.sin(t) * Math.cos(a), y + ry * Math.cos(t), z + rz * Math.sin(t) * Math.sin(a)];
+    }, [x, y, z]);
+    const HC = [0, 1.622, -0.004], skull = (() => {
+      const out = [];
+      for (const g of [part("b0l1", 3), part("b0l1", 4)]) for (let i = 0; i < g.p.length; i += 3) if (g.p[i + 1] > 1.53) out.push([g.p[i], g.p[i + 1] - HC[1], g.p[i + 2] - HC[2]]);
+      return out;
+    })();
+    // how far the head reaches in a direction; u runs round from the back, t down from the crown
+    const reach = (u, t, more) => {
+      const a = u * Math.PI * 2, d = [Math.sin(t) * Math.sin(a), Math.cos(t), -Math.sin(t) * Math.cos(a)];
+      let h = 0;
+      for (const q of skull) h = Math.max(h, q[0] * d[0] + q[1] * d[1] + q[2] * d[2]);
+      h += more;
+      return [HC[0] + d[0] * h, HC[1] + d[1] * h, HC[2] + d[2] * h];
+    };
+    const back = (u) => 0.5 + 0.5 * Math.cos(u * Math.PI * 2);
+    const shell = (l, mat, more, low, keep) => sheet([30, 20, 12][l], [15, 10, 6][l], mat, (u, v) => reach(u, Math.max(1e-3, v * low(u)), more(u, v)), HC, keep);
+    const under = (g, y2) => {
+      const o = { p: g.p, n: g.n, m: g.m, i: [] };
+      for (let i = 0; i < g.i.length; i += 3) if (Math.min(g.p[g.i[i] * 3 + 1], g.p[g.i[i + 1] * 3 + 1], g.p[g.i[i + 2] * 3 + 1]) < y2) o.i.push(g.i[i], g.i[i + 1], g.i[i + 2]);
+      return o;
+    };
+    const hair = (v, l) => part(`b${v}l${l}`, 4), rad2 = Math.PI / 180;
+    const cap = (l, turn) => {
+      const g = join(shell(l, 6, (u, v) => 0.007 + (v > 0.86 ? 0.003 : 0), (u) => (84 + 8 * back(u)) * rad2), sheet(l > 1 ? 6 : 12, 3, 6, (u, v) => {
+        const a = (u - 0.5) * 2, z = 0.088 + v * 0.082 * Math.sqrt(1 - a * a * 0.72);
+        return [a * 0.080, 1.633 - 0.020 * a * a - v * 0.012, z];
+      }, [0, 1.2, 0.1]), sheet(l > 1 ? 6 : 12, 3, 6, (u, v) => {
+        const a = (u - 0.5) * 2, z = 0.088 + v * 0.082 * Math.sqrt(1 - a * a * 0.72);
+        return [a * 0.080, 1.628 - 0.020 * a * a - v * 0.012, z];
+      }, [0, 2, 0.1]), ball(0, 1.752, -0.004, 0.008, 0.005, 0.008, 6, 1));
+      if (turn) for (let i = 0; i < g.p.length; i += 3) {
+        g.p[i] *= -1;
+        g.p[i + 2] = -0.008 - g.p[i + 2];
+        g.n[i] *= -1;
+        g.n[i + 2] *= -1;
+      }
+      return join(g, under(hair(0, l), 1.61));
+    };
+    const WEAR = {
+      crop: (l) => hair(0, l),
+      long: (l) => hair(1, l),
+      quiff: (l) => hair(2, l),
+      side: (l) => hair(4, l),
+      curls: (l) => hair(5, l),
+      tail: (l) => hair(6, l),
+      bun: (l) => join(hair(4, l), ball(0, 1.735, -0.092, 0.047, 0.042, 0.045, 4, l > 1)),
+      knot: (l) => join(hair(0, l), ball(0, 1.585, -0.132, 0.046, 0.040, 0.034, 4, l > 1)),
+      braid: (l) => join(hair(4, l), ...Array.from({ length: 10 }, (_, i) => ball((i % 2 - 0.5) * 0.013, 1.555 - i * 0.041, -0.118 - 0.045 * Math.sin(Math.min(1, i / 5) * 1.5), 0.029 - i * 0.0013, 0.030, 0.022 - i * 0.0006, 4, 1))),
+      bob: (l) => sheet([34, 22, 14][l], [18, 12, 7][l], 4, (u, v) => {
+        const top = reach(u, Math.max(1e-3, Math.min(v / 0.6, 1) * 92 * rad2), 0.013 + 0.004 * Math.sin(u * 60)), d = Math.max(0, v - 0.6) / 0.4;
+        return [top[0] * (1 + 0.10 * Math.sin(d * 2.6)), top[1] - d * 0.125, top[2] * (1 + 0.06 * Math.sin(d * 2.6))];
+      }, HC, (u, v) => back(u) > 0.24 || v < 0.30),
+      beanie: (l) => join(shell(l, 6, (u, v) => 0.011 + 0.020 * Math.pow(1 - v, 3) + (v > 0.76 ? 0.008 : 0), (u) => (82 + 20 * back(u)) * rad2), under(hair(0, l), 1.575)),
+      cap: (l) => cap(l, false),
+      capback: (l) => cap(l, true),
+      turban: (l) => shell(l, 6, (u, v) => 0.013 + 0.021 * Math.sin(Math.min(1, v * 1.25) * 2.6) + (l > 1 ? 0 : 0.0045 * Math.sin(v * 34 + Math.cos(u * Math.PI * 2) * 5)), (u) => (76 + 26 * back(u)) * rad2),
+      hijab: (l) => sheet([34, 22, 14][l], [20, 13, 8][l], 6, (u, v) => {
+        const q = Math.min(v / 0.55, 1), a = u * Math.PI * 2, e = reach(u, Math.max(1e-3, q * 104 * rad2), 0.012), d = Math.max(0, v - 0.55) / 0.45, k = d * d * (3 - 2 * d), w = 1 + 0.05 * Math.sin(a * 7) * k;
+        return [e[0] + (0.172 * Math.sin(a) * w - e[0]) * k, e[1] + (1.352 - 0.03 * back(u) - e[1]) * d, e[2] + (-0.142 * Math.cos(a) * w - 0.012 - e[2]) * k];
+      }, HC, (u, v) => back(u) > 0.13 || v < 0.24 || v > 0.62),
+      phones: (l) => join(hair(4, l), sheet(4, l > 1 ? 8 : 18, 7, (u, v) => {
+        const a = (v - 0.5) * Math.PI * 1.02, b = u * Math.PI * 2, q = 0.121 + 0.006 * Math.cos(b);
+        return [Math.sin(a) * q * 0.94, 1.632 + Math.cos(a) * q * 1.05, -0.004 + 0.013 * Math.sin(b)];
+      }, [0, 1.63, 0]), ball(0.108, 1.622, 0, 0.020, 0.038, 0.033, 7, l > 1), ball(-0.108, 1.622, 0, 0.020, 0.038, 0.033, 7, l > 1)),
+      pack: (l) => part(`b3l${l}`, 5)
+    }, KINDS = Object.keys(WEAR), PACK = KINDS.indexOf("pack"), wearM = [];
+    for (const k of KINDS) {
+      for (let l = 0; l < 3; l++) {
+        const g = WEAR[k](l), nv = g.m.length, raw = new ArrayBuffer(nv * 12), P2 = new Int16Array(raw), N2 = new Int8Array(raw);
+        for (let i = 0; i < nv; i++) {
+          for (let a = 0; a < 3; a++) {
+            P2[i * 6 + a] = Math.round(g.p[i * 3 + a] * 12e3);
+            N2[i * 12 + 8 + a] = Math.round(g.n[i * 3 + a] * 127);
+          }
+          P2[i * 6 + 3] = g.m[i];
+        }
+        const v = gl.createVertexArray();
+        gl.bindVertexArray(v);
+        buf(raw);
+        gl.enableVertexAttribArray(0);
+        gl.vertexAttribPointer(0, 3, gl.SHORT, true, 12, 0);
+        gl.enableVertexAttribArray(1);
+        gl.vertexAttribPointer(1, 1, gl.SHORT, false, 12, 6);
+        gl.enableVertexAttribArray(2);
+        gl.vertexAttribPointer(2, 3, gl.BYTE, true, 12, 8);
+        folkAt(0);
+        buf(new Uint16Array(g.i), gl.ELEMENT_ARRAY_BUFFER);
+        wearM.push({ v, n: g.i.length });
+      }
+      await calm(40);
+      if (dead) return null;
+    }
+    gl.bindVertexArray(null);
     const gemV = gl.createVertexArray(), gemN = STONE.length / 6;
     gl.bindVertexArray(gemV);
     buf(new Float32Array(STONE));
@@ -509,20 +747,46 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
       const px = x + (r0() - 0.5) * 0.42 + Math.round(z / 0.86) % 2 * 0.33, pz = z + (r0() - 0.5) * 0.46, s = r0(), v = Math.floor(r0() * 8), k = r0(), t = r0(), gap = r0() < 0.05, sc = 0.897 + 0.157 * r0() + .035*t, yaw = Math.PI + (r0() - 0.5) * .87 + Math.atan2(px,pz+8)*.6, r = Math.hypot(px - P0[0], pz - P0[1]);
       if (!gap && r > 0.62) crowd.push({ x: px, z: pz, s, v, k, t, sc, yaw, r, first: false, phone: k < 0.32, near: r * (0.86 + 0.28 * t), w1: 0.7 + 0.5 * (s * 7.3 % 1), w2: 1.1 + 0.6 * (s * 3.1 % 1), cy: Math.cos(yaw), sy: Math.sin(yaw) });
     }
-    const TOPS = [0.03, 0.014, 0.02, 0.39, 0.36, 0.32, 0.035, 0.065, 0.14, 0.14, 0.022, 0.035, 0.105, 0.11, 0.125, 0.065, 0.105, 0.087], dress = (s) => {
-      const q = s * 13.7 % 1;
-      return (q < 0.3 ? 0 : q < 0.48 ? 1 : q < 0.66 ? 2 : q < 0.8 ? 3 : q < 0.92 ? 4 : 5) + 0.98 * (s * 29.1 % 1);
-    };
+    const TOPS = [
+      0.030, 0.014, 0.020, 0.390, 0.360, 0.320, 0.035, 0.065, 0.140, 0.140, 0.022, 0.035, 0.105, 0.110, 0.125,
+      0.065, 0.105, 0.087, 0.250, 0.150, 0.055, 0.030, 0.095, 0.105, 0.270, 0.125, 0.150, 0.080, 0.085, 0.050,
+      0.120, 0.090, 0.160, 0.016, 0.026, 0.070, 0.190, 0.075, 0.045, 0.185, 0.235, 0.270
+    ];
     {
       const yaw = Math.PI - 0.12;
       crowd.push({ x: P0[0], z: P0[1], s: 0.31, v: 5, k: 0.9, t: 0, sc: 1, yaw, r: 0, first: true, phone: false, near: 0, w1: 0.83, w2: 1.68, cy: Math.cos(yaw), sy: Math.sin(yaw) });
     }
     crowd.sort((a, b) => b.z - a.z);
+    // Cast the crowd: a build first, then hair and clothes that suit it, trying
+    // again whenever somebody close by already looks like that.
+    const rc = rng(41), pick = (a) => a[Math.floor(rc() * a.length)], seenAt = new Map();
+    const HERS = ["long", "long", "tail", "tail", "braid", "braid", "bun", "knot", "bob", "bob", "curls", "hijab", "cap", "phones"], HIS = ["crop", "crop", "quiff", "quiff", "side", "side", "curls", "curls", "cap", "capback", "beanie", "turban", "phones", "knot"];
     for (const q of crowd) {
-      const a = 0.06 + 0.25 * q.t;
-      q.dress = dress(q.s);
+      const a = 0.06 + 0.25 * q.t, gx = Math.round(q.x / 1.3), gz = Math.round(q.z / 1.3), near = [];
+      for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) near.push(...seenAt.get((gx + i) * 4096 + gz + j) || []);
+      let best = null, least = 1e9;
+      for (let k = 0; k < 9 && least > 0; k++) {
+        const w = rc() < 0.46, u = rc(), c = { build: w ? 1 : u < 0.40 ? 0 : u < 0.70 ? 2 : 3, look: q.first ? "curls" : pick(w ? HERS : HIS), top: Math.floor(rc() * 14), v: q.first ? 5 : Math.floor(rc() * 8), mir: q.first ? 0 : rc() < 0.5 ? 1 : 0 };
+        let same = 0;
+        for (const o of near) same += (o.look === c.look ? 3 : 0) + (o.top === c.top ? 2 : 0) + (o.v % 5 === c.v % 5 && o.mir === c.mir ? 1 : 0);
+        if (same < least) {
+          least = same;
+          best = c;
+        }
+      }
+      const key = gx * 4096 + gz;
+      seenAt.has(key) ? seenAt.get(key).push(best) : seenAt.set(key, [best]);
+      const tone = Math.pow(rc(), 0.8), wide2 = rc(), tall2 = rc();
+      q.v = best.v;
+      q.mir = best.mir;
+      q.wear = KINDS.indexOf(best.look);
+      q.pack = !q.first && rc() < 0.13 && !/long|braid/.test(best.look);
+      q.dress = best.top + 16 * best.build + 0.98 * tone;
+      if (!q.first) {
+        q.sc = best.build === 1 ? 0.865 + 0.105 * tall2 : best.build === 2 ? 0.93 + 0.10 * tall2 : best.build === 3 ? 0.95 + 0.12 * tall2 : 0.92 + 0.12 * tall2;
+      }
+      q.width = best.build === 1 ? 0.83 + 0.11 * wide2 : best.build === 2 ? 1.07 + 0.14 * wide2 : best.build === 3 ? 0.86 + 0.09 * wide2 : 0.94 + 0.12 * wide2;
       q.ph = q.s * 6.2831;
-      q.width=.855+.295*(q.s*17.13%1);
       q.hair=-.004+.014*(q.s*26.74%1);
       q.rest=(q.t-.5)*.074;
       q.gaze=(q.s*9.12%1-.5)*.42;
@@ -533,7 +797,7 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
       q.sa = Math.sin(a);
       q.so = Math.sin(0.1 + 0.1 * q.sa);
     }
-    const CX = Float64Array.from(crowd, (q) => q.x), CZ = Float64Array.from(crowd, (q) => q.z), CV = Uint8Array.from(crowd, (q) => q.v), FIRST = crowd.findIndex((q) => q.first);
+    const CX = Float64Array.from(crowd, (q) => q.x), CZ = Float64Array.from(crowd, (q) => q.z), CV = Uint8Array.from(crowd, (q) => q.v), CMIR = Uint8Array.from(crowd, (q) => q.mir), CW = Uint8Array.from(crowd, (q) => q.wear), CP = Uint8Array.from(crowd, (q) => q.pack ? 1 : 0), FIRST = crowd.findIndex((q) => q.first);
     await calm(40);
     if (dead) return null;
     const NF = small ? 14e3 : 3e4, far = new Float32Array(NF * 4);
@@ -758,7 +1022,7 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
       gl.bindVertexArray(quad);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
-    const slot = new Uint8Array(MAX2), vis = new Uint16Array(MAX2), count = new Uint32Array(32), at = new Uint32Array(33), put = new Uint32Array(32);
+    const slot = new Uint8Array(MAX2), vis = new Uint16Array(MAX2), count = new Uint32Array(64), at = new Uint32Array(65), put = new Uint32Array(64), WN = KINDS.length * 6, wCount = new Uint32Array(WN), wAt = new Uint32Array(WN + 1), wPut = new Uint32Array(WN);
     let info = {};
     function draw(p, t, lean = 0, foot = 0, box = null) {
       size();
@@ -860,9 +1124,11 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
       const q0 = (small ? 0.72 : level) * mix(1, 0.78, sm(p, 8.2, 9.2)), nearD = 6.5 * q0, midD = 14 * q0, farD = 25 * q0, half = TAN * A * 1.04, dF = c.z - P0[1];
       let n = 0, nG = 0, nP = 0, nM = 0;
       count.fill(0);
+      wCount.fill(0);
       const gAt = 0, hAt = GEMS * 8;
       if (p > 0.55) {
-        const cx = c.x, cz = c.z, aisle = p > 7, toward = (P0[0] - cx) / dF;
+        const cx = c.x, cz = c.z, aisle = p > 7, toward = (P0[0] - cx) / dF, dim = p > B.black[1] ? 0.6 : 1;
+        let stars = 0, most = 64 * level * level;
         for (let j = 0; j < CX.length && n < MAX2; j++) {
           const d = cz - CZ[j], dx = CX[j] - cx, w = d * half + 1.1;
           if (d < 0.9 || dx > w || -dx > w || d < 2.3 && dx < 1.5 && dx > -1.5) continue;
@@ -870,7 +1136,16 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
             const e = CX[j] - (cx + toward * d);
             if (e < 0.62 && e > -0.62) continue;
           }
-          const k = (d < nearD ? 0 : d < midD ? 8 : d < farD ? 16 : 24) + CV[j];
+          // Once the hall is dark only people holding a light can be seen. The
+          // nearest keep the full model at any quality level; silhouettes pay for it.
+          const lit = dim < 1 && (j === FIRST ? p > B.one : rad > crowd[j].near), star = lit && d < 24 && stars < most, cut = lit ? 1 : dim;
+          if (star) stars++;
+          const k = (star || d < nearD * cut ? 0 : d < midD * cut ? 16 : d < farD ? 32 : 48) + CMIR[j] * 8 + CV[j];
+          if (k < 48) {
+            const w = (k >> 4) * 2 + CMIR[j];
+            wCount[CW[j] * 6 + w]++;
+            if (CP[j]) wCount[PACK * 6 + w]++;
+          }
           slot[n] = k;
           count[k]++;
           vis[n++] = j;
@@ -878,13 +1153,19 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
       }
       if (n) {
         let s = 0;
-        for (let k = 0; k < 32; k++) {
+        for (let k = 0; k < 64; k++) {
           put[k] = at[k] = s;
           s += count[k];
         }
-        at[32] = s;
+        at[64] = s;
+        s = 0;
+        for (let k = 0; k < WN; k++) {
+          wPut[k] = wAt[k] = s;
+          s += wCount[k];
+        }
+        wAt[WN] = s;
         for (let i2 = 0; i2 < n; i2++) {
-          const q = crowd[vis[i2]], o = put[slot[i2]]++ * PF_, l = slot[i2] >> 3, d = c.z - q.z;
+          const q = crowd[vis[i2]], o = put[slot[i2]]++ * PF_, l = slot[i2] >> 4, d = c.z - q.z;
           const own = q.first ? sm(p, B.one, B.one + 0.42) : rad > 0 ? clamp3((rad - q.near) / (0.35 + q.r * 0.16)) : 0, lit = own * own * (3 - 2 * own);
           let wv = 0;
           if (lit > 0 && wa > 0.01) {
@@ -931,7 +1212,7 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
             const Y1=ca*ay+sa*az;
             let Z = ca*az-sa*ay, X = 0.178 - so * Y1;
             const Y = 1.405 + Math.sqrt(1 - so * so) * Y1, bl = Y * Y * 0.36;
-            X = X*q.width+sway*bl;
+            X = X*q.width*(q.mir?-1:1)+sway*bl;
             Z += nod * bl;
             const hx = (q.cy * X + q.sy * Z) * q.sc + q.x, hy = Y * q.sc, hz = (q.cy * Z - q.sy * X) * q.sc + q.z;
             people[o + 12] = hx;
@@ -947,7 +1228,7 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
               } else {
                 const m = gAt + nG++ * 8;
                 data[m] = hx;
-                data[m + 1] = hy + 0.05 * q.sc;
+                data[m + 1] = hy + 0.018 * q.sc;
                 data[m + 2] = hz;
                 data[m + 3] = 0.112 * (0.4 + 0.6 * lit) * (q.first ? 1.25 : 1);
                 data[m + 4] = q.s;
@@ -958,7 +1239,7 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
             } else if (show > 0 && nP < PHONES) {
               const m = hAt + nP++ * 8;
               const portrait=(q.s*7.31%1)<.52;
-              data[m]=hx+(portrait ? .021 : .049)*q.sc;
+              data[m]=hx+(portrait ? .021 : .049)*q.sc*(q.mir?-1:1);
               data[m+1]=hy+(portrait ? .054 : .022)*q.sc;
               data[m+2]=hz-.012;
               data[m+3]=q.sc*(1.02+.1*q.t);
@@ -968,9 +1249,18 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
               data[m+7]=portrait?1:0;
             }
           }
+          if (l < 3) {
+            const w = l * 2 + q.mir;
+            wornAt.set(people.subarray(o, o + PF_), wPut[q.wear * 6 + w]++ * PF_);
+            if (q.pack) wornAt.set(people.subarray(o, o + PF_), wPut[PACK * 6 + w]++ * PF_);
+          }
         }
         gl.bindBuffer(gl.ARRAY_BUFFER, folk);
         gl.bufferData(gl.ARRAY_BUFFER, people, gl.DYNAMIC_DRAW, 0, n * PF_);
+        if (wAt[WN]) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, worn);
+          gl.bufferData(gl.ARRAY_BUFFER, wornAt, gl.DYNAMIC_DRAW, 0, wAt[WN] * PF_);
+        }
       }
       const bAt = (GEMS + PHONES) * 8;
       if (on > 0.01 && p > 0.5) for (let k = 0; k < BEAM; k++) {
@@ -994,17 +1284,30 @@ void main() { vec3 c = shot(vUv) + texture(uB, vUv).rgb * uBloom;
         gl.uniform1f(g.uNear, sm(p, B.one + 0.1, B.one + 0.45) * (1 - sm(p, 8.2, 8.9)));
         gl.uniform3fv(g.uTop, TOPS);
         gl.enable(gl.CULL_FACE);
-        const some = (m, from, many) => {
+        const some = (m, from, many, src = folk) => {
           gl.bindVertexArray(m.v);
-          gl.bindBuffer(gl.ARRAY_BUFFER, folk);
+          gl.bindBuffer(gl.ARRAY_BUFFER, src);
           for (let l = 0; l < 5; l++) gl.vertexAttribPointer(3 + l, 4, gl.FLOAT, false, PF_ * 4, from * PF_ * 4 + l * 16);
           gl.drawElementsInstanced(gl.TRIANGLES, m.n, gl.UNSIGNED_SHORT, 0, many);
           tris += m.n / 3 * many;
         };
-        gl.uniform1f(g.uArm, 0);
-        for (let k = 0; k < 32; k++) if (count[k]) some(M[`b${k & 7}l${k >> 3}`], at[k], count[k]);
-        gl.uniform1f(g.uArm, 1);
-        for (let l = 0; l < 4; l++) if (at[l * 8 + 8] > at[l * 8]) some(M[`a0l${l}`], at[l * 8], at[l * 8 + 8] - at[l * 8]);
+        // half the crowd is the other way round, so the arm that goes up differs too
+        for (let f = 0; f < 2; f++) {
+          gl.uniform1f(g.uMir, f ? -1 : 1);
+          gl.frontFace(f ? gl.CW : gl.CCW);
+          gl.uniform1f(g.uArm, 0);
+          for (let l = 0; l < 4; l++) for (let v = 0; v < 8; v++) {
+            const k = l * 16 + f * 8 + v;
+            if (count[k]) some(M[`b${v}l${l}`], at[k], count[k]);
+          }
+          for (let k = f; k < WN; k += 2) if (wCount[k]) some(wearM[k >> 1], wAt[k], wCount[k], worn);
+          gl.uniform1f(g.uArm, 1);
+          for (let l = 0; l < 4; l++) {
+            const k = l * 16 + f * 8;
+            if (at[k + 8] > at[k]) some(M[`a0l${l}`], at[k], at[k + 8] - at[k]);
+          }
+        }
+        gl.frontFace(gl.CCW);
         gl.disable(gl.CULL_FACE);
       }
       behind();
