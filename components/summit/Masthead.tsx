@@ -20,13 +20,13 @@ export function Masthead() {
             <small>BIT MESRA</small>
           </span>
         </a>
-        <nav id="nav" aria-label="Homepage sections">
+        <nav id="nav" aria-label="Primary navigation">
           <a href="#story">About</a>
           <a href="#dates">Schedule</a>
-          <a href="#events">Events</a>
-          <a href="#speakers">Speakers</a>
-          <a href="#venue">Venue</a>
-          <a href="#contact">Contact</a>
+          <a href="/events" data-section="events">Events</a>
+          <a href="/speakers" data-section="speakers">Speakers</a>
+          <a href="/venue" data-section="venue">Venue</a>
+          <a href="/contact" data-section="contact">Contact</a>
         </nav>
         <div className="header-ops">
           <button

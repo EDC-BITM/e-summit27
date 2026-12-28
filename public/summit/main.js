@@ -23,7 +23,8 @@
   document.addEventListener('focusin',e=>{if(!mast.contains(e.target))toggleNav(false)});
   matchMedia('(min-width:801px)').addEventListener('change',()=>toggleNav(false));
   const links=all('nav a');
-  const anchors=links.map(a=>select(a.hash));
+  // Page links name their homepage section in data-section; the rest use the hash.
+  const anchors=links.map(a=>select(a.dataset.section?'#'+a.dataset.section:a.hash));
   let checkpoints=[],navBottom=0,lastMark=-2;
   function measureNav(){
     checkpoints=anchors.map(a=>a.getBoundingClientRect().top+scrollY+(a.id==='story'&&document.documentElement.matches('.gl:not(.unlit)')?innerHeight*1.55:0));
