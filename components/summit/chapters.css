@@ -1,0 +1,276 @@
+/* Bundled typefaces */
+@font-face { font-family: 'Stack Sans Notch'; src: url('/summit/assets/fonts/stack-notch.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: 'Stack Sans Text'; src: url('/summit/assets/fonts/stack-text.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
+/* stand-ins with the same widths and heights, so nothing moves when the real files arrive */
+@font-face { font-family: 'Notch fallback'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Arial'); size-adjust: 98.4%; ascent-override: 101.6%; descent-override: 30.5%; line-gap-override: 0%; }
+@font-face { font-family: 'Text fallback'; src: local('Arial'), local('Helvetica'), local('Roboto'); size-adjust: 108.5%; ascent-override: 92.2%; descent-override: 27.6%; line-gap-override: 0%; }
+
+.cinema {
+  --bg: #070405;
+  --panel: #190a11;
+  --bar: #0b0407;
+  --block: #1f0d15;
+  --line: rgb(246 236 240 / 0.16);
+  --line-2: rgb(246 236 240 / 0.44);
+  --t1: #f6f0f2;
+  --t2: #c9bec3;
+  --mag: #e90072;            /* the logo's own */
+  --gold: #ffd54a;           /* the light of an idea: only in the pictures, and on a crystal you point at. Never a button */
+  --press: #dc006b;          /* the same magenta, a shade deeper, so white words on it are easy to read */
+  --hot: #ff74b4;            /* magenta as light, for words on the dark */
+  --ink: #16060e;             /* words on white */
+
+  --chapter-display: 'Stack Sans Notch', 'Notch fallback', system-ui, sans-serif;
+  --text: 'Stack Sans Text', 'Text fallback', system-ui, sans-serif;
+
+  --title: clamp(2.25rem, 1.25rem + 4.1vw, 4.25rem);
+  --body: clamp(1rem, 0.96rem + 0.12vw, 1.0625rem);
+
+  --io: cubic-bezier(0.65, 0, 0.35, 1);
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --pop: cubic-bezier(0.34, 1.7, 0.5, 1);
+  --to-gold: grayscale(1) contrast(0.75) brightness(2.6) sepia(1) saturate(3) hue-rotate(3deg);
+  --to-dim: contrast(0.45) brightness(0.6) sepia(1) hue-rotate(285deg) saturate(5);
+  --gutter: clamp(20px, 3.9vw, 56px);
+  --gap: clamp(104px, 11.7vw, 168px);
+  --bar-h: 72px;
+}
+.wrap { width: 100%; max-width: calc(1328px + var(--gutter) * 2); margin-inline: auto; padding-inline: var(--gutter); }
+.nw { white-space: nowrap; }
+.nb { white-space: nowrap; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.title { font: 600 var(--title)/1.02 var(--chapter-display); letter-spacing: -0.025em; text-wrap: balance; }
+.sub { font: 600 1.25rem/1.3 var(--text); }
+.body { color: var(--t2); max-width: 60ch; text-wrap: pretty; }
+.title + .body { margin-top: 16px; }
+.meta { font-size: 1rem; line-height: 1.6; color: var(--t1); font-variant-numeric: tabular-nums; }
+.chapter { position: relative; padding-top: var(--gap); }
+.head { margin-bottom: 64px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+
+.stage { position: fixed; left: 0; top: 0; z-index: 0; width: 100vw; height: 100vh; height: 100lvh; pointer-events: none; visibility: hidden; }
+html.live .stage { visibility: visible; }
+/* ---------- the night: one picture, pinned (js/gl/night.js) ---------- */
+.night { position: relative; --word: 0 0 4px rgb(10 1 5 / 0.8), 0 0 14px rgb(10 1 5 / 0.85); }
+.night__gl { display: none; }
+.story-intro { padding-top: var(--gap); }
+.about__col { max-width: 640px; }
+.lead { font: 500 clamp(2rem, 1.6rem + 1.7vw, 3.25rem)/1.12 var(--chapter-display); letter-spacing: -0.02em; text-wrap: balance; }
+.stat { margin-top: 64px; }
+.stat__num { display: block; font: 600 clamp(4.75rem, 3.9rem + 3.5vw, 7.25rem)/1 var(--chapter-display); letter-spacing: -0.03em; }
+.stat__cap { display: block; margin-top: 8px; color: var(--t2); }
+.night__who { margin-top: 40px; }
+.night__who .body { max-width: 52ch; }
+.night__who .acts { margin-top: 24px; }
+.night__photos { margin-top: var(--gap); }
+.night__credit { padding-top: 16px; font-size: 1rem; color: var(--t2); }
+.say { padding-top: var(--gap); text-align: center; }
+.night__one { font: 500 clamp(1.5rem, 1.1rem + 1.8vw, 2.4rem)/1.15 var(--chapter-display); letter-spacing: -0.015em; color: var(--gold); }
+.say__title { max-width: 11ch; margin: 24px auto 0; font: 600 clamp(3rem, 1rem + 8vw, 9rem)/0.96 var(--chapter-display); letter-spacing: -0.03em; text-wrap: balance; }
+.say__sub { margin-top: 32px; padding-inline: var(--gutter); font-size: clamp(1.25rem, 1.1rem + 0.6vw, 1.625rem); line-height: 1.35; }
+.say__sub > span { display: block; text-wrap: balance; }
+.say__sub > span + span { margin-top: 4px; }
+.say__sub a { padding-block: 10px; }
+/* with the canvas: it starts where the hero ends, on the same photograph, and holds still while the scroll runs the picture */
+html.gl:not(.unlit) .night { --unit: 56vh; --unit: 56svh; height: calc(100vh + 12.6 * var(--unit)); height: calc(100svh + 12.6 * var(--unit)); margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
+html.gl:not(.unlit) .night a { pointer-events: auto; }
+html.gl:not(.unlit) .night__pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
+html.gl:not(.unlit) .night__gl { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100vh; height: 100lvh; visibility: hidden; }
+html.gl:not(.unlit) .night__gl.is-on { visibility: visible; }
+html.gl:not(.unlit) .night :is(.lull__still) { display: none; }
+/* these words are in the picture itself */
+html.gl:not(.unlit) .night :is(.lead, .stat) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html.gl:not(.unlit) .night :is(.story-intro, .say, .night__photos) { margin: 0; padding: 0; }
+html.gl:not(.unlit) [data-beat] { position: absolute; margin: 0; opacity: 0; transform: translateY(12px); transition: opacity 380ms var(--io), transform 600ms var(--out); text-shadow: var(--word); }
+html.gl:not(.unlit) [data-beat]:is(.is-on, :focus-within) { opacity: 1; transform: none; }
+html.gl:not(.unlit) [data-beat]:not(.is-on, :focus-within) a { pointer-events: none; }
+html.gl:not(.unlit) .night__credit { left: 0; right: 0; bottom: 32px; padding-top: 0; color: var(--t1); }
+html.gl:not(.unlit) .night__who { left: max(var(--gutter), 50vw - 664px); bottom: 40px; width: min(400px, 100% - 2 * var(--gutter)); }
+html.gl:not(.unlit) .night__who .acts { margin-top: 12px; }
+
+html.gl:not(.unlit) .night__one { left: 0; right: 0; top: 23%; padding-inline: var(--gutter); font-size: clamp(1.75rem, 1.15rem + 2.6vw, 3.75rem); color: var(--t1); }
+/* the headline stands in the sky over the crowd. --k: how far it has come up */
+html.gl:not(.unlit) .say { --size: min(8.2vw, 17vh); --size: min(8.2vw, 17svh); position: absolute; inset: 0; will-change: transform; }
+html.gl:not(.unlit) .say__title { position: absolute; left: 0; right: 0; top: 11.5%; max-width: 8em; margin: 0 auto; padding: 0.06em 0; font-size: calc(1.16 * var(--size)); font-weight: 600; line-height: 0.92; visibility: hidden; mask: linear-gradient(to top, #000 calc(var(--k, 0) * 190% - 90%), transparent calc(var(--k, 0) * 190%)); }
+html.gl:not(.unlit) .say__title.is-up { visibility: visible; }
+html.gl:not(.unlit) .say__sub { position: absolute; left: 0; right: 0; top: calc(11.5% + 2.30 * var(--size) + 3vh); margin: 0; }
+
+html.gl:not(.unlit) .say__sub [data-beat] { position: relative; }
+
+/* ---------- interludes ---------- */
+.lull { position: relative; margin-top: var(--gap); }
+.lull__still { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.lull__still img { width: 100%; }
+.lull__cap { padding-top: 16px; font-size: 1rem; color: var(--t2); }
+.lull__say { padding-top: 24px; font-family: var(--chapter-display); font-weight: 600; font-size: clamp(2rem, 4.3vw, 4.25rem); line-height: 1.04; letter-spacing: -0.02em; color: #fff; text-shadow: 0 1px 5px rgb(10 1 5 / 0.6), 0 0 28px rgb(10 1 5 / 0.8); }
+.lull__say span { display: block; }
+/* the hall is on the canvas behind these: a long way to scroll, and one screen that stays */
+html.gl:not(.nohall) .lull { margin-top: 0; }
+html.gl:not(.nohall) .lull__still { display: none; }
+html.gl:not(.nohall) .lull__cap { position: absolute; left: 0; right: 0; bottom: 40px; color: var(--t1); opacity: 0.002; }
+html.gl:not(.nohall) .lull__cap span { display: inline-block; padding: 8px 16px; background: var(--bg); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+html.gl:not(.nohall) .lull__say { position: absolute; left: 0; right: 0; bottom: 11%; opacity: 0.002; will-change: transform, opacity; }
+html.gl:not(.nohall) .lull--2 { height: 380vh; height: 380svh; }
+html.gl:not(.nohall) .lull--3 { height: 310vh; height: 310svh; }
+html.gl:not(.nohall) .lull__pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
+
+/* ---------- events ---------- */
+/* the nine come up over the last of the night: its picture stands still behind them, then they leave together */
+.events__sky { padding-bottom: 8px; }
+.events__sky .title { margin-bottom: 40px; text-align: center; }
+html.gl:not(.unlit) .events { position: relative; margin-top: -100vh; margin-top: -100svh; padding-top: 0; }
+html.gl:not(.unlit) .nine li:not(.is-landed) .nine__rise, html.gl.live:not(.unlit) .nine li:not(.is-landed) .nine__name { opacity: 0.002; }
+/* they arrive one after another over a moving picture: each keeps its own layer, so nothing is painted again as they land */
+html.gl:not(.unlit) :is(.events__sky, .nine__rise, .nine__rise .gold, .nine__name) { will-change: transform, opacity; }
+html.gl:not(.unlit) .events__sky { min-height: 100vh; min-height: 100svh; padding-block: 14vh 40px; text-shadow: 0 0 4px rgb(10 1 5 / 0.8), 0 0 14px rgb(10 1 5 / 0.85); }
+.nine { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
+.nine a { display: grid; justify-items: center; gap: 16px; padding-block: 8px; text-align: center; }
+.nine__stone { width: min(124px, 100%); aspect-ratio: 1; transition: transform 320ms var(--pop); }
+.nine :is([data-slot='ui-ux-arena'], [data-slot='ad-venture']) .still { translate: 0 4px; }
+.nine [data-slot='fault-lines'] .still { translate: 0 -3px; }
+/* each comes up out of the gold, and clears */
+.nine__rise, .nine__rise .gold { display: block; width: 100%; height: 100%; }
+.nine__rise { position: relative; }
+.nine__rise .gold { position: absolute; inset: 0; object-fit: contain; opacity: 0; transition: opacity 260ms var(--io); }
+.nine :is([data-slot='ui-ux-arena'], [data-slot='ad-venture']) .gold { translate: 0 4px; }
+.nine [data-slot='fault-lines'] .gold { translate: 0 -3px; }
+.nine a:focus-visible .gold { opacity: 1; }
+html.gl .nine__rise { transition: opacity 500ms linear, transform 1300ms var(--out); }
+html.gl .nine li:not(.is-landed) .nine__rise { opacity: 0; transform: translateY(190%) scale(0.2); }
+html.gl .nine li .gold { transition: opacity 300ms linear 760ms; }
+html.gl .nine li.is-landed a:is(:hover, :focus-visible) .gold { transition: opacity 260ms var(--io); }
+html.gl .nine li:not(.is-landed) .gold { opacity: 1; }
+.nine__name { font-size: 1rem; line-height: 1.3; max-width: 11ch; color: var(--t1); transition: color 160ms, opacity 320ms var(--io); }
+/* the active stone: its name turns gold, and the stone turns gold with it */
+.nine a:focus-visible .nine__name, :is(.flag, .row):has(:focus-visible) h4 { color: var(--gold); text-decoration: underline 2px; text-underline-offset: 4px; }
+:is(.row:has(:focus-visible), .flag:has(:focus-visible)) :is(.still, .row__stone) { filter: var(--to-gold); }
+@media (hover: hover) {
+  .nine a:hover .nine__name, :is(.flag, .row):hover h4 { color: var(--gold); }
+  .nine a:hover .gold { opacity: 1; }
+  .nine a:hover .nine__stone { transform: translateY(-5px) scale(1.1); }
+  :is(.row, .flag):hover :is(.still, .row__stone) { filter: var(--to-gold); }
+}
+.nine .is-off .nine__stone .still { opacity: 0.4; filter: var(--to-dim); }
+.nine .is-off .nine__name { opacity: 0.62; }
+html.live .nine li:not(.is-landed) .nine__name { opacity: 0; }
+/* ---------- three days: the numerals are on the canvas (js/gl/days.js) ---------- */
+.days { position: relative; padding-top: var(--gap); }
+.days__list { display: grid; gap: 40px; }
+@media (min-width: 1000px) { .days__list { grid-template-columns: repeat(3, 1fr); } html:not(.gl) .days__name { font-size: 2.75rem; } }
+.days__name { font: 600 clamp(3.25rem, 1.9rem + 5.5vw, 7.25rem)/1 var(--chapter-display); letter-spacing: -0.03em; }
+.days__date { margin-top: 20px; font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.625rem); }
+.days__text { margin-top: 20px; max-width: 460px; font-size: 1.375rem; line-height: 1.45; text-wrap: pretty; }
+.days__skip { display: none; }
+html.gl .days__skip { position: absolute; left: var(--gutter); bottom: 9vh; display: block; }
+.days__skip .link { display: flex; align-items: center; min-height: 44px; margin-left: -14px; padding-inline: 14px; transition: background-color 260ms linear; }
+.days__list:not(:has(.is-on)) + .days__skip .link { background-color: var(--bg); }           /* between two days the numeral itself is behind it */
+html.gl .days { height: 370vh; height: 370svh; padding: 0; margin-top: 12vh; }
+html.gl .days__pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
+html.gl .days__list { display: block; }
+html.gl .days li { position: absolute; left: var(--gutter); bottom: calc(14vh + 32px); opacity: 0; transform: translateY(24px); transition: opacity 260ms linear, transform 420ms cubic-bezier(.7,0,.84,0); }
+html.gl .days li.is-on { opacity: 1; transform: none; transition: opacity 420ms linear 60ms, transform 800ms var(--out) 60ms; }
+
+@media(max-width:999px){
+  html.gl:not(.unlit) .night { --unit: 46vh; --unit: 46svh; }
+  html.gl:not(.unlit) :is(.night__credit, .night__who) { bottom: 92px; }
+  html.gl:not(.unlit) .events__sky { padding-top: 7svh; }
+  html.gl:not(.unlit) .say { --size: min(15.6vw, 11svh); }
+  html.gl:not(.unlit) .say__title { top: 13%; max-width: 6em; }
+  html.gl:not(.unlit) .say__sub { top: calc(13% + 3.36 * var(--size) + 2vh); }
+  .events__sky .title { margin-bottom: 24px; }
+  .speakers__pic { margin-top: 56px; }
+  html.gl .days { height: 340svh; margin-top: 0; }
+  html.gl .days li { right: var(--gutter); bottom: 136px; }
+  html.gl .days__skip { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .days__date { margin-top: 12px; }
+  .days__text { margin-top: 12px; font-size: 1.0625rem; }
+  html.gl:not(.nohall) .lull--2 { height: 320svh; }
+  html.gl:not(.nohall) .lull--3 { height: 270svh; }
+  .nine { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
+  .nine a { gap: 16px; }
+  .events__col { margin-top: 64px; }
+  .flags { gap: 64px; }
+}
+.cinema{position:relative;z-index:3;color:var(--t1);font:400 var(--body)/1.5 var(--text)}
+.cinema :is(ol,ul,h3){list-style:none;margin:0;padding:0}
+.cinema h2{text-transform:none;font-family:var(--chapter-display)}
+.cinema .link{color:#ff9dc4;text-decoration:underline;text-underline-offset:.24em}
+.cinema .acts{display:flex;gap:1.5rem;flex-wrap:wrap}
+html.gl:not(.unlit) .cinema .night{margin-top:0}
+html.gl:not(.unlit) .night__pin{background:#070405 url(/summit/assets/photos/ph-d0151-640.webp) center / cover no-repeat}
+html.gl:not(.unlit) .night__pin:has(.night__gl.is-on){background:none}
+canvas.stage{opacity:0;z-index:2}
+.cinema .agenda{padding-block:clamp(4rem,9vw,9rem);position:relative}
+.agenda h2{margin:1.3rem 0 3rem;font-size:clamp(3rem,6.6vw,7rem)}
+.programme{display:grid;grid-template-columns:repeat(3,1fr);gap:3vw}
+.programme h3{font:700 clamp(1.55rem,2.3vw,2.8rem)/1 var(--display);letter-spacing:-.035em;padding-bottom:1.4rem}
+.programme p{border-top:1px solid var(--line);display:flex;padding:1rem 0;gap:1rem}
+.programme time{color:#ff87af;font:1rem/1.5 var(--mono);flex:0 0 5rem}
+.agenda>p:not(.kicker){margin:2rem 0;color:#c9bec3}
+.agenda .outline{display:inline-flex}
+@media(max-width:950px){.programme{grid-template-columns:1fr;gap:2rem}}
+@media(min-width:801px) and (max-width:1120px){#nav{gap:1.25vw;font-size:.76rem}}
+@media(max-width:550px){.cinema .nine__name{font-size:.77rem}.cinema .days__name{font-size:3.3rem}}
+canvas.stage{z-index:5}
+.chapters .cinema{z-index:6}
+.cinema .nine li.is-landed .gold{opacity:1}
+.cinema .nine li.is-landed a:is(:hover,:focus-visible) .gold{opacity:0}
+.cinema .nine__name{text-shadow:0 1px 5px #110109,0 2px 12px #110109}
+@media(min-width:1000px){.cinema .events__sky{padding-top:max(110px,18svh)!important}}
+
+html.gl:not(.unlit) .cinema #dates{margin-top:-100svh}
+html.gl .cinema #dates{scroll-margin-top:-5rem}
+html.gl .cinema .days__skip .link{background:none;text-decoration:none;font: .85rem var(--mono);text-transform:uppercase;letter-spacing:.04em}
+.cinema .days__skip .link::after{content:' ↓';margin-left:.6em}
+.cinema .days__skip .link:hover{color:white}
+html.gl .night__pin{isolation:isolate}
+html.gl .cinema .night__pin::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,#06050766,transparent 15%,transparent 89%,#06050752)}
+html.gl .cinema .night__credit{z-index:1}
+html.gl .cinema .days__pin{z-index:1}
+html.gl .cinema .days__text{max-width:min(460px,80vw)}
+html.gl .finale{pointer-events:none}
+html.gl .stage{will-change:opacity}
+
+/* The first projection and the particle field share a single viewport. */
+.depth.gl:not(.unlit) #hero,.depth.gl:not(.unlit) #hero .backdrop{
+  animation:none!important;transform:none!important;opacity:1!important
+}
+.depth.gl:not(.unlit) .departure{position:relative;z-index:2}
+.depth.gl:not(.unlit) .chapters{z-index:3;pointer-events:none}
+.depth.gl:not(.unlit) .chapters>:not(.cinema):not(.hall-rail):not(.stage){pointer-events:auto}
+.depth.gl:not(.unlit) .days{pointer-events:auto}
+.depth.gl:not(.unlit) .cinema #story{
+  margin-top:-100svh;height:calc(255svh + 12.6 * var(--unit));opacity:0
+}
+.depth.gl:not(.unlit) #story .night__pin{
+  background:#060507 url(/summit/assets/night/m-d2298.webp) center / cover no-repeat;
+  isolation:isolate
+}
+@media(max-aspect-ratio:19/20){
+  .depth.gl:not(.unlit) #story .night__pin{background-image:url(/summit/assets/night/m-d2298-tall.webp);background-position:99% center}
+}
+.depth.gl:not(.unlit) #story .night__pin:before{
+  content:'';position:absolute;inset:0;pointer-events:none;z-index:2;
+  background:#fa2378;mix-blend-mode:color;opacity:var(--rose,0)
+}
+.depth.gl:not(.unlit) #story .night__pin:after{
+  z-index:3;background:linear-gradient(160deg,#42032066,#e0005424 54%,#24001188);
+  opacity:var(--rose,0)
+}
+
+.depth.gl:not(.unlit){--run:160svh}
+.depth.gl:not(.unlit) .chapters{display:flow-root}
+.depth.gl:not(.unlit) #story{scroll-margin-top:-155svh}
+
+/* Hold the mark steady while it breaks into the projection. */
+.logo-grains{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;mix-blend-mode:screen}
+.depth #hero .hero-copy{animation:none!important;transform:translateY(-.35svh)!important;opacity:1!important}
+.depth #hero.leaving .hero-copy>*{transition:none}
+.depth #hero.dissolving #summit{opacity:0!important;transition:none}
+.depth #hero.leaving :is(.meta,.brochure,.hero-tools,#optics){
+ animation:none!important;opacity:var(--controls-alpha,1)!important;transition:none!important
+}
+.depth #hero.leaving .summit-art{transform:none!important}
+.depth .mast:not(.open):not(:focus-within){opacity:var(--nav-alpha,1)}
+.depth .mast.in-reveal:not(.open):not(:focus-within){pointer-events:none}
+.depth #hero.leaving :is(.brochure,.hero-tools){pointer-events:none}
