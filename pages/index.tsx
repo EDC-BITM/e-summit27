@@ -28,12 +28,34 @@ const controllers = [
   "dissolve",
 ];
 
+// The controllers lengthen the page after the browser has jumped to the hash.
+// Hold the target section in place until the layout settles or the visitor acts.
+function holdHashTarget() {
+  const target = document.getElementById(location.hash.slice(1));
+  if (!target || target.id === "home") return;
+  const observer = new ResizeObserver(() =>
+    target.scrollIntoView({ block: "start", behavior: "instant" })
+  );
+  const inputs = ["wheel", "touchstart", "pointerdown", "keydown", "hashchange"];
+  const release = () => {
+    observer.disconnect();
+    clearTimeout(timer);
+    for (const type of inputs) window.removeEventListener(type, release);
+  };
+  const timer = setTimeout(release, 5000);
+  for (const type of inputs) {
+    window.addEventListener(type, release, { passive: true });
+  }
+  observer.observe(document.body);
+}
+
 export default function HomePage() {
   useEffect(() => {
     if (document.querySelector("script[data-summit]")) return;
     if (location.hash === "#schedule") {
-      location.replace("#dates");
+      history.replaceState(history.state, "", "#dates");
     }
+    holdHashTarget();
     for (const name of controllers) {
       const script = document.createElement("script");
       script.dataset.summit = name;
