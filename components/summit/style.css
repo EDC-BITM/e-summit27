@@ -344,6 +344,8 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 /* The supplied lockup includes both wordmark and theme. Preserve its native
    proportions and use the transparent margin as bleed around the entrance. */
 .hero-copy{display:flex;flex-direction:column;align-items:center;gap:clamp(1.6rem,5.1svh,4.4rem);will-change:transform,opacity}
+/* An empty line above the mark keeps the group at its optical centre. */
+.hero-copy:before{content:"";height:1.6rem}
 #summit{position:relative;width:min(72vw,143svh,96rem);aspect-ratio:1640/364;perspective:1120px;flex:none}
 .summit-art{position:absolute;left:-11.65%;top:-37.91%;width:124.878%;height:auto;max-width:none;pointer-events:none;transform-origin:50% 50%}
 .opening #summit>.summit-art{visibility:hidden}
