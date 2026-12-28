@@ -10,8 +10,8 @@
   const matrix=filter.querySelector('feColorMatrix');
   const {exp,min,max,abs,hypot,round}=Math;
   const translate=(x,y)=>'translate3d('+x.toFixed(2)+'px,'+y.toFixed(2)+'px,0)';
-  const large='#summit,h2,.event-list summary>span,.credit strong,.mail';
-  const controls='a,button,summary';
+  const large='#summit,h1:not(.sr-only),h2:not(.sr-only),.event-list summary>span,.credit strong,.mail';
+  const controls='a,button,summary,[role=button]';
   // Support for url() in backdrop-filter is parsed even in browsers that
   // cannot sample the backdrop. Use the real heading on those engines.
   const backdrop=CSS.supports('backdrop-filter','url(#refract)')&&
@@ -24,7 +24,7 @@
   afterlight.className='afterlight';afterlight.setAttribute('aria-hidden','true');
   document.body.append(afterlight);
   let surface=null,boxCache=null,following=null,inGallery=false;
-  const magnet='.mast nav a,.mast .register-link,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a';
+  const magnet='.site-mast__nav a,.site-mast__register,.mast nav a,.mast .register-link,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a';
   function setSurface(next){
     if(next===surface)return;
     if(surface){
@@ -133,7 +133,7 @@
     const target=following||el.closest('.questions summary,.event-list summary,.track,.mail,.about-visual');
     setSurface(scrolling?null:target);
     inGallery=!!el.closest('.lineup');
-    ink=el.closest(large)||el.closest('.questions summary')||(innerWidth<=800?el.closest('nav a'):null);
+    ink=el.closest(large)||el.closest('.questions summary')||(innerWidth<=800?el.closest('.mast nav a,.site-mast__nav a'):null);
     const link=el.closest(controls);
     ring.classList.toggle('action',!!link);
     if(ink)goal=ink.id==='summit'?1:ink.tagName==='SUMMARY'?.37:.89;
