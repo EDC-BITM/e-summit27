@@ -437,7 +437,7 @@ void main() {
   float gap = max(0.0, box(screenPoint, vec2(0.0, ${SY.toFixed(3)}),
       vec2(${(SW / 2).toFixed(2)}, ${(SH / 2).toFixed(3)})) - 0.28);
   float halo = 0.112 * exp(-gap * 1.18) + 0.02975 * exp(-gap * 0.32);
-  c += vec3(1.0, 0.82, 0.42) * halo * uOn * smoothstep(0.0, 2.0, uEye.z);
+  c += vec3(halo) * uOn * smoothstep(0.0, 2.0, uEye.z);
   o = vec4(c, 1.0);
 }`;
     const CF = `in vec2 vUv; in vec3 vP; out vec4 o; uniform sampler2D uC; uniform vec4 uSize; ${COMMON} void main() { vec3 c = texture(uC, vec2(vUv.x, 1.0 - vUv.y)).rgb; float l = dot(c, vec3(0.3, 0.5, 0.2)), up = clamp(vP.y / 34.0, 0.0, 1.0); vec3 S = screenLight(vP.x * 0.7); float br = 0.80 + 0.20 * sin(uT * 0.6 + vP.x * 0.11); c = mix(c, c * 0.6 + l * S * 1.6, 0.35) * br * uOn; c = mix(c, airAt(vec3(vP.xy, 0.0)), 0.20 + 0.25 * (1.0 - up)); o = vec4(c * 0.92, smoothstep(0.004, 0.05, l) * uOn); }`;
