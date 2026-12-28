@@ -353,7 +353,26 @@ void main(){
   vUv=aP*.5+.5; device=iB.xzw;
   gl_Position=uVP*vec4(pos,1.0);
 }`;
-    const HF = `in vec2 vUv; flat in vec3 device; out vec4 o; uniform sampler2DArray uM; uniform vec4 uSlide; ${COMMON}
+    // Move the grain field with the wave so reverse scrolling retraces its path.
+    const grainGLSL = `vec3 wavePhoto(vec2 uv) {
+  float t = uSlide.z;
+  float phase = uv.y * 7.5 - t * 4.0;
+  float front = mix(-.24, 1.24, t) + .085 * sin(phase) + .022 * sin(phase * 2.0);
+  float distanceToFront = front - uv.x;
+  vec2 grid = vec2(textureSize(uM, 0).xy);
+  vec2 moving = uv - vec2(front, 0.0);
+  vec3 p = fract(vec3(floor(moving * grid), uSlide.x + 1.0) * vec3(.1031,.1030,.0973));
+  p += dot(p, p.yzx + 33.33);
+  float grain = fract((p.x + p.y) * p.z);
+  float incoming = step((grain - .5) * .19, distanceToFront);
+  float band = 1.0 - smoothstep(0.0, .19, abs(distanceToFront));
+  float slide = band * (.018 + .068 * grain);
+  vec2 oldUV = (uv - .5) * (1.0 - .016 * sin(3.14159 * uSlide.w)) + .5;
+  vec2 sampleUV = mix(oldUV, uv, incoming) + vec2((1.0 - 2.0 * incoming) * slide, 0.0);
+  // Keep the fine grain offsets from forcing blurry mip levels.
+  return textureGrad(uM, vec3(clamp(sampleUV, .0, 1.0), mix(uSlide.x, uSlide.y, incoming)), dFdx(uv), dFdy(uv)).rgb;
+}`;
+    const HF = `in vec2 vUv; flat in vec3 device; out vec4 o; uniform sampler2DArray uM; uniform vec4 uSlide; ${COMMON}${grainGLSL}
 void main(){
   vec2 size=mix(vec2(2.04,1.),vec2(1.,2.04),device.z);
   vec2 q=(vUv-.5)*size;
@@ -368,11 +387,7 @@ void main(){
   // Match the live LED image, including its pan and moving transition.
   vec2 crop=vec2(min(1.,fit),min(1.,1./fit))*(.91+.08*device.x);
   vec2 uv=(u-.5)*crop+.5+(1.-crop)*vec2((device.x-.5)*.24,.018);
-  float sweep=mix(-.2,1.2,uSlide.z);
-  float w=1.-smoothstep(sweep-.18,sweep+.18,uv.x);
-  vec3 a=texture(uM,vec3((uv-.5)*(1.-.016*sin(3.14159*uSlide.w))+.5,uSlide.x)).rgb;
-  vec3 b=texture(uM,vec3(uv,uSlide.y)).rgb;
-  vec3 c=mix(a,b,w)*(1.-.65*w*(1.-w));
+  vec3 c=wavePhoto(uv);
   c=c*(.74+.24*device.x)+vec3(.009,.014,.021);
   float dotDist=length(q-vec2(0.,size.y*.5-.134));
   c=mix(c,vec3(.95,.012,.018),1.-smoothstep(.028,.044,dotDist));
@@ -394,14 +409,10 @@ void main(){
   vec2 axis=vec2(cos(uAt.w),sin(uAt.w));
   vec3 w=uAt.xyz+vec3(axis.x*q.x-axis.y*depth,q.y,axis.y*q.x+axis.x*depth); vP = w; gl_Position = uVP * vec4(w, 1.0); }`;
     const SF = `in vec2 vUv; in vec3 vP; out vec4 o; uniform sampler2DArray uM; uniform vec4 uSlide, uSize; ${COMMON}
-// Soft shutter across the LED wall, with no white flash over faces.
+${grainGLSL}
 void main(){
   vec2 u=vec2(vUv.x,1.-vUv.y);
-  float sweep=mix(-.2,1.2,uSlide.z);
-  float w=1.-smoothstep(sweep-.18,sweep+.18,u.x);
-  vec3 a=texture(uM,vec3((u-.5)*(1.-.016*sin(3.14159*uSlide.w))+.5,uSlide.x)).rgb;
-  vec3 b=texture(uM,vec3(u,uSlide.y)).rgb;
-  vec3 c=mix(a,b,w)*(1.-.65*w*(1.-w));
+  vec3 c=wavePhoto(u);
   vec2 border=min(vUv,1.-vUv)*uSize.xy*2.;
   float edge=min(border.x,border.y);
   // Fade the LED tile joints below pixel resolution to prevent shimmer.
@@ -436,7 +447,7 @@ void main() {
   vec2 screenPoint = mix(uEye.xy, vP.xy, uEye.z / max(uEye.z - vP.z, 0.001));
   float gap = max(0.0, box(screenPoint, vec2(0.0, ${SY.toFixed(3)}),
       vec2(${(SW / 2).toFixed(2)}, ${(SH / 2).toFixed(3)})) - 0.28);
-  float halo = 0.112 * exp(-gap * 1.18) + 0.02975 * exp(-gap * 0.32);
+  float halo = 0.026 * exp(-gap * 1.6) + 0.005 * exp(-gap * 0.55);
   c += vec3(halo) * uOn * smoothstep(0.0, 2.0, uEye.z);
   o = vec4(c, 1.0);
 }`;
@@ -1195,10 +1206,10 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       size();
       if (!W) return;
       look(p, t, lean);
-      const c = cam, A = W / H, S2 = B.show;
+      const c = cam, A = W / H, S2 = B.show, dissolveLead = 0.14, dissolveTail = 0.54;
       let i = 0;
-      while (i < S2.length && p > S2[i] + 0.34) i++;
-      const a = Math.min(i, MAIN.length - 1), b = Math.min(i + 1, MAIN.length - 1), wipe = i < S2.length ? sm(p, S2[i] - 0.02, S2[i] + 0.34) : 0, drift = lin(p, i ? S2[i - 1] : 0, i < S2.length ? S2[i] : S2[i - 1] + 1.5);
+      while (i < S2.length && p > S2[i] + dissolveTail) i++;
+      const a = Math.min(i, MAIN.length - 1), b = Math.min(i + 1, MAIN.length - 1), wipe = i < S2.length ? sm(p, S2[i] - dissolveLead, S2[i] + dissolveTail) : 0, drift = lin(p, i ? S2[i - 1] : 0, i < S2.length ? S2[i] : S2[i - 1] + 1.5);
       const off = sm(p, ...B.black), on = (1 - off) * sm(p, 0.35, 1), rad = p < B.spread[0] ? 0 : 0.9 * Math.exp(lin(p, ...B.spread) * 6.9);
       for (let k = 0; k < 15; k++) U2.L[k] = mix(lights2[a][k], lights2[b][k], wipe);
       U2.t = t;
