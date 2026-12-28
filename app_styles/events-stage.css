@@ -1,0 +1,238 @@
+/* E-Summit 2027 — Events page look: near-black, warm white, one hot-pink accent.
+   Sits on top of events.css, which still owns all layout, scrolling and snapping.
+   Every rule starts with ".events-root" so it wins whatever order the files load in.
+   Avoid adding sizes, margins or scroll-* properties here: they would move the snap points. */
+
+.subpage-root.events-root {
+  background: #060507;
+}
+
+.events-root .evx {
+  --evx-ground: #060507;
+  --evx-pink: #ff397b;
+  --evx-wine: #2a0717;
+  --evx-line: rgba(247, 245, 241, 0.16);
+  --evx-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+  --evx-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+
+  /* Tokens that events.css already reads */
+  --evx-crimson: #ff397b;
+  --evx-magenta-red: #ff397b;
+  --evx-coral: #ff397b;
+  --evx-vibrant: #ff397b;
+  --evx-magenta: #ff397b;
+  --evx-plum: rgba(247, 245, 241, 0.16);
+  --evx-dark-crimson: #2a0717;
+  --evx-dusty-rose: #2a0717;
+  --evx-silver: #f7f5f1;
+  --evx-olive: #bdb9bf;
+  --evx-text: #f7f5f1;
+  --evx-muted: #bdb9bf;
+
+  font-family: var(--evx-sans);
+}
+
+.events-root .evx :focus-visible {
+  outline: 2px solid var(--evx-pink);
+  outline-offset: 4px;
+}
+
+/* ---------- Type ---------- */
+.events-root .evx-h1,
+.events-root .evx-h2,
+.events-root .evx-group-title,
+.events-root .evx-ch-title {
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  color: var(--evx-text);
+}
+
+.events-root .evx-quote {
+  font-family: var(--evx-sans);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--evx-muted);
+}
+
+.events-root .evx-ch-desc {
+  /* Inter is narrower than Sora: these two keep the old line breaks, so section
+     heights and snap points do not move on desktop. */
+  max-width: 540px;
+  letter-spacing: 0.01em;
+  color: var(--evx-text);
+}
+
+.events-root .evx-eyebrow,
+.events-root .evx-hero-stat,
+.events-root .evx-pin-cat,
+.events-root .evx-pin-of,
+.events-root .evx-pin-jumps,
+.events-root .evx-group-count,
+.events-root .evx-ch-meta,
+.events-root .evx-badge {
+  font-family: var(--evx-mono);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.events-root .evx-eyebrow,
+.events-root .evx-pin-of {
+  color: var(--evx-muted);
+}
+
+.events-root .evx-hero-stat,
+.events-root .evx-pin-jumps,
+.events-root .evx-group-count {
+  font-size: 12px;
+}
+
+.events-root .evx-hero-stat strong {
+  font-family: var(--evx-sans);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  color: var(--evx-text);
+}
+
+.events-root .evx-ch-when {
+  letter-spacing: 0;
+}
+
+/* ---------- Cursor light: a trace of wine instead of a red glow ---------- */
+.events-root .evx-glow {
+  background: radial-gradient(circle, rgba(255, 57, 123, 0.06), rgba(255, 57, 123, 0) 65%);
+}
+
+/* ---------- Outline pill buttons ---------- */
+.events-root .evx .evx-cta {
+  background: transparent;
+  color: var(--evx-text);
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 0 0 1px rgba(247, 245, 241, 0.42);
+}
+
+.events-root .evx .evx-cta:hover {
+  background: var(--evx-wine);
+  color: var(--evx-text);
+  box-shadow: inset 0 0 0 1px var(--evx-pink);
+}
+
+.events-root .evx .evx-cta--soon,
+.events-root .evx .evx-cta--soon:hover {
+  background: transparent;
+  color: var(--evx-muted);
+  box-shadow: inset 0 0 0 1px var(--evx-line);
+}
+
+/* ---------- Pinned panel ---------- */
+.events-root .evx-pin-dot {
+  /* events-story.ts sets a glow inline */
+  box-shadow: none !important;
+}
+
+.events-root .evx-odo {
+  font-family: var(--evx-sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  color: var(--evx-text);
+  text-shadow: none;
+}
+
+.events-root .evx-prog {
+  border-radius: 0;
+  background: linear-gradient(var(--evx-line), var(--evx-line)) center / 100% 1px no-repeat;
+}
+
+.events-root .evx-prog-fill {
+  border-radius: 0;
+  background: var(--evx-pink);
+  box-shadow: none;
+}
+
+/* ---------- Event chapters ---------- */
+.events-root .evx-group {
+  border-bottom-color: var(--evx-line);
+}
+
+.events-root .evx-ch-photo,
+.events-root .evx-ch--flagship .evx-ch-photo {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.events-root .evx-ch-photo {
+  border-color: var(--evx-line);
+}
+
+.events-root .evx-ch--flagship .evx-ch-photo {
+  border: 1px solid rgba(247, 245, 241, 0.55);
+  background: var(--evx-ground);
+  animation: none;
+}
+
+/* One grade for all eight photos: calmer colour, then a wine tint over the top.
+   The active photo keeps more of its own colour. */
+.events-root .evx-ch-img {
+  filter: saturate(0.4) brightness(0.86);
+  transition: filter 0.8s;
+}
+
+.events-root .evx-ch.is-on .evx-ch-img {
+  filter: saturate(0.66) brightness(0.95);
+}
+
+.events-root .evx-ch-photo::after {
+  background: #3a1a25;
+  opacity: 0.7;
+}
+
+.events-root .evx-ch.is-on .evx-ch-photo::after {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-root .evx-ch-img {
+    transition: none;
+  }
+}
+
+.events-root .evx-badge,
+.events-root .evx-ch--flagship .evx-badge {
+  background: var(--evx-ground);
+  color: var(--evx-kind);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .events-root .evx-ch-photo-wrap:hover .evx-ch-photo {
+    box-shadow: none;
+  }
+}
+
+/* ---------- Opening panels (recoloured only; Phase 2 replaces them) ---------- */
+.events-root .evx > .evx-intro.evx-intro:not(.is-out) {
+  background: var(--evx-ground);
+}
+
+.events-root .evx-intro-slide {
+  background: var(--evx-ground);
+  border-color: var(--evx-line);
+}
+
+.events-root .evx-intro-num {
+  font-family: var(--evx-sans);
+  font-weight: 700;
+  letter-spacing: -0.05em;
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 860px) {
+  .events-root .evx-pin {
+    background: var(--evx-ground);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom-color: var(--evx-line);
+  }
+}

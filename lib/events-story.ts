@@ -17,10 +17,10 @@ interface EventItem {
 }
 
 const KINDS: Record<EventKind, { label: string; colour: string }> = {
-  flagship: { label: "Flagship", colour: "#E6E8EE" },
-  formal: { label: "Formal", colour: "#FF165D" },
-  semi: { label: "Semi-formal", colour: "#F27999" },
-  informal: { label: "Informal", colour: "#C6BC7E" },
+  flagship: { label: "Flagship", colour: "#F7F5F1" },
+  formal: { label: "Formal", colour: "#FF397B" },
+  semi: { label: "Semi-formal", colour: "#FF397B" },
+  informal: { label: "Informal", colour: "#BDB9BF" },
 };
 
 // Keep events of the same kind together: a heading is added wherever the kind changes.
