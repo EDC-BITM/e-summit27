@@ -432,6 +432,12 @@ void main() {
   vec2 q = vP.xy - vec2(0.0, ${SY.toFixed(3)}), to = clamp(q, -vec2(${(SW / 2).toFixed(2)}, ${(SH / 2).toFixed(3)}), vec2(${(SW / 2).toFixed(2)}, ${(SH / 2).toFixed(3)})) - q;
   vec3 N = normalize(vec3(-k, 1.0)), V = normalize(uEye - vP), L = normalize(vec3(to, 9.0));
   c *= m.a * 2.0 * mix(0.55, 1.35, clamp(dot(N, L), 0.0, 1.0)); c += uOn * tint * glow * min(ggx(N, V, L, m.b, vec3(0.45)), vec3(2.0)) * 0.10;
+  // Project the wall onto the screen plane so the halo follows the camera.
+  vec2 screenPoint = mix(uEye.xy, vP.xy, uEye.z / max(uEye.z - vP.z, 0.001));
+  float gap = max(0.0, box(screenPoint, vec2(0.0, ${SY.toFixed(3)}),
+      vec2(${(SW / 2).toFixed(2)}, ${(SH / 2).toFixed(3)})) - 0.28);
+  float halo = 0.112 * exp(-gap * 1.18) + 0.02975 * exp(-gap * 0.32);
+  c += vec3(1.0, 0.82, 0.42) * halo * uOn * smoothstep(0.0, 2.0, uEye.z);
   o = vec4(c, 1.0);
 }`;
     const CF = `in vec2 vUv; in vec3 vP; out vec4 o; uniform sampler2D uC; uniform vec4 uSize; ${COMMON} void main() { vec3 c = texture(uC, vec2(vUv.x, 1.0 - vUv.y)).rgb; float l = dot(c, vec3(0.3, 0.5, 0.2)), up = clamp(vP.y / 34.0, 0.0, 1.0); vec3 S = screenLight(vP.x * 0.7); float br = 0.80 + 0.20 * sin(uT * 0.6 + vP.x * 0.11); c = mix(c, c * 0.6 + l * S * 1.6, 0.35) * br * uOn; c = mix(c, airAt(vec3(vP.xy, 0.0)), 0.20 + 0.25 * (1.0 - up)); o = vec4(c * 0.92, smoothstep(0.004, 0.05, l) * uOn); }`;
@@ -461,9 +467,6 @@ void main() {
   frame+=vec3(.045,.038,.046)*lip*(1.-seam);
   o=vec4(frame*uSize.z,1.);
 }`;
-    const LV = `layout(location=0) in vec2 aP; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB; ${COMMON} out vec2 vQ; out vec4 vB;
-void main() { vec3 a = iA.xyz, d = normalize(vec3(iB.x, iB.y, 0.10)); float v = aP.y * 0.5 + 0.5, L = iA.w; vec3 m = a + d * L * v, side = normalize(cross(d, uEye - m)); vQ = vec2(aP.x, v); vB = iB; gl_Position = uVP * vec4(m + side * aP.x * (0.10 + v * L * iB.z), 1.0); }`;
-    const LF = `in vec2 vQ; in vec4 vB; out vec4 o; ${COMMON} void main() { float a = 1.0 - vQ.x * vQ.x; float k = a * a * a * exp(-vQ.y * 3.4) * (1.0 - vQ.y) * smoothstep(0.0, 0.012, vQ.y); vec3 c = vB.w > 0.5 ? vec3(1.0, 0.30, 0.56) : vec3(0.95, 0.030, 0.27); o = vec4(c * k * 0.42 * uOn, 0.0); }`;
     const HILL = `float hill(vec2 q) { float d = max(0.0, -q.y - 4.0), a = d * 0.040 + 0.0; vec2 p = q * 0.0125; float h = sin(p.x * 1.7 + p.y * 1.1) * 0.5 + sin(p.x * 0.7 - p.y * 2.3 + 2.1) * 0.6 + sin(p.x * 3.1 + p.y * 3.7 + 4.0) * 0.22; float side = min(pow(abs(q.x) / (60.0 + d * 0.55), 2.0), 1.6); return smoothstep(0.0, 160.0, d) * (h * (7.0 + 0.030 * d) + side * (12.0 + 0.05 * d) + d * 0.012); }`;
     const TV = `layout(location=0) in vec2 aP; uniform float uSink; ${COMMON} ${HILL} out vec3 vP; void main() { float d = 6.0 + 1050.0 * pow(aP.y, 1.9); vec2 q = vec2(aP.x * (70.0 + d * 1.15), 4.0 - d); vP = vec3(q.x, hill(q) - 0.3 - uSink, q.y); gl_Position = uVP * vec4(vP, 1.0); }`;
     const TF = `in vec3 vP; out vec4 o; ${COMMON} void main() { o = vec4(withAir(vec3(0.0008, 0.0002, 0.0005) + vec3(0.050, 0.0022, 0.0130) * uGold, vP), 1.0); }`;
@@ -544,7 +547,7 @@ void main() {
 }`;
     const list = { mat: [QV, MT], slope: [QV, MS], floor: [OV, OF], body: [PV, PF], close: [`#define NEAR
 ${PV}`, `#define NEAR
-${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge: [SV, EF], plate: [SV, CF], land: [TV, TF], sky: [SV, KF], beam: [LV, LF], dots: [DV, DF], pts: [PTV, DF], down: [QV, DN], up: [QV, UP], fin: [QV, FN] };
+${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge: [SV, EF], plate: [SV, CF], land: [TV, TF], sky: [SV, KF], dots: [DV, DF], pts: [PTV, DF], down: [QV, DN], up: [QV, UP], fin: [QV, FN] };
     const nap2 = (ms) => new Promise((r) => setTimeout(r, ms)), par = gl.getExtension("KHR_parallel_shader_compile"), P = {};
     for (const k in list) {
       const p = gl.createProgram();
@@ -590,7 +593,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       gl.bufferData(t, d, gl.STATIC_DRAW);
       return b;
     };
-    const vbo = buf(bin), inst = gl.createBuffer(), folk = gl.createBuffer(), MAX2 = 7600, GEMS = 2600, PHONES = 2500, BEAM = 30, data = new Float32Array((GEMS + PHONES + BEAM) * 8), PF_ = 20, people = new Float32Array(MAX2 * PF_), worn = gl.createBuffer(), wornAt = new Float32Array(MAX2 * 2 * PF_);
+    const vbo = buf(bin), inst = gl.createBuffer(), folk = gl.createBuffer(), MAX2 = 7600, GEMS = 2600, PHONES = 2500, data = new Float32Array((GEMS + PHONES) * 8), PF_ = 20, people = new Float32Array(MAX2 * PF_), worn = gl.createBuffer(), wornAt = new Float32Array(MAX2 * 2 * PF_);
     const instAt = (o) => {
       gl.bindBuffer(gl.ARRAY_BUFFER, inst);
       for (const l of [3, 4]) {
@@ -1431,21 +1434,9 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
           gl.bufferData(gl.ARRAY_BUFFER, wornAt, gl.DYNAMIC_DRAW, 0, wAt[WN] * PF_);
         }
       }
-      const bAt = (GEMS + PHONES) * 8;
-      if (on > 0.01 && p > 0.5) for (let k = 0; k < BEAM; k++) {
-        const u = k / (BEAM - 1) * 2 - 1, h = u * 1.3, w = Math.sin(t * 0.32 + k * 0.55) * 0.16 + Math.sin(t * 0.23 + k * 1.3) * 0.1, o = bAt + k * 8;
-        data[o] = Math.sin(h) * 15;
-        data[o + 1] = 15 + Math.cos(h) * 5;
-        data[o + 2] = -4;
-        data[o + 3] = 58;
-        data[o + 4] = Math.sin(h - w);
-        data[o + 5] = Math.cos(h - w);
-        data[o + 6] = 0.024;
-        data[o + 7] = k % 4 === 1 ? 1 : 0;
-      }
       gl.bindBuffer(gl.ARRAY_BUFFER, inst);
       gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
-      for (const [o, many] of [[gAt, nG], [hAt, nP], [bAt, on > 0.01 && p > 0.5 ? BEAM : 0]]) if (many) gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, data, o, many * 8);
+      for (const [o, many] of [[gAt, nG], [hAt, nP]]) if (many) gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, data, o, many * 8);
       let tris = 0;
       if (n) {
         const suit = (o) => {
@@ -1505,12 +1496,6 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.depthMask(false);
-      if (on > 0.01 && p > 0.5) {
-        use(P.beam);
-        gl.bindVertexArray(quadI);
-        instAt(GEMS + PHONES);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, BEAM);
-      }
       if (nM) {
         g = use(P.pts);
         gl.uniform1f(g.uPx, H / (2 * TAN));
