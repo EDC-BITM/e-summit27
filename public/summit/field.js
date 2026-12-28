@@ -284,7 +284,7 @@
   }
   let held=null,since=0,previous=false,fromControl=false,holdTimer;
   function down(e){
-    if(e.button!==0||!e.isPrimary||e.target.closest('a, .sound, .skip-intro'))return;
+    if(e.button!==0||!e.isPrimary||e.target.closest('a, .skip-intro'))return;
     if(opening&&!hand.contains(e.target)){finish();return}
     fromControl=hand.contains(e.target);
     previous=Boolean(target);

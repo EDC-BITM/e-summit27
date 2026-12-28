@@ -108,8 +108,7 @@
   padding: 0.7rem 0;
   transition: color 0.28s, transform 0.47s cubic-bezier(0.19, 0.75, 0.24, 1);
 }
-.site-mast .site-mast__nav a:is(:hover, [aria-current]),
-.site-mast .site-mast__sound:hover {
+.site-mast .site-mast__nav a:is(:hover, [aria-current]) {
   color: var(--mast-pink);
 }
 
@@ -119,43 +118,6 @@
   align-items: center;
   gap: 1rem;
 }
-.site-mast__sound {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  white-space: nowrap;
-  transition: color 0.25s;
-}
-.site-mast__eq {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 20px;
-}
-.site-mast__eq i {
-  height: 5px;
-  width: 2px;
-  background: var(--mast-pink);
-  border-radius: 2px;
-}
-.site-mast__eq i:nth-child(2) { height: 11px; animation-delay: -0.2s; }
-.site-mast__eq i:nth-child(3) { height: 17px; animation-delay: -0.4s; }
-.site-mast__eq i:nth-child(4) { height: 9px; animation-delay: -0.6s; }
-.site-mast__eq i:nth-child(5) { height: 14px; animation-delay: -0.8s; }
-.site-mast__eq i:nth-child(6) { height: 8px; animation-delay: -1s; }
-.site-mast__sound[aria-pressed="true"] .site-mast__eq i {
-  animation-name: site-mast-level;
-  animation-duration: 0.72s;
-  animation-iteration-count: infinite;
-  animation-direction: alternate;
-}
-@keyframes site-mast-level {
-  from { transform: scaleY(0.32); }
-  to { transform: scaleY(1.35); }
-}
-
 .site-mast .site-mast__register {
   display: inline-flex;
   align-items: stretch;
@@ -207,7 +169,6 @@
   .site-mast__nav { gap: 1.25vw; font-size: 0.76rem; }
 }
 @media (max-width: 1100px) {
-  .site-mast__sound-label { display: none; }
   .site-mast__ops { gap: 0.8rem; }
 }
 @media (max-width: 800px) {
@@ -261,7 +222,6 @@
   .site-mast__brand img { width: 2.24rem; height: 2.24rem; }
   .site-mast__brand strong { font-size: 1.45rem; }
   .site-mast__brand small { font-size: 0.52rem; }
-  .site-mast__eq { gap: 2px; }
   .site-mast .site-mast__register { font-size: 0.74rem; }
 }
 @media (max-width: 370px) {

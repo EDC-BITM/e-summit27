@@ -48,7 +48,7 @@ img{display:block;max-width:100%;height:auto}
 .brand small{font-size:.67rem;letter-spacing:.055em}
 nav{display:flex;gap:clamp(1.7rem,3.25vw,4.2rem)}
 nav a,.foot a{padding:.7rem 0;transition:color .22s}
-nav a.current,nav a:hover,.foot a:hover,.explore:hover,.reveal:hover,.sound:hover{color:var(--pink)}
+nav a.current,nav a:hover,.foot a:hover,.explore:hover,.reveal:hover{color:var(--pink)}
 .header-ops{display:flex;justify-content:flex-end;align-items:center;gap:1rem}
 .brochure,.outline{display:inline-flex;align-items:center;justify-content:center;gap:.82rem;border:1px solid #f5f4f381;border-radius:5rem;min-height:2.8rem;padding:.8rem 1.3rem;transition:background .26s,border-color .26s,color .26s}
 .brochure:hover,.outline:hover{background:var(--ink);color:var(--black);border-color:var(--ink)}
@@ -99,17 +99,7 @@ nav a.current,nav a:hover,.foot a:hover,.explore:hover,.reveal:hover,.sound:hove
   letter-spacing:.06em;font-size:.8125rem;
 }
 .hero-tools a,.hero-tools button{display:flex;align-items:center;justify-content:center;gap:.86rem;min-height:2.75rem;transition:color .25s}
-.sound{justify-self:start}
 .reveal{justify-self:end;touch-action:none}
-.eq{display:flex;align-items:center;justify-content:center;gap:3px;height:20px}
-.eq i{height:5px;width:2px;background:var(--pink);border-radius:2px;transform-origin:center}
-.eq i:nth-child(2){height:11px;animation-delay:-.2s}
-.eq i:nth-child(3){height:17px;animation-delay:-.4s}
-.eq i:nth-child(4){height:9px;animation-delay:-.6s}
-.eq i:nth-child(5){height:14px;animation-delay:-.8s}
-.eq i:nth-child(6){height:8px;animation-delay:-1s}
-.sound[aria-pressed=true] .eq i{animation-name:level;animation-duration:.72s;animation-iteration-count:infinite;animation-direction:alternate}
-@keyframes level{from{transform:scaleY(.32)}to{transform:scaleY(1.35)}}
 .explore{position:relative}
 .explore i{position:absolute;height:clamp(1.55rem,4.6svh,4rem);overflow:hidden;top:calc(50% + 1.14rem);left:50%;width:1px;background:#ffffff47}
 .explore i:after{content:"";display:block;width:1px;height:65%;background:var(--ink);animation:scroll 2.2s ease-in-out infinite}
@@ -220,7 +210,6 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
   .hero-tools{grid-template-columns:1fr 1fr;bottom:max(1.2rem,env(safe-area-inset-bottom))}
   .explore{position:absolute;bottom:clamp(3.8rem,10svh,6.8rem);left:50%;transform:translateX(-50%);white-space:nowrap}
   .explore i{height:2rem;top:calc(50% + .85rem)}
-  .eq{gap:2px}
   .hold-icon{width:1.36rem;height:1.36rem}
   .hold-icon i{width:.48rem;height:.48rem}
   .campus-meta{top:21%;font-size:.75rem;letter-spacing:.05em}
@@ -361,7 +350,6 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 
 /* The supplied lockup includes both wordmark and theme. Preserve its native
    proportions and use the transparent margin as bleed around the entrance. */
-.header-ops .sound{display:flex;align-items:center;gap:12px;min-height:44px}
 .location{justify-self:start}
 .location svg{color:var(--pink)}
 .location:hover{color:var(--pink)}
@@ -478,7 +466,6 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 }
 @media(max-width:800px){
   .depth .mast:not(.open),.depth .mast.open{height:4.6rem}
-  .mast .sound{font-size:.75rem;gap:.5rem}
   #summit{width:min(89vw,137svh)}
   .hero-copy .brochure{font-size:.81rem;min-height:2.9rem}
 
@@ -781,7 +768,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .register-link{color:#160a12}.register-link span{color:white;font:700 1.2em/1 Arial,sans-serif;align-self:center;transition:transform .2s}
 .register-link:hover:before{background:#ffdae9}.register-link:hover:after{background:#fa2476}
 .register-link:hover span{transform:translate(1px,-1px)}
-@media(max-width:1100px){.mast .sound>span+span{display:none}.header-ops{gap:.8rem}}
+@media(max-width:1100px){.header-ops{gap:.8rem}}
 @media(max-width:570px){.mast .register-link{font-size:.74rem}.header-ops{gap:.65rem}}
 @media(max-width:370px){.brand span{display:none}.header-ops{gap:.42rem}}
 .story{position:relative;isolation:isolate;z-index:5}

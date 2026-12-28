@@ -68,20 +68,6 @@
   document.addEventListener('visibilitychange',clockState);
   clockState();
 
-  const track=select('#atmosphere'), sound=select('.sound'), label=select('#sound-label');
-  track.volume=.48;
-  function audioState(playing){
-    label.textContent=playing?'on':'off';
-    sound.setAttribute('aria-pressed',String(playing));
-  }
-  track.addEventListener('playing',()=>audioState(true));
-  track.addEventListener('pause',()=>audioState(false));
-  sound.addEventListener('click',async()=>{
-    if(track.paused){
-      try{await track.play()}catch{audioState(false);label.textContent='unavailable'}
-    }else track.pause();
-  });
-
   const filters=all('.filters button'),events=all('.event-list details');
   const map=select('.campus-map');
   map.hidden=false;

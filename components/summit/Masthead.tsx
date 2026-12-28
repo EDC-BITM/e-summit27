@@ -28,25 +28,6 @@ export function Masthead() {
           <a href="/contact" data-section="contact">Contact</a>
         </nav>
         <div className="header-ops">
-          <button
-            className="sound"
-            aria-pressed="false"
-            aria-label="Ambient sound"
-          >
-            <span className="eq" aria-hidden="true">
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-              <i></i>
-            </span>
-            <span>
-              Sound <span id="sound-label">off</span>
-            </span>
-          </button>
-
           <a className="register-link" href="#register">
             Register <span aria-hidden="true">↗</span>
           </a>

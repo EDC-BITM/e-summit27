@@ -20,10 +20,8 @@ export function SiteNavbar() {
   const pathname = usePathname() || "/";
   const [isScrolled, setIsScrolled] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [sound, setSound] = useState<"on" | "off" | "unavailable">("off");
   const headerRef = useRef<HTMLElement>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
-  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     const onScroll = () => setIsScrolled(window.scrollY > 28);
@@ -59,21 +57,6 @@ export function SiteNavbar() {
     };
   }, [isOpen]);
 
-  const toggleSound = async () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (!audio.paused) {
-      audio.pause();
-      return;
-    }
-    audio.volume = 0.48;
-    try {
-      await audio.play();
-    } catch {
-      setSound("unavailable");
-    }
-  };
-
   return (
     <header
       ref={headerRef}
@@ -100,25 +83,6 @@ export function SiteNavbar() {
       </nav>
 
       <div className="site-mast__ops">
-        <button
-          type="button"
-          className="site-mast__sound"
-          aria-pressed={sound === "on"}
-          aria-label="Ambient sound"
-          onClick={toggleSound}
-        >
-          <span className="site-mast__eq" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <span className="site-mast__sound-label">Sound {sound}</span>
-        </button>
-
         <TransitionLink href="/#register" className="site-mast__register">
           Register <span aria-hidden="true">↗</span>
         </TransitionLink>
@@ -136,15 +100,6 @@ export function SiteNavbar() {
           <span />
         </button>
       </div>
-
-      <audio
-        ref={audioRef}
-        src="/summit/assets/atmosphere.mp3"
-        preload="none"
-        loop
-        onPlaying={() => setSound("on")}
-        onPause={() => setSound("off")}
-      />
     </header>
   );
 }

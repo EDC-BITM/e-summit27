@@ -107,12 +107,6 @@ export function Hero() {
               </span>
             </button>
           </div>
-          <audio
-            preload="none"
-            id="atmosphere"
-            loop
-            src="/summit/assets/atmosphere.mp3"
-          ></audio>
         </section>
       </div>
       <div id="continuum" aria-hidden="true"></div>
