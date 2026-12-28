@@ -34,11 +34,6 @@ export function Hero() {
             </svg>
           </button>
           <div className="hero-copy">
-            <div className="meta mono">
-              <time dateTime="2027-03-05">05 — 07 March 2027</time>
-              <span className="separator" aria-hidden="true"></span>
-              <span>Ranchi, India</span>
-            </div>
             <h1 id="summit" aria-label="E-Summit ’27 · The Economy of Ideas">
               <img
                 className="summit-art"
@@ -95,21 +90,6 @@ export function Hero() {
             <time id="local-time"></time> IST
           </div>
           <div className="hero-tools mono">
-            <a className="location" href="#venue">
-              <svg
-                aria-hidden="true"
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-              >
-                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-                <circle cx="12" cy="10" r="2.8" />
-              </svg>
-              BIT Mesra
-            </a>
             <a className="explore" href="#story">
               <span>Scroll to explore</span>
               <i aria-hidden="true"></i>

@@ -139,7 +139,7 @@
     if(ink)goal=ink.id==='summit'?1:ink.tagName==='SUMMARY'?.37:.89;
     else if(el.closest('.event-list summary,.campus-meta'))goal=.65;
     else if(el.closest('figcaption,.questions summary,.theme'))goal=.37;
-    else if(el.closest('.mast,button,a,p,.meta,.foot,.filters,.portraits,.track,.campus-map'))goal=.17;
+    else if(el.closest('.mast,button,a,p,.foot,.filters,.portraits,.track,.campus-map'))goal=.17;
     else goal=.45;
     schedule();
   }

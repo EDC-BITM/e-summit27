@@ -43,7 +43,6 @@
 .sub { font: 600 1.25rem/1.3 var(--text); }
 .body { color: var(--t2); max-width: 60ch; text-wrap: pretty; }
 .title + .body { margin-top: 16px; }
-.meta { font-size: 1rem; line-height: 1.6; color: var(--t1); font-variant-numeric: tabular-nums; }
 .chapter { position: relative; padding-top: var(--gap); }
 .head { margin-bottom: 64px; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
@@ -267,7 +266,7 @@ html.gl .stage{will-change:opacity}
 .depth #hero .hero-copy{animation:none!important;transform:translateY(-.35svh)!important;opacity:1!important}
 .depth #hero.leaving .hero-copy>*{transition:none}
 .depth #hero.dissolving #summit{opacity:0!important;transition:none}
-.depth #hero.leaving :is(.meta,.hero-cta,.hero-tools,#optics){
+.depth #hero.leaving :is(.hero-cta,.hero-tools,#optics){
  animation:none!important;opacity:var(--controls-alpha,1)!important;transition:none!important
 }
 .depth #hero.leaving .summit-art{transform:none!important}
