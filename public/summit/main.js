@@ -27,7 +27,7 @@
   const anchors=links.map(a=>select(a.dataset.section?'#'+a.dataset.section:a.hash));
   let checkpoints=[],navBottom=0,lastMark=-2;
   function measureNav(){
-    checkpoints=anchors.map(a=>a.getBoundingClientRect().top+scrollY+(a.id==='story'&&document.documentElement.matches('.gl:not(.unlit)')?innerHeight*1.55:0));
+    checkpoints=anchors.map(a=>a.getBoundingClientRect().top+scrollY);
     navBottom=document.documentElement.scrollHeight-6;
   }
   window.summitNav={measure:measureNav};

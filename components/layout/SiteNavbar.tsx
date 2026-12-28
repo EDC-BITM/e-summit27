@@ -9,8 +9,7 @@ import { TransitionLink } from "@/components/TransitionProvider";
 // The homepage header (components/summit/Masthead.tsx) for every other route.
 // Keep the markup and links of the two in step.
 const NAV_ITEMS = [
-  { href: "/#story", label: "About" },
-  { href: "/#dates", label: "Schedule" },
+  { href: "/", label: "Home" },
   { href: "/events", label: "Events" },
   { href: "/speakers", label: "Speakers" },
   { href: "/venue", label: "Venue" },

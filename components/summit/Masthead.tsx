@@ -21,8 +21,7 @@ export function Masthead() {
           </span>
         </a>
         <nav id="nav" aria-label="Primary navigation">
-          <a href="#story">About</a>
-          <a href="#dates">Schedule</a>
+          <a href="#home">Home</a>
           <a href="/events" data-section="events">Events</a>
           <a href="/speakers" data-section="speakers">Speakers</a>
           <a href="/venue" data-section="venue">Venue</a>
