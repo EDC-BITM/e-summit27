@@ -1,0 +1,95 @@
+/* The homepage cursor (components/summit/style.css) for the other routes.
+   Moved by public/summit/lens.js, which drops .has-point over text fields,
+   on touch and on keyboard use, so the native pointer returns there. */
+
+.optical-map,
+.wake,
+.reticle,
+.point,
+.afterlight {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.wake,
+.reticle,
+.point,
+.afterlight {
+  display: none;
+}
+
+@media (any-hover: hover) and (any-pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  /* Page styles set cursor on many of their own classes. */
+  .has-point,
+  .has-point * {
+    cursor: none !important;
+  }
+
+  /* Above the header (40) and the Build-a-thon skip button (60). */
+  .has-point .afterlight {
+    display: block;
+    z-index: 97;
+    width: 184px;
+    height: 184px;
+    margin: -92px;
+    border-radius: 50%;
+    background: radial-gradient(#ff966f62, #ff195f3a 23%, transparent 68%);
+    transition: opacity 0.18s;
+    will-change: transform, opacity;
+  }
+  .has-point .wake.bending {
+    display: block;
+    z-index: 98;
+    backdrop-filter: url(#refract);
+    mask-image: radial-gradient(closest-side, #000 86%, transparent 98%);
+    will-change: transform;
+  }
+  .has-point .refracted {
+    filter: url(#text-refract) !important;
+  }
+  .has-point .reticle,
+  .has-point .point {
+    display: block;
+    z-index: 99;
+    will-change: transform;
+  }
+  .point {
+    width: 6px;
+    height: 6px;
+    margin: -3px;
+    border-radius: 50%;
+    background: #fff9ec;
+    box-shadow: 0 0 6px 2px #ff377d, 0 0 16px 3px #fa144c82;
+  }
+  .reticle {
+    width: 28px;
+    height: 28px;
+    margin: -14px;
+  }
+  .reticle::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 1px solid #ffe9efaf;
+    box-shadow: 0 0 9px #ffc1da18;
+    transition: transform 0.38s cubic-bezier(0.22, 0.86, 0.33, 1), border-color 0.29s, box-shadow 0.32s;
+  }
+  .reticle.action::after {
+    transform: scale(1.62);
+    border-color: #ff82af;
+    box-shadow: 0 0 10px #ff528643, inset 0 0 12px #ff528636;
+  }
+
+  /* Header links lean towards the pointer, as on the homepage. */
+  .site-mast__nav a {
+    translate: var(--mx, 0) var(--my, 0);
+    transition: translate 0.38s cubic-bezier(0.2, 0.7, 0.25, 1), color 0.28s, transform 0.47s cubic-bezier(0.19, 0.75, 0.24, 1);
+  }
+  .site-mast__nav a.tracking {
+    transition-duration: 0.075s, 0.28s, 0.47s;
+  }
+}

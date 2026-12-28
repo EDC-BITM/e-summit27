@@ -166,7 +166,7 @@ html.evx-snap {
 /* ---------- Events section ---------- */
 .evx-events {
   padding: 56px 0 112px;
-  scroll-margin-top: 76px;
+  scroll-margin-top: var(--site-header-h);
 }
 
 .evx-wrap {
@@ -202,7 +202,7 @@ html.evx-snap {
 /* Pinned panel */
 .evx-pin {
   position: sticky;
-  top: 96px;
+  top: max(96px, var(--site-header-h));
 }
 
 .evx-pin-cat {
@@ -336,7 +336,7 @@ html.evx-snap {
   gap: 14px;
   margin: 24px 0 36px;
   padding-bottom: 14px;
-  scroll-margin-top: 96px;
+  scroll-margin-top: max(96px, var(--site-header-h));
   scroll-snap-align: start;
   border-bottom: 1px solid color-mix(in srgb, var(--evx-kind) 45%, transparent);
 }
@@ -362,7 +362,7 @@ html.evx-snap {
 .evx-ch {
   min-height: 52vh;
   padding: 8px 0 72px;
-  scroll-margin-top: 96px;
+  scroll-margin-top: max(96px, var(--site-header-h));
   opacity: 0.42;
   transition: opacity 0.6s ease;
   scroll-snap-align: center;

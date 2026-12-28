@@ -259,7 +259,7 @@
 .bd-nav-wrap {
   position: relative;
   z-index: 15;
-  padding-top: clamp(18px, 2.8vw, 28px);
+  padding-top: calc(var(--site-header-h) + 8px); /* clears the fixed site header */
 }
 
 .bd-nav {

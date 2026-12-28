@@ -1,14 +1,5 @@
 /* E-Summit '27 — Smooth 60fps left-to-right wipe & reveal cross-page transition */
 
-/* Keep frosted button backdrop lightweight while curtain moves beneath the header */
-html.pt-enter .site-navbar::before,
-html.pt-leave.pt-curtain-on .site-navbar::before,
-html.pt-enter .gooey-nav__link,
-html.pt-leave.pt-curtain-on .gooey-nav__link {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
 .pt-curtain {
   position: fixed;
   inset: 0;
