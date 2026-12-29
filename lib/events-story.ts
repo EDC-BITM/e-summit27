@@ -1,5 +1,7 @@
 /* E-Summit 2027 — Events page content & scroll-story controller */
 
+import { leftBehind } from "@/components/events/grain/leaving";
+
 type EventKind = "flagship" | "formal" | "semi" | "informal";
 
 interface EventItem {
@@ -380,6 +382,11 @@ function init() {
       }
     }
     if (progFill) progFill.style.width = progress * 100 + "%";
+
+    // The panel goes with the last object.
+    const left = leftBehind(chapterEls[chapterEls.length - 1]);
+    root!.style.setProperty("--evx-left", left.toFixed(3));
+    root!.toggleAttribute("data-left", left === 1);
   }
 
   function scheduleUpdate() {
@@ -414,6 +421,8 @@ function init() {
       root.removeEventListener("mousemove", onMouseMove);
       root.removeEventListener("mouseleave", onMouseLeave);
     }
+    root.style.removeProperty("--evx-left");
+    root.removeAttribute("data-left");
     document.documentElement.classList.remove("evx-snap");
   };
 }

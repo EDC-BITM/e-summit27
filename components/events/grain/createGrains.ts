@@ -34,21 +34,16 @@ import type { Panel } from "./panel";
 import { createGrainPicture } from "./picture";
 import { createQuality } from "./quality";
 import { CAPTURE_FRAGMENT, CAPTURE_VERTEX, CASTER_VERTEX, GRAIN_FRAGMENT, GRAIN_VERTEX, SPACE } from "./shaders";
-import { LIFT } from "./objects";
-import { buildShape, LEAN, POSES, SHAPE_TEXTURE_WIDTH, sorted, turned, type Cloud, type ShapeName } from "./shapes";
+import { stanceOf, type ShapeName } from "./objects";
+import { LEAN, loadShape, MOST_PARTS, SHAPE_TEXTURE_WIDTH, sorted, turned, type Cloud } from "./shapes";
 import { ease, grainMoment, GUST_AT, TITLE_AT } from "./timeline";
-
-/** When each kind of object plays its one small act, in seconds after it is there. */
-const ACTS: [from: number, to: number][] = [[0, 1], [0.15, 0.85], [-0.1, 0.8], [0, 1], [0.55, 1.35], [0.2, 1.5], [0, 1]];
-/** The moment the gavel hits its block. */
-const STRIKE = 0.75;
 
 export type Box = { left: number; right: number; top: number; bottom: number };
 
 const PHONE_WIDTH = 860;
 const DEVICE = {
-  desktop: { grains: 120_000, ratio: 2, size: 0.0135, shadow: 1024 },
-  phone: { grains: 30_000, ratio: 2, size: 0.0098, shadow: 512 },
+  desktop: { grains: 120_000, ratio: 2, size: 0.0135, shadow: 1024, least: 1.8 },
+  phone: { grains: 30_000, ratio: 2, size: 0.0098, shadow: 512, least: 2.9 },
 };
 const MOST_PIXELS = 4_500_000;
 const WORD_WIDTH = 10;
@@ -75,11 +70,18 @@ const HURRY_HOME = 9;
 const FORESIGHT = 0.12;
 /** The same between the last object and the closing line, and how it stands: turned a little, so that its depth shows. */
 const HURRY_CLOSE = 1.9;
+/** The last object breaks up much faster, and the finished line is blown away in this many seconds. */
+const HURRY_LEAVE = 4.2;
+const BLOWN_IN = 1;
 const LINE_TURN = { x: 0.2, y: -0.08, rise: 0.5 };
 /** The line waits here in the window until the page brings its place up to it. */
-const LINE_WAITS = 0.6;
+const LINE_WAITS = 0.78;
+/** Size of a grain on the line, compared with the distance to its neighbours. */
+const LINE_GRAIN = 1.25;
+/** Milliseconds before a failed download is tried again. */
+const TRY_AGAIN = 8000;
 /** Size of a grain on an object, compared with the distance to its neighbours. */
-const SHAPE_GRAIN = 1.8;
+const SHAPE_GRAIN = 2.15;
 const EYE = 13;
 const TALL = EYE * Math.tan((15 * Math.PI) / 180);
 
@@ -111,6 +113,8 @@ export async function createGrains(host: HTMLElement, options: {
   closing?: (height: number) => Closing | null;
   /** Phones: where the strip shows its part of the picture. */
   strip?: HTMLCanvasElement;
+  /** Phones: the site's logo over the hero, which the ribbon stays clear of. */
+  mark?: () => Box | null;
   onTitle?: () => void;
   /** How much of the real closing line should be seen: all of it whenever the grains do not spell it. */
   onLine?: (seen: number, grains: boolean) => void;
@@ -217,9 +221,11 @@ export async function createGrains(host: HTMLElement, options: {
     uShapeTurn: { value: new Matrix3() },
     uHover: { value: new Vector3() },
     uShapeSize: { value: 1 },
-    uMoves: { value: 0 },
-    uDone: { value: 1 },
-    uSwim: { value: new Vector2() },
+    uPart: { value: Array.from({ length: MOST_PARTS }, () => new Matrix4()) },
+    uBends: { value: 0 },
+    uBend: { value: new Vector4() },
+    uDust: { value: new Vector3(1, 0, 0) },
+    uLeave: { value: 0 },
     uClose: { value: 0 },
     uDrift: { value: 0 },
     uLineAt: { value: null as Texture | null },
@@ -232,7 +238,6 @@ export async function createGrains(host: HTMLElement, options: {
   const look = {
     uSize: { value: new Vector3(device.size, 1, 1) },
     uShift: { value: [new Vector2(), new Vector2(), new Vector2()] },
-    uBack: { value: 0 },
     uPixels: { value: 1 },
     uKeep: { value: 1 },
     uClear: { value: Array.from({ length: MAX_CLEAR }, () => new Vector4()) },
@@ -240,8 +245,11 @@ export async function createGrains(host: HTMLElement, options: {
     /** How softly the grains thin out above and below each text: loose ones, and those on an object. */
     uClearSoft: { value: Array.from({ length: MAX_CLEAR }, () => new Vector2(0.07, 0.07)) },
     uClearAhead: { value: new Array<number>(MAX_CLEAR).fill(0) },
+    uLeast: { value: device.least },
     uClearCount: { value: 0 },
     uSlide: { value: 0 },
+    uMark: { value: new Vector4(-9, -9, -9, -9) },
+    uMarkOn: { value: 0 },
     uShadowMatrix: { value: [new Matrix4(), new Matrix4()] },
     uShadow: { value: shadow.depthTexture },
     uKey: { value: [key, new Vector3(-0.68, 0.62, 0.40).normalize()] },
@@ -261,7 +269,7 @@ export async function createGrains(host: HTMLElement, options: {
     alphaToCoverage: true,
   });
   const caster = new ShaderMaterial({
-    uniforms: { ...place, uShadowMatrix: look.uShadowMatrix, uDot: { value: new Vector2(2.5, 6) } },
+    uniforms: { ...place, uShadowMatrix: look.uShadowMatrix, uDot: { value: new Vector2(2.5, 3.6) } },
     vertexShader: CASTER_VERTEX,
     fragmentShader: `void main() { gl_FragColor = vec4(1.0); }`,
   });
@@ -322,24 +330,45 @@ export async function createGrains(host: HTMLElement, options: {
   // ---- What the panel shows ----
   let subject: Subject = "ribbon";
   let wanted: Subject = "ribbon";
+  let disposed = false;
   const shapes = new Map<ShapeName, Cloud>();
-  const building = new Map<ShapeName, ReturnType<typeof buildShape>>();
-  /** One more step of an object; the finished object once there is nothing left to do. */
-  const buildMore = (name: ShapeName) => {
-    const work = building.get(name) ?? buildShape(name, total, order, random);
-    building.set(name, work);
-    const step = work.next();
-    quality.settle();
-    if (!step.done) return;
-    renderer.initTexture(step.value.at);
-    renderer.initTexture(step.value.normal);
-    shapes.set(name, step.value);
-    building.delete(name);
+  const loading = new Map<ShapeName, Promise<void>>();
+  const stop = new AbortController();
+  /** When a download failed, so that it is not asked for again on every frame. */
+  const failed = new Map<ShapeName, number>();
+  /** Fetches an object, once. If that fails, the calm ribbon stays, and it is tried again after a while. */
+  const load = (name: ShapeName) => {
+    if (shapes.has(name)) return Promise.resolve();
+    const known = loading.get(name);
+    if (known) return known;
+    if (performance.now() - (failed.get(name) ?? -Infinity) < TRY_AGAIN) return Promise.resolve();
+    const work = loadShape(name, !phone, total, order, random, stop.signal)
+      .then((cloud) => {
+        if (disposed) {
+          cloud.at.dispose();
+          cloud.normal.dispose();
+          return;
+        }
+        renderer.initTexture(cloud.at);
+        renderer.initTexture(cloud.normal);
+        shapes.set(name, cloud);
+        quality.settle();
+        // A held picture does not come back by itself.
+        if (still && wanted === name) {
+          finish();
+          draw();
+        }
+      })
+      .catch(() => void failed.set(name, performance.now()))
+      .finally(() => loading.delete(name));
+    loading.set(name, work);
+    return work;
   };
   // ---- The closing line ----
   let closing: Closing | null = null;
   let line: Line | null = null;
   let lineWork: ReturnType<typeof buildLine> | null = null;
+  let leave = 0;
   let close = 0;
   let drift = 0;
   let shown = -1;
@@ -366,7 +395,7 @@ export async function createGrains(host: HTMLElement, options: {
     if (!closing || !line) return;
     place.uLineSize.value = (closing.letter / LETTER) * ((2 * TALL) / height);
     place.uLineWide.value = line.reach * place.uLineSize.value;
-    look.uSize.value.z = SHAPE_GRAIN * line.step * place.uLineSize.value;
+    look.uSize.value.z = LINE_GRAIN * line.step * place.uLineSize.value;
   };
   let move = MOVE;
   /** Seconds since the current object was finished. */
@@ -407,8 +436,8 @@ export async function createGrains(host: HTMLElement, options: {
   };
   /** The wanted object, ready at once. */
   const finish = () => {
-    if (wanted !== "ribbon") while (!shapes.has(wanted)) buildMore(wanted);
-    if (wanted !== subject) send(wanted);
+    if (wanted !== "ribbon" && !shapes.has(wanted)) void load(wanted);
+    else if (wanted !== subject) send(wanted);
   };
   /** The size of the object in the free space. */
   const fit = () => {
@@ -429,7 +458,9 @@ export async function createGrains(host: HTMLElement, options: {
         panel.y - (free.top + free.bottom) / 2 - (big * (top + bottom)) / 2
       ).multiplyScalar(pixel);
     }
-    look.uSize.value.y = SHAPE_GRAIN * (cloud?.step ?? 0.008) * scaleTo * place.uShapeSize.value;
+    // Where they lie very close, smaller grains keep the finest gaps open.
+    const near = cloud?.step ?? 0.008;
+    look.uSize.value.y = SHAPE_GRAIN * (near < 0.0032 ? 0.78 : 1) * near * scaleTo * place.uShapeSize.value;
   };
   let scaleTo = 1;
   /** From the middle of the panel to the object's own middle. */
@@ -439,32 +470,23 @@ export async function createGrains(host: HTMLElement, options: {
     place.uMove.value = move;
     place.uFlap.value = flap;
     if (subject === "ribbon") return;
-    const { arrive, hover } = POSES[subject];
-    const left = arrive ? 1 - ease(0.05, 1.25, still ? 9 : built) : 0;
+    const cloud = shapes.get(subject);
+    if (!cloud) return;
+    const stance = stanceOf(subject);
+    const t = still ? 99 : built;
     const calm = still ? 0 : ease(0, 1.2, built);
-    const m = turned(subject, arrive * left + lean.x * LEAN.x, lean.y * LEAN.y);
-    place.uShapeTurn.value.setFromMatrix4(m).multiplyScalar(scaleTo);
-    const bob = calm * hover * place.uShapeSize.value * scaleTo;
+    place.uShapeTurn.value.setFromMatrix4(turned(stance, lean.x * LEAN.x, lean.y * LEAN.y)).multiplyScalar(scaleTo);
+    const bob = calm * (stance.hover ?? 0) * place.uShapeSize.value * scaleTo;
     place.uHover.value.set(middle.x + 0.4 * Math.sin(built * 0.9) * bob, middle.y + Math.sin(built * 1.35) * bob, 0);
-    // Its own small act, once it is there: the last candle grows, the building rises, the fin starts to swim.
-    const { moves } = POSES[subject];
-    place.uMoves.value = moves;
-    const [from, to] = ACTS[moves];
-    place.uDone.value = still ? 1 : moves === 5 ? Math.min(1, Math.max(0, (built - from) / (to - from))) : ease(from, to, built);
-    const along = built * 0.75;
-    if (moves === 3) place.uSwim.value.set(-0.24 * Math.sin(along) * calm, 0.16 * Math.cos(along) * calm);
-    if (moves === 6) {
-      // Up, down hard, a small bounce, and back to rest above the block. Then the ring's age.
-      const rest = 0.52 * LIFT;
-      const drop = Math.min(1, Math.max(0, (built - 0.62) / 0.13));
-      const bounce = built > STRIKE ? 0.07 * Math.abs(Math.sin((built - STRIKE) * 13)) * Math.exp(-(built - STRIKE) * 7) : 0;
-      const up = built < STRIKE ? (rest + (LIFT - rest) * ease(0.1, 0.55, built)) * (1 - drop * drop) : bounce + rest * ease(STRIKE + 0.45, STRIKE + 1.25, built);
-      place.uSwim.value.set(still ? rest : up, still ? 9 : (built - STRIKE) / 1.1);
-    }
-    const lights = subject === "key" ? ease(1.0, 2.2, still ? 9 : built) : moves === 5 ? 1.2 * place.uDone.value : 0;
-    back = lights;
+    // Its own quiet movement, once it is there.
+    place.uPart.value.forEach((matrix) => matrix.identity());
+    place.uBends.value = stance.bends ?? 0;
+    place.uDust.value.set(...stance.dust);
+    const { parts, middles, line } = cloud;
+    stance.move?.({ t, calm, bend: place.uBend.value, middles, line, part: (name, matrix) => place.uPart.value[parts.indexOf(name)]?.copy(matrix) });
+    // The light swings round to where this object wants it.
+    look.uKey.value[1].lerp(new Vector3(...stance.light).normalize(), still ? 1 : ease(0.2, 0.9, move)).normalize();
   };
-  let back = 0;
 
   /** Where the canvas starts and whether it sticks. The page itself never moves. */
   const putCanvas = () => {
@@ -508,7 +530,7 @@ export async function createGrains(host: HTMLElement, options: {
 
     panel = options.panel?.() ?? null;
     closing = panel ? (options.closing?.(height) ?? null) : null;
-    if (!panel) flow = close = drift = 0;
+    if (!panel) flow = leave = close = drift = 0;
     stripFoot = panel?.strip ? 1 - (panel.strip / height) * 2 : 9;
     if (options.strip) {
       const { strip } = options;
@@ -520,6 +542,8 @@ export async function createGrains(host: HTMLElement, options: {
 
     const top = host.parentElement?.getBoundingClientRect().top ?? 0;
     const gap = phone ? 3 : 12;
+    const mark = phone ? options.mark?.() : null;
+    if (mark) look.uMark.value.copy(clip(mark, 4));
     const boxes = options.textBoxes(!panel);
     keep = boxes.map((b, i) => ({
       box: clip({ ...b, top: b.top - top, bottom: b.bottom - top }, gap),
@@ -644,12 +668,12 @@ export async function createGrains(host: HTMLElement, options: {
     air.uFirst.value = 1 - ease(0.1, 0.95, flow);
     if (panel) {
       air.uSecond.value.set(slotShift.x * 0.5 + 0.5, slotShift.y * 0.5 + 0.5, (0.36 * panel.height) / height, ease(0.25, 1, flow));
-      if (close > 0 && closing) {
-        const k = ease(0.1, 0.8, close);
+      if (leave > 0 && closing) {
+        const k = ease(0, 1, leave);
         const at = look.uShift.value[2];
-        air.uSecond.value.lerp(new Vector4(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, phone ? 0.2 : 0.36, 1.35 - 0.6 * drift), k);
+        air.uSecond.value.lerp(new Vector4(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, phone ? 0.24 : 0.42, 0.7 + 1.5 * close - 1.2 * drift), k);
       }
-      air.uBehind.value = look.uBack.value = back;
+      air.uBehind.value = 0.55 * place.uSolid.value * (1 - leave);
     }
     air.uTime.value = flap;
     air.uAir.value.set(...mood.air);
@@ -669,6 +693,7 @@ export async function createGrains(host: HTMLElement, options: {
     keep.forEach(({ on }, i) => {
       look.uClearOn.value[i] = on === "early" ? ease(0, 0.2, gust) : on === "late" ? ease(0.14, 0.36, gust) : ease(0, 0.1, Math.max(flow, goal));
     });
+    look.uMarkOn.value = phone ? ease(0, 0.5, gust) : 0;
     look.uSlide.value = gust < 0 ? 0 : ((SLIDE * 2) / height) * (1 - ease(0.35, 0.95, gust));
     look.uLightPower.value = mood.power;
     look.uKeyColour.value.set(...mood.keyColour);
@@ -682,7 +707,7 @@ export async function createGrains(host: HTMLElement, options: {
 
     const f = picture.finish;
     const mix = (a: number, b: number) => a + (b - a) * flow;
-    f.uBloom.value = mix(mood.bloom, 0.05 - 0.022 * close) * glow;
+    f.uBloom.value = mix(mood.bloom, 0.05 + 0.02 * close * (1 - drift)) * glow;
     f.uTrue.value = flow;
     f.uExposure.value = mood.exposure;
     f.uEdges.value = mix(mood.edges, 1);
@@ -726,20 +751,24 @@ export async function createGrains(host: HTMLElement, options: {
     if (held !== null) flow = held;
     else if (jump) flow = goal;
     if (jump && lineReady()) {
+      leave = closing!.leave();
       close = closing!.goal();
-      drift = closing!.leaving();
+      drift = closing!.said() ? 1 : 0;
     }
     jump = false;
+    place.uLeave.value = still ? 0 : leave;
     place.uClose.value = still ? 0 : close;
     place.uDrift.value = drift;
     if (close > 0 && closing) {
       const settle = ease(0.35, 1, close);
-      const m = new Matrix4().makeRotationX(LINE_TURN.x + LINE_TURN.rise * (1 - settle) + lean.y * LEAN.y * 0.6);
-      m.multiply(new Matrix4().makeRotationY(LINE_TURN.y + lean.x * LEAN.x * 0.5));
+      // It straightens up as it goes, so that the page's own text comes up in exactly the same place.
+      const turn = 1 - ease(0, 0.3, drift);
+      const m = new Matrix4().makeRotationX((LINE_TURN.x + LINE_TURN.rise * (1 - settle) + lean.y * LEAN.y * 0.6) * turn);
+      m.multiply(new Matrix4().makeRotationY((LINE_TURN.y + lean.x * LEAN.x * 0.5) * turn));
       place.uLineTurn.value.setFromMatrix4(m);
     }
     // The real line stands in whenever the grains do not spell it.
-    const seen = Math.round((lineReady() ? ease(0.12, 0.7, drift) : 1) * 100) / 100;
+    const seen = Math.round((lineReady() ? ease(0.16, 0.62, drift) : 1) * 100) / 100;
     if (seen !== shown) options.onLine?.((shown = seen), lineReady());
     place.uFlow.value = flow;
     pose();
@@ -770,9 +799,9 @@ export async function createGrains(host: HTMLElement, options: {
   const change = (dt: number) => {
     if (!panel) return;
     if (wanted !== subject) {
-      // An early visitor: finish the object a little per frame while the ribbon stands in for it.
+      // An early visitor: the ribbon stands in until the object has arrived.
       if (wanted !== "ribbon" && !shapes.has(wanted)) {
-        buildMore(wanted);
+        void load(wanted);
         if (subject !== "ribbon") send("ribbon");
       } else send(wanted);
     }
@@ -785,15 +814,19 @@ export async function createGrains(host: HTMLElement, options: {
     flow += Math.min(dt * HURRY, Math.max(-dt * HURRY_HOME, by));
     if (Math.abs(goal - flow) < 0.0005 && home < 0.01) flow = goal;
     if (closing) {
-      const wants = closing.goal();
-      if (wants > 0 && !lineReady()) lineMore();
-      const to = lineReady() ? wants : 0;
+      const leaves = closing.leave();
+      if (leaves > 0 && !lineReady()) lineMore();
+      const off = lineReady() ? leaves : 0;
+      leave += Math.min(dt * HURRY_LEAVE, Math.max(-dt * HURRY_LEAVE, (off - leave) * (1 - Math.exp(-dt * 24))));
+      if (Math.abs(off - leave) < 0.002) leave = off;
+      const to = lineReady() && leave > 0.5 ? closing.goal() : 0;
       const step = (to - close) * (1 - Math.exp(-dt * 13));
       close += Math.min(dt * HURRY_CLOSE, Math.max(-dt * HURRY_CLOSE * 1.6, step));
       if (Math.abs(to - close) < 0.0005) close = to;
-      const leaves = lineReady() ? closing.leaving() : 0;
-      drift += (leaves - drift) * (1 - Math.exp(-dt * 7));
-      if (Math.abs(leaves - drift) < 0.0005) drift = leaves;
+      // Blown away, or back again, in its own time: it never stops half-way.
+      const said = lineReady() && closing.said();
+      const pace = (dt / BLOWN_IN) * (closing.ending() || close < 0.98 ? 3 : 1);
+      drift = said ? Math.min(1, drift + pace) : Math.max(0, drift - pace);
     }
     move = Math.min(MOVE, move + dt);
     if (move > 0.72 && (held ?? flow) > 0.9) built += dt;
@@ -834,7 +867,6 @@ export async function createGrains(host: HTMLElement, options: {
   });
   let frame = 0;
   let last = 0;
-  let disposed = false;
   const tick = (stamp: number) => {
     frame = requestAnimationFrame(tick);
     const ms = last ? stamp - last : 0;
@@ -869,14 +901,9 @@ export async function createGrains(host: HTMLElement, options: {
       last = 0;
       frame = requestAnimationFrame(tick);
     },
-    /** Builds an object ahead of time, a little per frame, so the first change does not wait for it. */
-    prepare(name: ShapeName) {
-      const more = () => {
-        if (disposed || !panel || shapes.has(name)) return;
-        buildMore(name);
-        setTimeout(more, 24);
-      };
-      more();
+    /** Loads objects ahead of time, one after the other, so that no change has to wait for its object. */
+    async prepare(names: ShapeName[]) {
+      for (const name of names) if (!disposed && panel) await load(name);
     },
     /** The closing line, ahead of time as well. */
     prepareLine() {
@@ -932,6 +959,7 @@ export async function createGrains(host: HTMLElement, options: {
     },
     dispose() {
       disposed = true;
+      stop.abort();
       cancelAnimationFrame(frame);
       picture.dispose();
       airMap.dispose();

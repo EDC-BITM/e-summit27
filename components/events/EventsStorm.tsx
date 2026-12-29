@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import type { Storm } from "./grain/createGrains";
 import { readClosing } from "./grain/line";
 import { readPanel } from "./grain/panel";
-import type { ShapeName } from "./grain/shapes";
+import type { ShapeName } from "./grain/objects";
 import { textBoxes } from "./grain/textBoxes";
 
 const SEEN_KEY = "evx-storm-seen";
@@ -13,8 +13,17 @@ const PATIENCE_MS = 2500;
 const SKIP_MS = 600;
 /** How much of the screen the page-change curtain must have uncovered before the opening starts. */
 const UNCOVERED = 0.2;
-/** The object of each event, by its number. The others follow; until then they get a calm ribbon. */
-const OBJECTS: Partial<Record<number, ShapeName>> = { 1: "rocket", 2: "key", 3: "candles", 4: "plan", 5: "fin", 6: "screens", 7: "billboard", 8: "gavel" };
+/** The object of each event, by its number. An event without one gets a calm ribbon. */
+const OBJECTS: Partial<Record<number, ShapeName>> = {
+  1: "hourglass",
+  2: "fountain-pen",
+  3: "bull",
+  4: "building-crane",
+  5: "shark",
+  6: "computer",
+  7: "film-camera",
+  8: "cricket-stumps",
+};
 const SKIP_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 function seenBefore() {
@@ -149,8 +158,10 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
         panel: () => readPanel(root),
         closing: (height) => readClosing(root, height),
         strip,
+        mark: () => document.querySelector(".site-mast__brand")?.getBoundingClientRect() ?? null,
         onLine: (seen, grains) => {
           if (heading) heading.style.opacity = String(seen);
+          heading?.closest("section")?.toggleAttribute("data-said", seen > 0.4);
           host.toggleAttribute("data-line", grains);
         },
         onTitle: open,
@@ -187,9 +198,8 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       const line = root.querySelector(".evx-story");
       if (line && reduced) story.observe(line);
       if (!reduced) window.addEventListener("pointermove", onMouse, { passive: true });
-      (Object.values(OBJECTS) as ShapeName[]).forEach((name, i) => {
-        idle.push(window.setTimeout(() => storm?.prepare(name), (playing ? 2700 : 300) + i * 250));
-      });
+      // Only once the text is there: the first object right away, the others after it, in the background.
+      idle.push(window.setTimeout(() => storm?.prepare(Object.values(OBJECTS) as ShapeName[]), playing ? 2500 : 200));
       idle.push(window.setTimeout(() => storm?.prepareLine(), playing ? 5200 : 2800));
     };
 

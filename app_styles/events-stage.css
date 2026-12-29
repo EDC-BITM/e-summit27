@@ -378,6 +378,9 @@
     scroll-snap-align: start;
   }
 
+  /* One strong swipe goes on by one event, not by two. */
+  .events-root .evx-ch { scroll-snap-stop: always; }
+
   .events-root .evx-ch-photo-wrap { margin-top: 16px; }
   .events-root .evx-ch-desc { margin-top: 14px; }
 }
@@ -429,9 +432,18 @@
   cursor: pointer;
 }
 
-/* ---------- The closing line: about one screen, and a little more so that the line can rest ---------- */
+/* ---------- The panel's number, progress and links go together with the last object ---------- */
+.events-root .evx-pin > :not(.evx-strip) {
+  opacity: calc(1 - var(--evx-left, 0));
+}
+
+.events-root .evx[data-left] .evx-pin > :not(.evx-strip) {
+  visibility: hidden;
+}
+
+/* ---------- The closing line. It stays in place while it is spelled in grains, read, and turned into plain text ---------- */
 .events-root .evx-close {
-  height: 104svh;
+  height: 180svh;
   min-height: 420px;
 }
 
@@ -491,6 +503,16 @@
   margin-top: 0;
 }
 
+/* The buttons come with the plain text. The keyboard can always reach them. */
+.events-root .evx-close-row {
+  transition: opacity 0.4s ease;
+}
+
+.events-root .evx-storm[data-line] ~ .evx-close:not([data-said]) .evx-close-row:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .events-root .evx-close .evx-cta--main {
   background: var(--evx-text);
   color: var(--evx-ground);
@@ -513,6 +535,7 @@
 
 /* A phone on its side: no objects, and everything a size smaller, so that an event can still be read. */
 @media (max-height: 479px) {
+  .events-root .evx-close { height: 104svh; }
   .events-root .evx-ch { scroll-snap-align: start; }
   .events-root .evx-ch .evx-ch-photo { max-height: 42svh; }
   .events-root .evx-close-line { font-size: min(6.2vw, 15svh); }
@@ -525,7 +548,9 @@
   .events-root .evx-ch { scroll-margin-top: calc(var(--site-header-h) + 14px); }
 }
 
-/* Without motion the last object is still there when the line comes up: keep them apart. */
+/* Without motion the last object simply fades, and the line is plain text from the start. */
 @media (prefers-reduced-motion: reduce) {
-  .events-root .evx-close { margin-top: 16svh; }
+  .events-root .evx-close { height: 100svh; }
+  .events-root .evx .evx-storm[data-ready][data-at="panel"] canvas,
+  .events-root .evx-strip { opacity: calc(1 - var(--evx-left, 0)); transition: none; }
 }
