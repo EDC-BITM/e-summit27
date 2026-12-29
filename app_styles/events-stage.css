@@ -17,20 +17,18 @@
   /* Labels of the formal events */
   --evx-rose: #cf93ab;
 
-  /* The objects: in shadow, in the middle, where lit */
-  --evx-object-shade: #2c0618;
-  --evx-object-mid: #871947;
-  --evx-object-lit: #d6437f;
-  /* The one key detail of each */
-  --evx-grain-key: #ff397b;
   /* The ribbons */
   --evx-ribbon-shade: #240613;
   --evx-ribbon-mid: #882148;
   --evx-ribbon-lit: #cb4076;
-  /* The opening word and the closing line: a little lighter, to be read */
+  /* The opening word: a little lighter, to be read */
   --evx-word-shade: #3a0a1e;
   --evx-word-mid: #b03667;
   --evx-word-lit: #d57f9d;
+  /* The closing line: the deeper magenta of the objects */
+  --evx-line-shade: #33071b;
+  --evx-line-mid: #a02a59;
+  --evx-line-lit: #cf4b82;
   /* The light in the background */
   --evx-glow: #4a0626;
 }
@@ -293,18 +291,6 @@
 }
 
 .events-root .evx-storm[data-at="page"] canvas {
-  position: sticky;
-  top: 0;
-}
-
-/* Reduced motion: it starts where the panel does and sticks along with it, so nothing has to be redrawn. */
-.events-root .evx > .evx-storm.evx-storm[data-at="panel"] {
-  top: var(--evx-panel-top);
-  bottom: var(--evx-panel-end, 0);
-  height: auto;
-}
-
-.events-root .evx-storm[data-at="panel"] canvas {
   position: sticky;
   top: 0;
 }
@@ -581,21 +567,19 @@
 /* Without motion the last object simply fades, and the line is plain text from the start. */
 @media (prefers-reduced-motion: reduce) {
   .events-root .evx-close { height: 100svh; }
-  .events-root .evx .evx-storm[data-ready][data-at="panel"] canvas,
   .events-root .evx-strip { opacity: calc(1 - var(--evx-left, 0)); transition: none; }
 }
 
-/* ---------- The trial with fades (components/events/grain/transition.ts) ---------- */
 /* Number, progress bar and links go together with the last object, in the same time. */
-.events-root .evx[data-fade] .evx-pin > :not(.evx-strip) {
+.events-root .evx .evx-pin > :not(.evx-strip) {
   transition: opacity 0.3s ease, color 0.5s;
 }
 
-.events-root .evx[data-fade][data-left] .evx-pin > :not(.evx-strip) {
+.events-root .evx[data-left] .evx-pin > :not(.evx-strip) {
   transition: opacity 0.18s linear, color 0.5s, visibility 0s 0.18s;
 }
 
-.events-root .evx[data-fade] .evx-storm[data-line] ~ .evx-close:not([data-said]) .evx-close-row {
+.events-root .evx .evx-storm[data-line] ~ .evx-close:not([data-said]) .evx-close-row {
   transition-duration: 0.15s;
 }
 
@@ -621,5 +605,93 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .events-root .evx[data-fade] .evx-pin > :not(.evx-strip) { transition: none; }
+  .events-root .evx .evx-pin > :not(.evx-strip),
+  .events-root .evx[data-left] .evx-pin > :not(.evx-strip) { transition: none; }
+}
+
+/* ---------- The objects as finished images (components/events/pictures.ts) ---------- */
+/* While they are on screen the grains rest, and their canvas is not there at all. */
+.events-root .evx-storm[data-asleep] canvas {
+  visibility: hidden;
+}
+
+/* Phones: the strip's piece of the page's picture stays behind the object. */
+.events-root .evx-pin > .evx-strip {
+  z-index: -2;
+}
+
+/* It lies over the panel's free space and takes up no room. Its own code fades it, together with the text. */
+.events-root .evx .evx-pin > .evx-art.evx-art.evx-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+  pointer-events: none;
+}
+
+.events-root .evx-art[hidden] {
+  display: none;
+}
+
+.events-root .evx-art > * {
+  position: absolute;
+}
+
+.events-root .evx-art-glow {
+  opacity: 0;
+  transition: opacity 0.18s linear;
+}
+
+.events-root .evx-art.is-lit .evx-art-glow {
+  opacity: 1;
+  transition-duration: 0.5s;
+}
+
+.events-root .evx-art-box {
+  opacity: 0;
+  perspective: 1200px;
+}
+
+.events-root .evx-art-float,
+.events-root .evx-art-tilt,
+.events-root .evx-art-tilt img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.events-root .evx-art-float {
+  transform-style: preserve-3d;
+  animation: evx-float 8s ease-in-out infinite paused;
+}
+
+.events-root .evx-art.is-in .evx-art-float {
+  animation-play-state: running;
+}
+
+.events-root .evx-art-tilt {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.events-root .evx-art-tilt img {
+  max-width: none;
+  visibility: hidden;
+}
+
+.events-root .evx-art-tilt img.is-shown {
+  visibility: inherit;
+}
+
+@keyframes evx-float {
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-root .evx-art-float { animation: none; }
+  .events-root .evx-art-glow,
+  .events-root .evx-art.is-lit .evx-art-glow,
+  .events-root .evx-art-tilt { transition: none; }
 }

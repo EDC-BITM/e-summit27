@@ -1,4 +1,4 @@
-/* Shared by the page and the grains: when the last event is left behind. */
+/* When the last event is left behind. */
 
 /** The last event is gone after this much of the window. */
 const LEAVES_IN = 0.23;

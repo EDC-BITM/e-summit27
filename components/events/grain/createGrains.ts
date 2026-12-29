@@ -1,17 +1,15 @@
-/* The grain storm: fine matte powder that spells the word and then rests as a ribbon. One set of
-   GPU points; all movement and light is worked out in the vertex shader. */
+/* The grain storm: fine matte powder that spells the word, rests as a ribbon beside the title, and spells
+   the closing line at the end of the page. While the events are on screen it rests. One set of GPU points; all movement and light is worked out in the vertex shader. */
 
 import {
   BufferAttribute,
   BufferGeometry,
   DepthTexture,
-  GLSL3,
   HalfFloatType,
   LinearFilter,
   Matrix3,
   Matrix4,
   Mesh,
-  NearestFilter,
   NoBlending,
   OrthographicCamera,
   PerspectiveCamera,
@@ -33,17 +31,15 @@ import { readPalette } from "./palette";
 import type { Panel } from "./panel";
 import { createGrainPicture } from "./picture";
 import { createQuality } from "./quality";
-import { CAPTURE_FRAGMENT, CAPTURE_VERTEX, CASTER_VERTEX, GRAIN_FRAGMENT, GRAIN_VERTEX, SPACE } from "./shaders";
-import { stanceOf, type ShapeName } from "./objects";
-import { LEAN, loadShape, MOST_PARTS, SHAPE_TEXTURE_WIDTH, sorted, turned, type Cloud } from "./shapes";
+import { CASTER_VERTEX, GRAIN_FRAGMENT, GRAIN_VERTEX, SPACE } from "./shaders";
+import { sorted } from "./seats";
 import { ease, grainMoment, GUST_AT, TITLE_AT } from "./timeline";
-import { FADE } from "./transition";
 
 export type Box = { left: number; right: number; top: number; bottom: number };
 
 const PHONE_WIDTH = 860;
 const DEVICE = {
-  desktop: { grains: 120_000, ratio: 2, size: 0.0135, shadow: 1024, least: 1.8 },
+  desktop: { grains: 120_000, ratio: 2, size: 0.0135, shadow: 1024, least: 2 },
   phone: { grains: 30_000, ratio: 2, size: 0.0098, shadow: 512, least: 2.9 },
 };
 const MOST_PIXELS = 4_500_000;
@@ -62,33 +58,23 @@ const PATHS = {
   // Between the numbers and the line-up, up the free right side, and out over the title.
   phone: [[-1.35, -0.19, -0.3], [0.25, -0.16, 0.1], [0.95, 0.2, 0], [0.82, 0.72, 0.3], [-0.2, 0.86, 0.1], [-1.35, 0.78, -0.4]],
 };
-/** Seconds from one object to the next. */
-const MOVE = 0.9;
-/** The most the grains may hurry when the page jumps, in whole trips from hero to panel per second. */
+/** How fast the hero's light may go out when the page jumps, in whole ways from the hero to the events per second. */
 const HURRY = 3.6;
-/** Back up it goes faster, and it sets off early: the hero must not wait for its ribbon. */
+/** Back up it goes faster, and it sets off early: the hero must not wait for its light. */
 const HURRY_HOME = 9;
 const FORESIGHT = 0.12;
-/** The same between the last object and the closing line, and how it stands: turned a little, so that its depth shows. */
-const HURRY_CLOSE = 1.9;
-/** The last object breaks up much faster, and the finished line is blown away in this many seconds. */
-const HURRY_LEAVE = 4.2;
+/** The finished line is gone in this many seconds. */
 const BLOWN_IN = 1;
+/** How the line stands: turned a little, so that its depth shows. The mouse turns it a little more. */
 const LINE_TURN = { x: 0.2, y: -0.08, rise: 0.5 };
+const LEAN = { x: 0.13, y: 0.1 };
 /** The line waits here in the window until the page brings its place up to it. */
 const LINE_WAITS = 0.78;
 /** Size of a grain on the line, compared with the distance to its neighbours. */
 const LINE_GRAIN = 1.25;
-/** Milliseconds before a failed download is tried again. */
-const TRY_AGAIN = 8000;
-/** Size of a grain on an object, compared with the distance to its neighbours. */
-const SHAPE_GRAIN = 2.15;
-/** With fades: seconds for the old object to go and for the new one to come, and how far that one moves up. */
+/** Seconds for the ribbon or the line to go, and for the other one to come. */
 const FADE_OUT = 0.18;
 const FADE_IN = 0.3;
-const RISE = 8;
-/** An event must stay the active one this long before its object comes: on a fast scroll only the last one does. */
-const CALM_FOR = 0.15;
 /** The panel is in place this many pixels early, and has left its place this many pixels further up. */
 const [IN_PLACE, OUT_OF_PLACE] = [12, 50];
 /** The page's own closing text comes and goes in this many seconds, never together with the grains. */
@@ -97,8 +83,6 @@ const [TEXT_IN, TEXT_OUT] = [0.35, 0.15];
 const GATHER = 1.1;
 const EYE = 13;
 const TALL = EYE * Math.tan((15 * Math.PI) / 180);
-
-export type Subject = ShapeName | "ribbon";
 
 function randomFrom(seed: number) {
   return () => {
@@ -187,16 +171,8 @@ export async function createGrains(host: HTMLElement, options: {
   const key = new Vector3();
   const heroLight = new Vector3();
   const sun = new OrthographicCamera(-1, 1, 1, -1, 4, 40);
-  const shadow = new WebGLRenderTarget(device.shadow * 2, device.shadow);
-  shadow.depthTexture = new DepthTexture(device.shadow * 2, device.shadow);
-  /** Two notebooks of where every grain was: one is read while the other is written. */
-  const notebook = () =>
-    new WebGLRenderTarget(SHAPE_TEXTURE_WIDTH, Math.ceil(total / SHAPE_TEXTURE_WIDTH), {
-      count: 3, type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false,
-    });
-  const notes = [notebook(), notebook()];
-  // Fades never write in them, but their size also tells every grain where to look up its seat.
-  if (FADE) renderer.initRenderTarget(notes[0]);
+  const shadow = new WebGLRenderTarget(device.shadow, device.shadow);
+  shadow.depthTexture = new DepthTexture(device.shadow, device.shadow);
   const airMap = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, depthBuffer: false });
 
   const air = {
@@ -208,7 +184,6 @@ export async function createGrains(host: HTMLElement, options: {
     uQuiet: { value: new Vector4() },
     uFirst: { value: 1 },
     uSecond: { value: new Vector4(0, 0, 1, 0) },
-    uBehind: { value: 0 },
     uGlow: { value: palette.glow },
   };
   const place = {
@@ -222,24 +197,6 @@ export async function createGrains(host: HTMLElement, options: {
     uSpread: { value: 1 },
     uNarrow: { value: phone ? 0.5 : 1 },
     uPath: { value: Array.from({ length: 6 }, () => new Vector3()) },
-    uFlow: { value: 0 },
-    uGates: { value: [new Vector3(), new Vector3()] },
-    uGateWide: { value: 0.1 },
-    uSlot: { value: new Vector3() },
-    uMove: { value: MOVE },
-    uSolid: { value: 0 },
-    uShapeAt: { value: null as Texture | null },
-    uShapeNormal: { value: null as Texture | null },
-    uFromAt: { value: (notes[0]?.textures[0] ?? null) as Texture | null },
-    uFromNormal: { value: (notes[0]?.textures[1] ?? null) as Texture | null },
-    uFromSpeed: { value: (notes[0]?.textures[2] ?? null) as Texture | null },
-    uShapeTurn: { value: new Matrix3() },
-    uHover: { value: new Vector3() },
-    uShapeSize: { value: 1 },
-    uPart: { value: Array.from({ length: MOST_PARTS }, () => new Matrix4()) },
-    uBends: { value: 0 },
-    uBend: { value: new Vector4() },
-    uDust: { value: new Vector3(1, 0, 0) },
     uLeave: { value: 0 },
     uClose: { value: 0 },
     uDrift: { value: 0 },
@@ -248,18 +205,16 @@ export async function createGrains(host: HTMLElement, options: {
     uLineTurn: { value: new Matrix3() },
     uLineSize: { value: 1 },
     uLineWide: { value: 1 },
-    uLineSlot: { value: new Vector3() },
-    uFade: { value: FADE ? 1 : 0 },
     uShown: { value: 1 },
   };
   const look = {
-    uSize: { value: new Vector3(device.size, 1, 1) },
-    uShift: { value: [new Vector2(), new Vector2(), new Vector2()] },
+    uSize: { value: new Vector2(device.size, 1) },
+    uShift: { value: [new Vector2(), new Vector2()] },
     uPixels: { value: 1 },
     uKeep: { value: 1 },
     uClear: { value: Array.from({ length: MAX_CLEAR }, () => new Vector4()) },
     uClearOn: { value: new Array<number>(MAX_CLEAR).fill(0) },
-    /** How softly the grains thin out above and below each text: loose ones, and those on an object. */
+    /** How softly the grains thin out above and below each text: loose ones, and those on the line. */
     uClearSoft: { value: Array.from({ length: MAX_CLEAR }, () => new Vector2(0.07, 0.07)) },
     uClearAhead: { value: new Array<number>(MAX_CLEAR).fill(0) },
     uLeast: { value: device.least },
@@ -267,15 +222,12 @@ export async function createGrains(host: HTMLElement, options: {
     uSlide: { value: 0 },
     uMark: { value: new Vector4(-9, -9, -9, -9) },
     uMarkOn: { value: 0 },
-    uShadowMatrix: { value: [new Matrix4(), new Matrix4()] },
+    uShadowMatrix: { value: new Matrix4() },
     uShadow: { value: shadow.depthTexture },
-    uKey: { value: [key, new Vector3(-0.68, 0.62, 0.40).normalize()] },
+    uKey: { value: key },
     uFog: { value: 0 },
     uAirMap: { value: airMap.texture },
     uRamp: { value: palette.ramps },
-    uHot: { value: palette.hot },
-    uBright: { value: 1 },
-    uSpare: { value: 0 },
   };
   const powder = new ShaderMaterial({
     uniforms: { ...place, ...look },
@@ -285,19 +237,9 @@ export async function createGrains(host: HTMLElement, options: {
     alphaToCoverage: true,
   });
   const caster = new ShaderMaterial({
-    uniforms: { ...place, uShadowMatrix: look.uShadowMatrix, uDot: { value: new Vector2(2.5, 3.6) } },
+    uniforms: { ...place, uShadowMatrix: look.uShadowMatrix, uDot: { value: 2.5 } },
     vertexShader: CASTER_VERTEX,
     fragmentShader: `void main() { gl_FragColor = vec4(1.0); }`,
-  });
-
-  const writer = new ShaderMaterial({
-    uniforms: place,
-    vertexShader: CAPTURE_VERTEX,
-    fragmentShader: CAPTURE_FRAGMENT,
-    glslVersion: GLSL3,
-    blending: NoBlending,
-    depthTest: false,
-    depthWrite: false,
   });
 
   const haze = new FullScreenQuad(
@@ -343,43 +285,7 @@ export async function createGrains(host: HTMLElement, options: {
     picture.setSize(size.x, size.y);
     airMap.setSize(size.x >> 2, size.y >> 2);
   };
-  // ---- What the panel shows ----
-  let subject: Subject = "ribbon";
-  let wanted: Subject = "ribbon";
   let disposed = false;
-  const shapes = new Map<ShapeName, Cloud>();
-  const loading = new Map<ShapeName, Promise<void>>();
-  const stop = new AbortController();
-  /** When a download failed, so that it is not asked for again on every frame. */
-  const failed = new Map<ShapeName, number>();
-  /** Fetches an object, once. If that fails, the calm ribbon stays, and it is tried again after a while. */
-  const load = (name: ShapeName) => {
-    if (shapes.has(name)) return Promise.resolve();
-    const known = loading.get(name);
-    if (known) return known;
-    if (performance.now() - (failed.get(name) ?? -Infinity) < TRY_AGAIN) return Promise.resolve();
-    const work = loadShape(name, !phone, total, order, random, stop.signal)
-      .then((cloud) => {
-        if (disposed) {
-          cloud.at.dispose();
-          cloud.normal.dispose();
-          return;
-        }
-        renderer.initTexture(cloud.at);
-        renderer.initTexture(cloud.normal);
-        shapes.set(name, cloud);
-        quality.settle();
-        // A held picture does not come back by itself.
-        if (still && wanted === name) {
-          finish();
-          draw();
-        }
-      })
-      .catch(() => void failed.set(name, performance.now()))
-      .finally(() => loading.delete(name));
-    loading.set(name, work);
-    return work;
-  };
   // ---- The closing line ----
   let closing: Closing | null = null;
   let line: Line | null = null;
@@ -388,51 +294,34 @@ export async function createGrains(host: HTMLElement, options: {
   let close = 0;
   let drift = 0;
   let shown = -1;
-  // ---- With fades ----
-  /** What the grains are at the moment. They are only ever one of these. */
+  /** What the grains are at the moment: only ever one of these, and nothing while the panel shows the events. */
   let role: "hero" | "panel" | "line" = "hero";
-  /** 0 to 1 as it fades in, the same for its last few pixels up, and how much the scroll leaves of the hero's ribbon. */
+  /** 0 to 1 as it fades in, and how much the scroll leaves of the hero's ribbon. */
   let faded = 1;
-  let arrived = 1;
   let ribbon = 1;
-  /** Seconds since the wanted object changed; how much of the page's own closing text is seen; the light behind an object. */
-  let wantedFor = 9;
+  /** How much of the page's own closing text is seen. */
   let text = 0;
-  let behind = 0;
   /** What the grains should be, where the page is now. */
   const roleAt = (goal: number): typeof role => {
-    if (!panel) return "hero";
-    if (held !== null) return held ? "panel" : "hero";
+    if (!panel || still) return "hero";
     if (closing?.gone()) return "line";
     const missing = panel.top * (1 - Math.min(1, goal * 1.02));
     return missing < (role === "panel" ? OUT_OF_PLACE : IN_PLACE) ? "panel" : "hero";
   };
-  /** Takes on another role, unseen. False while its object or its letters are not there yet. */
+  /** Takes on another role, unseen. False while the letters of the line are not there yet. */
   const become = (next: typeof role) => {
-    if (next === "panel") {
-      if (wanted === "ribbon") return false;
-      if (!shapes.has(wanted)) {
-        void load(wanted);
-        return false;
-      }
-      send(wanted);
-    }
     if (next === "line" && !lineReady()) return false;
     role = next;
     close = drift = 0;
     return true;
   };
   const fade = (dt: number, goal: number) => {
-    wantedFor += dt;
     const next = roleAt(goal);
-    const right = next === role && (role !== "panel" || wanted === subject);
-    if (right) faded = Math.min(1, faded + dt / FADE_IN);
+    if (next === role) faded = Math.min(1, faded + dt / FADE_IN);
     else {
       faded = Math.max(0, faded - dt / FADE_OUT);
-      if (faded === 0 && (next !== "panel" || wantedFor > CALM_FOR)) become(next);
+      if (faded === 0) become(next);
     }
-    if (right || faded === 0) arrived = faded;
-    if (role === "panel" && right && faded === 1) built += dt;
 
     // The closing line: grains, then nothing, then the page's own text; and the same way back.
     const ready = lineReady();
@@ -454,10 +343,9 @@ export async function createGrains(host: HTMLElement, options: {
     }
     const off = next === "line" && ready ? 1 : 0;
     leave += Math.min(dt / 0.7, Math.max(-dt / 0.35, off - leave));
-    behind += ((next === "line" ? 0 : 0.55) - behind) * (1 - Math.exp(-dt * 7));
   };
   const lineKey = () => closing?.lines.join("|") ?? "";
-  /** One more step of the line, like an object. */
+  /** One more step of the line: it is made in short pieces. */
   const lineMore = () => {
     if (!closing || line?.key === lineKey()) return;
     lineWork ??= buildLine(closing.lines, family, total, order, random);
@@ -479,117 +367,21 @@ export async function createGrains(host: HTMLElement, options: {
     if (!closing || !line) return;
     place.uLineSize.value = (closing.letter / LETTER) * ((2 * TALL) / height);
     place.uLineWide.value = line.reach * place.uLineSize.value;
-    look.uSize.value.z = LINE_GRAIN * line.step * place.uLineSize.value;
+    look.uSize.value.y = LINE_GRAIN * line.step * place.uLineSize.value;
   };
-  let move = MOVE;
-  /** Seconds since the current object was finished. */
-  let built = 0;
+  /** For reduced motion: one finished picture of the hero. */
   let still = false;
-  /** Held by the preview and by reduced motion; otherwise the scroll decides. */
-  let held: number | null = null;
+  /** How far the visitor is from the hero to the events, 0 to 1; follows the scroll. */
   let flow = 0;
   const lean = new Vector2();
   const leanTo = new Vector2();
-  let open = notes.length - 1;
-
-  /** Sends every grain to a new object, from wherever it is right now. */
-  const send = (next: Subject) => {
-    if (notes.length && !FADE) {
-      const page = notes[open];
-      grains.material = writer;
-      sky.visible = false;
-      pose();
-      renderer.setRenderTarget(page);
-      renderer.render(scene, camera);
-      sky.visible = true;
-      place.uFromAt.value = page.textures[0];
-      place.uFromNormal.value = page.textures[1];
-      place.uFromSpeed.value = page.textures[2];
-      open = 1 - open;
-    }
-    subject = next;
-    move = still || FADE ? MOVE : 0;
-    built = 0;
-    const cloud = next === "ribbon" ? null : shapes.get(next);
-    place.uSolid.value = cloud ? 1 : 0;
-    if (cloud) {
-      place.uShapeAt.value = cloud.at;
-      place.uShapeNormal.value = cloud.normal;
-    }
-    fit();
-  };
-  /** The wanted object, ready at once. */
-  const finish = () => {
-    if (wanted !== "ribbon" && !shapes.has(wanted)) void load(wanted);
-    else if (wanted !== subject) send(wanted);
-  };
-  /** The size of the object in the free space. */
-  const fit = () => {
-    if (!panel) return;
-    const cloud = subject === "ribbon" ? null : shapes.get(subject);
-    // One size for all of them, so that nothing jumps when they change.
-    place.uShapeSize.value = ((Math.min(panel.height, panel.width * 1.08) * 0.455) / height) * 2 * TALL;
-    middle.set(0, 0);
-    scaleTo = 0.945;
-    if (cloud) {
-      const { free } = panel;
-      const { left, right, top, bottom } = cloud.bounds;
-      const pixel = (2 * TALL) / height;
-      const big = Math.min((free.right - free.left) / (right - left), (free.bottom - free.top) / (top - bottom));
-      scaleTo = (big * pixel) / place.uShapeSize.value;
-      middle.set(
-        (free.left + free.right) / 2 - panel.x - (big * (left + right)) / 2,
-        panel.y - (free.top + free.bottom) / 2 - (big * (top + bottom)) / 2
-      ).multiplyScalar(pixel);
-    }
-    // Where they lie very close, smaller grains keep the finest gaps open.
-    const near = cloud?.step ?? 0.008;
-    look.uSize.value.y = SHAPE_GRAIN * (subject === "ribbon" ? 1 : (stanceOf(subject).grain ?? 1)) * (near < 0.0032 ? 0.78 : 1) * near * scaleTo * place.uShapeSize.value;
-  };
-  let scaleTo = 1;
-  /** From the middle of the panel to the object's own middle. */
-  const middle = new Vector2();
-  /** How the object stands at this moment. */
-  const pose = () => {
-    place.uMove.value = move;
-    place.uFlap.value = flap;
-    if (subject === "ribbon") return;
-    const cloud = shapes.get(subject);
-    if (!cloud) return;
-    const stance = stanceOf(subject);
-    const t = still ? 99 : built;
-    const calm = still ? 0 : ease(0, FADE ? 2 : 1.2, built);
-    // Comes up the last few pixels as it fades in.
-    const below = FADE && !still ? RISE * (1 - arrived) ** 2 * ((2 * TALL) / height) : 0;
-    const slow = FADE ? 0.6 : 1;
-    place.uShapeTurn.value.setFromMatrix4(turned(stance, lean.x * LEAN.x, lean.y * LEAN.y)).multiplyScalar(scaleTo);
-    const bob = calm * slow * (stance.hover ?? 0) * place.uShapeSize.value * scaleTo;
-    place.uHover.value.set(middle.x + 0.4 * Math.sin(built * 0.9 * slow) * bob, middle.y - below + Math.sin(built * 1.35 * slow) * bob, 0);
-    // Its own quiet movement, once it is there.
-    place.uPart.value.forEach((matrix) => matrix.identity());
-    place.uBends.value = stance.bends ?? 0;
-    place.uDust.value.set(...stance.dust);
-    const { parts, middles, line } = cloud;
-    (FADE ? (stance.quiet ?? stance.move) : stance.move)?.({ t, calm, bend: place.uBend.value, middles, line, part: (name, matrix) => place.uPart.value[parts.indexOf(name)]?.copy(matrix) });
-    // The light swings round to where this object wants it.
-    look.uKey.value[1].lerp(new Vector3(...stance.light).normalize(), still ? 1 : ease(0.2, 0.9, move)).normalize();
-    const near = still ? 1 : ease(0.2, 0.9, move);
-    look.uBright.value += ((stance.bright ?? 1) - look.uBright.value) * near;
-    look.uSpare.value += ((stance.spare ?? 0) - look.uSpare.value) * near;
-  };
-
   /** Where the canvas starts and whether it sticks. The page itself never moves. */
   const putCanvas = () => {
     if (panel && !still) host.dataset.at = "page";
-    else if (panel?.strip) delete host.dataset.at;
-    else if (panel && held === 1) {
-      host.style.setProperty("--evx-panel-top", `${panel.top}px`);
-      host.style.setProperty("--evx-panel-end", `${panel.end ?? 0}px`);
-      host.dataset.at = "panel";
-    } else delete host.dataset.at;
+    else delete host.dataset.at;
   };
 
-    let limit = device.ratio;
+  let limit = device.ratio;
   let panel: Panel | null = null;
   const clip = (b: Box, gap: number) =>
     new Vector4(
@@ -641,16 +433,12 @@ export async function createGrains(host: HTMLElement, options: {
       on: i < 2 ? "early" : "late",
     }));
     if (panel) {
-      const { pin, chapters, gutter } = panel;
+      const { pin, chapters } = panel;
       keep.push(
         { box: clip(pin, 2), with: "pin", on: "flow" },
         { box: clip(chapters, 2), with: "page", on: "flow" },
         { box: clip({ left: 0, right: width, top: height, bottom: height * 2 }, 0), with: "edge", on: "flow" }
       );
-      const at = (x: number, y: number, to: Vector3) => to.set(((x / width) * 2 - 1) * wide, (1 - (y / height) * 2) * tall, 0);
-      at(gutter.x, gutter.top, place.uGates.value[0]);
-      at(gutter.x, gutter.bottom, place.uGates.value[1]);
-      place.uGateWide.value = ((gutter.width * 0.27) / width) * 2 * wide;
     }
     if (closing) {
       // The buttons under the line. The box is moved to where they are, so only its size counts here.
@@ -659,17 +447,16 @@ export async function createGrains(host: HTMLElement, options: {
     }
     keep = keep.slice(-MAX_CLEAR);
     look.uClearCount.value = keep.length;
-    fit();
     putCanvas();
   };
-  const aimSun = (which: 0 | 1, from: Vector3, middle: Vector3, reach: number) => {
+  const aimSun = (from: Vector3, middle: Vector3, reach: number) => {
     sun.left = sun.bottom = -reach;
     sun.right = sun.top = reach;
     sun.updateProjectionMatrix();
     sun.position.copy(middle).addScaledVector(from, 20);
     sun.lookAt(middle);
     sun.updateMatrixWorld();
-    look.uShadowMatrix.value[which]
+    look.uShadowMatrix.value
       .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
       .multiply(sun.projectionMatrix)
       .multiply(sun.matrixWorldInverse);
@@ -701,7 +488,7 @@ export async function createGrains(host: HTMLElement, options: {
     lead = next * step > 0 ? Math.sign(next) * Math.min(Math.abs(next), Math.abs(step)) : 0;
     step = next;
   };
-  /** Slides hero and panel to where the page has them, and reads how far the visitor is between them. */
+  /** Slides hero and line to where the page has them, and reads how far the visitor is on the way to the events. */
   const follow = () => {
     const canvas = renderer.domElement.getBoundingClientRect().top;
     const root = host.parentElement?.getBoundingClientRect().top ?? 0;
@@ -713,16 +500,9 @@ export async function createGrains(host: HTMLElement, options: {
     const up = (px: number) => (px / height) * 2;
     const heroUp = panel ? Math.min(soon, panel.top * 1.1) : 0;
     look.uShift.value[0].set(0, up(heroUp));
-    if (panel) {
-      look.uShift.value[1].set((panel.x / width) * 2 - 1, 1 - up(panel.y + pinned));
-      const [hero, slot] = look.uShift.value;
-      place.uSlot.value.set((slot.x - hero.x) * TALL * camera.aspect, (slot.y - hero.y) * TALL, 0);
-    }
     if (closing) {
       const { x, y } = closing.middle();
-      const at = look.uShift.value[2].set((x / width) * 2 - 1, 1 - up(Math.min(y - canvas, height * LINE_WAITS)));
-      const [hero] = look.uShift.value;
-      place.uLineSlot.value.set((at.x - hero.x) * TALL * camera.aspect, (at.y - hero.y) * TALL, 0);
+      look.uShift.value[1].set((x / width) * 2 - 1, 1 - up(Math.min(y - canvas, height * LINE_WAITS)));
     }
     const buttons = closing ? -up(closing.buttons().top - canvas) : 0;
     keep.forEach(({ box, with: held, on }, i) => {
@@ -734,7 +514,7 @@ export async function createGrains(host: HTMLElement, options: {
       const more = Math.abs(ahead);
       if (held === "page" && on === "flow") look.uClear.value[i].y = Math.min(look.uClear.value[i].y, stripFoot);
       look.uClearSoft.value[i].set((on === "flow" ? (stripFoot < 9 ? 0.06 : 0.34) : 0.07) + more, on === "flow" ? 0.012 : 0.07 + more);
-      // Objects move with the text and keep their distance by themselves; only loose grains need the extra room.
+      // The line moves with the text and keeps its distance by itself; only loose grains need the extra room.
       look.uClearAhead.value[i] = on === "flow" ? ahead : 0;
     });
     return panel ? Math.min(1, Math.max(0, scrolled / (panel.top * 1.02))) : 0;
@@ -751,24 +531,12 @@ export async function createGrains(host: HTMLElement, options: {
 
     light.set(...mood.light).lerp(heroLight, hero);
     const seen = light.clone().project(camera);
-    const [heroShift, slotShift] = look.uShift.value;
+    const [heroShift, lineShift] = look.uShift.value;
     core.set((seen.x + heroShift.x) * 0.5 + 0.5, (seen.y + heroShift.y) * 0.5 + 0.5);
     air.uFirst.value = 1 - ease(0.1, 0.95, flow);
-    if (panel) {
-      air.uSecond.value.set(slotShift.x * 0.5 + 0.5, slotShift.y * 0.5 + 0.5, (0.36 * panel.height) / height, ease(0.25, 1, flow));
-      if (leave > 0 && closing) {
-        const k = ease(0, 1, leave);
-        const at = look.uShift.value[2];
-        const there = new Vector4(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, phone ? 0.24 : 0.42, 0.7 + 0.5 * close - 0.4 * drift);
-        if (FADE) {
-          // One light goes out before the other comes up; it never travels.
-          const { value } = air.uSecond;
-          if (leave > 0.5) value.copy(there);
-          value.w *= leave > 0.5 ? ease(0.5, 1, leave) : 1 - ease(0, 0.5, leave);
-        } else air.uSecond.value.lerp(there, k);
-      }
-      air.uBehind.value = FADE ? (still ? 0.55 * place.uSolid.value : behind) : 0.55 * place.uSolid.value * (1 - leave);
-    }
+    // The closing line has its own light. It comes up once the grains are there.
+    if (leave > 0.5) air.uSecond.value.set(lineShift.x * 0.5 + 0.5, lineShift.y * 0.5 + 0.5, phone ? 0.24 : 0.42, (0.7 + 0.5 * close - 0.4 * drift) * ease(0.5, 1, leave));
+    else air.uSecond.value.w = 0;
     air.uTime.value = flap;
     air.uAir.value.set(...mood.air);
     air.uWide.value = mood.wide;
@@ -792,22 +560,19 @@ export async function createGrains(host: HTMLElement, options: {
     look.uFog.value = mood.fog;
 
     key.set(...mood.key).normalize();
-    aimSun(0, key, new Vector3((phone ? 0 : 3) * hero, 0, 0), mood.reach);
-    const reach = place.uShapeSize.value * Math.max(1.3, scaleTo * 1.3) + middle.length();
-    if (panel) aimSun(1, look.uKey.value[1], new Vector3(), reach);
-
+    aimSun(key, new Vector3((phone ? 0 : 3) * hero, 0, 0), mood.reach);
     const f = picture.finish;
     const mix = (a: number, b: number) => a + (b - a) * flow;
     f.uEdges.value = mix(mood.edges, 1);
     f.uFade.value = restingFor >= 0 ? ease(0, 0.9, restingFor) : 1;
     f.uFloor.value.set(...(phone ? [2 - 1.42 * hero, 3 - 2.2 * hero] : [2 - 1.3 * hero, 3 - 2.06 * hero]));
-    // The hero fades into the page at its foot; that line moves out of the way as the ribbon runs down.
+    // The hero fades into the page at its foot; that line moves out of the way on the way down.
     f.uFloor.value.addScalar(flow * 4);
     // Where the line-up ends, the canvas ends too: fade into the page before that edge.
     if (panel && ending > 0) f.uFloor.value.set(0.8 + 0.25 * (1 - ending), 1 + 0.25 * (1 - ending));
   };
 
-  /** The strip is a window onto the picture behind it, so an object can never slip out of it. */
+  /** The strip is a window onto the picture behind it. */
   const ground = `#${palette.ground.getHexString()}`;
   const showStrip = (from: number) => {
     const out = panel?.strip && options.strip?.getContext("2d");
@@ -820,51 +585,32 @@ export async function createGrains(host: HTMLElement, options: {
   };
   const draw = () => {
     foresee();
-    if (still && panel?.strip) {
-      // Nothing moves, so the strip gets its picture once, and then the hero gets its own.
-      finish();
-      const offset = panel.offset;
-      panel.offset = () => renderer.domElement.getBoundingClientRect().top;
-      paint(1);
-      showStrip(0);
-      panel.offset = offset;
-      paint(0);
-      return;
-    }
-    paint(held);
+    paint();
     if (panel?.strip) showStrip(panel.offset() - renderer.domElement.getBoundingClientRect().top);
   };
-  const paint = (held: number | null) => {
+  const paint = () => {
     const goal = follow();
     movedBy = [...nowBy];
-    if (held !== null) flow = held;
-    else if (jump) flow = goal;
-    if (FADE) {
-      if (held !== null) {
-        role = held ? "panel" : "hero";
-        if (still) faded = arrived = 1;
-      } else if (jump) {
-        // The page is already somewhere: be there at once, or fade in as soon as the object has arrived.
-        const next = roleAt(goal);
-        const there = next === role || become(next);
-        faded = arrived = there ? 1 : 0;
-        leave = role === "line" ? 1 : 0;
-        if (role === "line") {
-          close = closing!.goal();
-          drift = text = closing!.said() ? 1 : 0;
-        }
+    if (still) {
+      flow = 0;
+      role = "hero";
+      faded = 1;
+    } else if (jump) {
+      // The page is already somewhere: be there at once.
+      flow = goal;
+      const next = roleAt(goal);
+      faded = next === role || become(next) ? 1 : 0;
+      leave = role === "line" ? 1 : 0;
+      if (role === "line") {
+        close = closing!.goal();
+        drift = text = closing!.said() ? 1 : 0;
       }
-      const gone = panel ? Math.min(1, goal * 1.02) : 0;
-      ribbon = 1 - ease(0.06, 0.72, gone);
-    } else if (jump && lineReady()) {
-      leave = closing!.leave();
-      close = closing!.goal();
-      drift = closing!.said() ? 1 : 0;
     }
+    ribbon = 1 - ease(0.06, 0.72, panel ? Math.min(1, goal * 1.02) : 0);
     jump = false;
-    place.uLeave.value = still ? 0 : FADE ? (role === "line" ? 1 : 0) : leave;
+    place.uLeave.value = role === "line" ? 1 : 0;
     place.uClose.value = still ? 0 : close;
-    place.uShown.value = still ? 1 : faded * (role === "hero" ? ribbon : 1);
+    place.uShown.value = still ? 1 : role === "panel" ? 0 : faded * (role === "hero" ? ribbon : 1);
     place.uDrift.value = drift;
     if (close > 0 && closing) {
       const settle = ease(0.35, 1, close);
@@ -875,10 +621,8 @@ export async function createGrains(host: HTMLElement, options: {
       place.uLineTurn.value.setFromMatrix4(m);
     }
     // The real line stands in whenever the grains do not spell it.
-    const seen = Math.round((lineReady() ? (FADE ? ease(0, 1, text) : ease(0.16, 0.62, drift)) : 1) * 100) / 100;
+    const seen = Math.round((lineReady() ? ease(0, 1, text) : 1) * 100) / 100;
     if (seen !== shown) options.onLine?.((shown = seen), lineReady());
-    place.uFlow.value = FADE ? (role === "panel" ? 1 : 0) : flow;
-    pose();
     compose(goal);
 
     renderer.setRenderTarget(airMap);
@@ -904,14 +648,7 @@ export async function createGrains(host: HTMLElement, options: {
   let ending = 0;
   const change = (dt: number) => {
     if (!panel) return;
-    if (!FADE && wanted !== subject) {
-      // An early visitor: the ribbon stands in until the object has arrived.
-      if (wanted !== "ribbon" && !shapes.has(wanted)) {
-        void load(wanted);
-        if (subject !== "ribbon") send("ribbon");
-      } else send(wanted);
-    }
-    // Follows the scroll closely, but never tears across the screen when the page jumps.
+    // Follows the scroll closely, but never flashes when the page jumps.
     const goal = follow();
     speed += (Math.min(0, (goal - before) / Math.max(dt, 0.004)) - speed) * (1 - Math.exp(-dt * 30));
     before = goal;
@@ -919,28 +656,11 @@ export async function createGrains(host: HTMLElement, options: {
     const by = (Math.max(0, goal + speed * FORESIGHT * home) - flow) * (1 - Math.exp(-dt * (14 + 16 * home)));
     flow += Math.min(dt * HURRY, Math.max(-dt * HURRY_HOME, by));
     if (Math.abs(goal - flow) < 0.0005 && home < 0.01) flow = goal;
-    if (FADE) fade(dt, goal);
-    else if (closing) {
-      const leaves = closing.leave();
-      if (leaves > 0 && !lineReady()) lineMore();
-      const off = lineReady() ? leaves : 0;
-      leave += Math.min(dt * HURRY_LEAVE, Math.max(-dt * HURRY_LEAVE, (off - leave) * (1 - Math.exp(-dt * 24))));
-      if (Math.abs(off - leave) < 0.002) leave = off;
-      const to = lineReady() && leave > 0.5 ? closing.goal() : 0;
-      const step = (to - close) * (1 - Math.exp(-dt * 13));
-      close += Math.min(dt * HURRY_CLOSE, Math.max(-dt * HURRY_CLOSE * 1.6, step));
-      if (Math.abs(to - close) < 0.0005) close = to;
-      // Blown away, or back again, in its own time: it never stops half-way.
-      const said = lineReady() && closing.said();
-      const pace = (dt / BLOWN_IN) * (closing.ending() || close < 0.98 ? 3 : 1);
-      drift = said ? Math.min(1, drift + pace) : Math.max(0, drift - pace);
-    }
-    move = Math.min(MOVE, move + dt);
-    if (!FADE && move > 0.72 && (held ?? flow) > 0.9) built += dt;
+    fade(dt, goal);
     lean.lerp(leanTo, 1 - Math.exp(-dt * 5));
   };
 
-    const startGust = () => {
+  const startGust = () => {
     gust = 0;
     place.uSettled.value = clock;
   };
@@ -979,6 +699,21 @@ export async function createGrains(host: HTMLElement, options: {
     if (ms) quality.frame(ms, !document.hidden && document.hasFocus());
     advance(Math.min(ms, 50) / 1000);
     draw();
+    // The last picture is the plain ground: stop there, until the hero or the closing line is wanted again.
+    if (role === "panel" && flow > 0.95 && leave === 0 && roleAt(follow()) === "panel") {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      asleep = true;
+      host.dataset.asleep = "";
+    }
+  };
+  let asleep = false;
+  const run = () => {
+    if (frame) return;
+    asleep = false;
+    delete host.dataset.asleep;
+    last = 0;
+    frame = requestAnimationFrame(tick);
   };
 
   layout();
@@ -999,18 +734,14 @@ export async function createGrains(host: HTMLElement, options: {
     advance,
     layout() {
       layout();
-      draw();
+      if (!asleep) draw();
     },
-    run() {
-      if (frame) return;
-      last = 0;
-      frame = requestAnimationFrame(tick);
+    run,
+    /** After a scroll: carries on if the grains are needed where the page is now. */
+    wake() {
+      if (asleep && roleAt(follow()) !== "panel") run();
     },
-    /** Loads objects ahead of time, one after the other, so that no change has to wait for its object. */
-    async prepare(names: ShapeName[]) {
-      for (const name of names) if (!disposed && panel) await load(name);
-    },
-    /** The closing line, ahead of time as well. */
+    /** Makes the closing line ahead of time, so that nobody has to wait for it. */
     prepareLine() {
       const more = () => {
         if (disposed || still || !closing || lineReady()) return;
@@ -1018,24 +749,6 @@ export async function createGrains(host: HTMLElement, options: {
         setTimeout(more, 24);
       };
       more();
-    },
-    /** What the panel should show now. */
-    show(next: Subject) {
-      const now = panel ? next : "ribbon";
-      if (now !== wanted) wantedFor = 0;
-      wanted = now;
-      if (held === null) return;
-      finish();
-      if (still) draw();
-    },
-    /** For reduced motion and the preview: everything finished, all in the hero (0) or the panel (1). */
-    hold(at: number, quiet = true) {
-      still = quiet;
-      if (quiet) move = MOVE;
-      held = panel && !panel.strip ? at : 0;
-      if (held) finish();
-      putCanvas();
-      draw();
     },
     /** The mouse, from -1 to 1 each way. */
     leanTowards(x: number, y: number) {
@@ -1055,7 +768,6 @@ export async function createGrains(host: HTMLElement, options: {
     },
     rest(quiet: boolean) {
       still = quiet;
-      if (quiet) held = 0;
       putCanvas();
       time = gust = 60;
       titled = true;
@@ -1066,7 +778,6 @@ export async function createGrains(host: HTMLElement, options: {
     },
     dispose() {
       disposed = true;
-      stop.abort();
       cancelAnimationFrame(frame);
       picture.dispose();
       airMap.dispose();
@@ -1075,14 +786,8 @@ export async function createGrains(host: HTMLElement, options: {
       shadow.depthTexture?.dispose();
       shadow.dispose();
       dust.dispose();
-      shapes.forEach((cloud) => {
-        cloud.at.dispose();
-        cloud.normal.dispose();
-      });
       line?.at.dispose();
       line?.normal.dispose();
-      notes.forEach((page) => page.dispose());
-      writer.dispose();
       powder.dispose();
       caster.dispose();
       sky.geometry.dispose();

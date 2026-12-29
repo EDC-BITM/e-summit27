@@ -1,9 +1,8 @@
 /* The closing line, as places for the grains. It lies exactly over the page's own heading. */
 
 import type { DataTexture } from "three";
-import { leftBehind } from "./leaving";
 import { LINES, placeLetters } from "./letters";
-import { seatTextures, sorted } from "./shapes";
+import { seatTextures, sorted } from "./seats";
 
 /** One letter size, in the line's own units: the same proportions as the opening word. */
 export const LETTER = 2.3;
@@ -21,9 +20,7 @@ export type Closing = {
   middle: () => { x: number; y: number };
   /** The buttons below it, right now. */
   buttons: () => DOMRect;
-  /** 0 to 1 as the last event is scrolled away: its object breaks up and is gone at 1. */
-  leave: () => number;
-  /** With fades: the visitor has scrolled on from the last event, and the panel's text is going. */
+  /** The visitor has scrolled on from the last event, and the panel's text is going. */
   gone: () => boolean;
   /** How far the closing section has come up: at 1 the grains spell the whole line. */
   goal: () => number;
@@ -40,8 +37,7 @@ export function readClosing(root: HTMLElement, height: number): Closing | null {
   const section = root.querySelector<HTMLElement>(".evx-close");
   const heading = section?.querySelector<HTMLElement>(".evx-close-line");
   const row = section?.querySelector<HTMLElement>(".evx-close-row");
-  const last = root.querySelector<HTMLElement>("#evx-chapters > :last-child");
-  if (!section || !heading || !row || !last) return null;
+  if (!section || !heading || !row) return null;
   const spans = [...heading.querySelectorAll("span")];
   const words = spans.map((span) => span.textContent ?? "");
   const broken = spans.length > 1 && spans[1].offsetTop > spans[0].offsetTop + 4;
@@ -54,7 +50,6 @@ export function readClosing(root: HTMLElement, height: number): Closing | null {
       return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
     },
     buttons: () => row.getBoundingClientRect(),
-    leave: () => leftBehind(last),
     gone: () => root.hasAttribute("data-left"),
     goal: () => Math.min(1, Math.max(0, (STARTS - section.getBoundingClientRect().top / height) / (STARTS - WHOLE))),
     said() {
@@ -67,7 +62,7 @@ export function readClosing(root: HTMLElement, height: number): Closing | null {
   };
 }
 
-/** Seats every grain on the line. The first to leave the last object go furthest out. Pauses at every `yield`. */
+/** Seats every grain on the line. Pauses at every `yield`. */
 export function* buildLine(lines: string[], family: string, total: number, order: Uint32Array, random: () => number): Generator<void, Line> {
   const pen = document.createElement("canvas").getContext("2d");
   if (pen) pen.font = `900 100px ${family}`;

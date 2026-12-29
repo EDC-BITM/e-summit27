@@ -9,12 +9,11 @@ const read = (host: Element, names: string[]) => {
 };
 
 export function readPalette(host: Element) {
-  const [glow, hot, ground] = read(host, ["glow", "grain-key", "ground"]);
+  const [glow, ground] = read(host, ["glow", "ground"]);
   return {
-    /** Each from shade over middle to lit: the objects, the loose ribbons, and the words. */
-    ramps: read(host, ["object", "ribbon", "word"].flatMap((of) => [`${of}-shade`, `${of}-mid`, `${of}-lit`])),
+    /** Each from shade over middle to lit: the loose ribbons, the opening word, and the closing line. */
+    ramps: read(host, ["ribbon", "word", "line"].flatMap((of) => [`${of}-shade`, `${of}-mid`, `${of}-lit`])),
     glow,
-    hot,
     ground,
   };
 }

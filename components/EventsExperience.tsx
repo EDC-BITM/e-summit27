@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef } from "react";
+import { preload } from "react-dom";
 import "@/app_styles/subpages.css";
 import "@/app_styles/events.css";
 import { EventsStorm } from "@/components/events/EventsStorm";
+import { FIRST_PICTURE } from "@/components/events/pictures";
 import { initEventsStory, REGISTER_LINKS } from "@/lib/events-story";
 
 /** Scrolls to the first event, to the same place where it snaps, without touching the address. */
@@ -17,6 +19,7 @@ function backToLineUp() {
 }
 
 export function EventsExperience() {
+  FIRST_PICTURE.forEach(({ href, media }) => preload(href, { as: "image", type: "image/webp", media }));
   const rootRef = useRef<HTMLElement>(null);
 
   const openPage = useCallback(() => {

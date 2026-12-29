@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import type { Storm } from "./grain/createGrains";
 import { readClosing } from "./grain/line";
 import { readPanel } from "./grain/panel";
-import type { ShapeName } from "./grain/objects";
 import { textBoxes } from "./grain/textBoxes";
+import { createPictures } from "./pictures";
 
 const SEEN_KEY = "evx-storm-seen";
 /** If the storm is not ready this long after the page is uncovered, show the page without it. */
@@ -13,17 +13,6 @@ const PATIENCE_MS = 2500;
 const SKIP_MS = 600;
 /** How much of the screen the page-change curtain must have uncovered before the opening starts. */
 const UNCOVERED = 0.2;
-/** The object of each event, by its number. An event without one gets a calm ribbon. */
-const OBJECTS: Partial<Record<number, ShapeName>> = {
-  1: "hourglass",
-  2: "fountain-pen",
-  3: "bull",
-  4: "building-crane",
-  5: "shark",
-  6: "computer",
-  7: "film-camera",
-  8: "cricket-stumps",
-};
 const SKIP_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 function seenBefore() {
@@ -78,8 +67,6 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
     let onScreen = true;
     let patience = 0;
     let resizeFrame = 0;
-    let active = 1;
-    let atStory = false;
     const idle: number[] = [];
     const strip = document.createElement("canvas");
     strip.className = "evx-strip";
@@ -88,11 +75,13 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
     const heading = root.querySelector<HTMLElement>(".evx-close-line");
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // The objects of the events do not need the storm, nor WebGL.
+    const pictures = createPictures(root, reduced);
 
     const open = () => {
       if (stopped || opened) return;
       opened = true;
-      if (!playing) delete host.dataset.haze;
+      delete host.dataset.haze;
       window.clearTimeout(patience);
       SKIP_ON.forEach((type) => window.removeEventListener(type, skip));
       onOpenRef.current();
@@ -112,24 +101,15 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       else storm.pause();
     };
 
-    const show = () => storm?.show(OBJECTS[active] ?? "ribbon");
-    const onActive = (event: Event) => {
-      active = (event as CustomEvent<number>).detail;
-      show();
+    /** The grains rest while the events are on screen; the scroll wakes them for the hero and the closing line. */
+    const wake = () => {
+      if (storm && !reduced && onScreen && !document.hidden) storm.wake();
     };
+    const leaving = new MutationObserver(wake);
     const onMouse = (event: PointerEvent) => {
       if (event.pointerType !== "mouse") return;
       storm?.leanTowards((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
     };
-    // Reduced motion only: the finished picture is either the hero's or the panel's.
-    const story = new IntersectionObserver(
-      ([entry]) => {
-        atStory = entry.isIntersecting || entry.boundingClientRect.top < 0;
-        storm?.hold(atStory ? 1 : 0);
-      },
-      { rootMargin: "0px 0px -50% 0px" }
-    );
-
     const sight = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
       runOrPause();
@@ -157,7 +137,7 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
         textBoxes: (withPin) => textBoxes(root, withPin),
         panel: () => readPanel(root),
         closing: (height) => readClosing(root, height),
-        strip,
+        strip: reduced ? undefined : strip,
         mark: () => document.querySelector(".site-mast__brand")?.getBoundingClientRect() ?? null,
         onLine: (seen, grains) => {
           if (heading) heading.style.opacity = String(seen);
@@ -171,7 +151,6 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
         return;
       }
       storm = made;
-      show();
       if (!opened) {
         // Already at full speed under the curtain, so there is nothing to wait for when it opens.
         storm.wait(true);
@@ -195,11 +174,12 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       window.addEventListener("resize", onResize);
       const pin = root.querySelector(".evx-pin");
       if (pin) sizes.observe(pin);
-      const line = root.querySelector(".evx-story");
-      if (line && reduced) story.observe(line);
+      if (!reduced) {
+        window.addEventListener("scroll", wake, { passive: true });
+        leaving.observe(root, { attributes: true, attributeFilter: ["data-left"] });
+      }
       if (!reduced) window.addEventListener("pointermove", onMouse, { passive: true });
-      // Only once the text is there: the first object right away, the others after it, in the background.
-      idle.push(window.setTimeout(() => storm?.prepare(Object.values(OBJECTS) as ShapeName[]), playing ? 2500 : 200));
+      // Only once the text is there, in the background.
       idle.push(window.setTimeout(() => storm?.prepareLine(), playing ? 5200 : 2800));
     };
 
@@ -210,7 +190,6 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       SKIP_ON.forEach((type) => window.addEventListener(type, skip, { passive: true }));
     }
     document.addEventListener("visibilitychange", runOrPause);
-    root.addEventListener("evx:active", onActive);
     begin().catch(() => {
       // No WebGL: the page works without the storm.
       storm = undefined;
@@ -228,15 +207,16 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       cancelAnimationFrame(resizeFrame);
       sight.disconnect();
       sizes.disconnect();
-      story.disconnect();
       window.removeEventListener("pointermove", onMouse);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", wake);
+      leaving.disconnect();
+      pictures?.dispose();
       strip.remove();
       if (heading) heading.style.opacity = "";
       idle.forEach((id) => window.clearTimeout(id));
       SKIP_ON.forEach((type) => window.removeEventListener(type, skip));
       document.removeEventListener("visibilitychange", runOrPause);
-      root.removeEventListener("evx:active", onActive);
       storm?.dispose();
       delete host.dataset.quality;
       delete host.dataset.ready;
@@ -244,6 +224,7 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       delete host.dataset.plain;
       delete host.dataset.line;
       delete host.dataset.at;
+      delete host.dataset.asleep;
     };
   }, []);
 
