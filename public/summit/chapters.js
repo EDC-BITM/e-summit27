@@ -252,6 +252,12 @@ void main() {
     vec3 px1 = dFdx(vP), px2 = dFdy(vP), r1 = cross(px2, N), r2 = cross(N, px1); float det = dot(px1, r1);
     if (abs(det) > 1e-12) { vec3 sg = (r1 * dot(g, gx) + r2 * dot(g, gy)) / (det * per); N = normalize(N - sg * min(1.0, 1.6 / max(length(sg), 1e-4)) * near); }
     tone *= mix(1.0, ra.y * 2.0, near); rough = mix(rough, clamp(ra.x, 0.2, 1.0), near);
+    float warmDetail = near * clamp(max(vLit, uGold), 0.0, 1.0);
+    if (sf == 6 || sf < 5) {
+      float base = sf == 6 ? 0.52 : 0.82;
+      rough = mix(rough, clamp(base - 0.08 + 1.45 * (ra.x - base), 0.30, 0.96), warmDetail);
+      tone *= 1.0 + warmDetail * clamp(0.52 * (ra.y - 0.5), -0.14, 0.14);
+    }
   }
 #endif
   vec3 V = normalize(uEye - vP); if (dot(N, V) < 0.0) N = normalize(N - 1.02 * dot(N, V) * V);
@@ -301,8 +307,12 @@ void main() {
     vec3 lamp = mix(WARM, vec3(1.0, 0.60, 0.34), 0.50 + 0.45 * skin) * vLit * shade / (d2 + mix(0.075, 0.060, skin));
     c += (tone * mix(0.86, 0.43, skin) + mix(0.007, 0.0, max(hair, skin))) * lamp * (e + 0.13 * (1.0 - skin)) * 0.62;
     // fingers round the stone let some of it through
-    c += skin * vec3(0.95, 0.27, 0.09) * vLit * exp(-d2 * 160.0) * (0.35 + 0.65 * rim) * 0.42;
+    c += skin * vec3(0.95, 0.27, 0.09) * vLit * exp(-d2 * 160.0) * (0.35 + 0.65 * rim) * 0.27;
 #ifdef NEAR
+    // Soft skin transmission and grazing sheen on fabric.
+    float backLight = max(-nl, 0.0) * pow(max(dot(-l / d1, V), 0.0), 3.0);
+    c += lamp * near * (skin * vec3(0.095, 0.024, 0.009) * backLight
+      + cloth * sqrt(max(tone, vec3(0.0))) * rough * rim * rim * e * 0.18);
     if (hair < 0.5) c += lamp * min(ggx(N, V, l / d1, rough, vec3(mix(0.04, 0.028, skin))), vec3(0.6)) * 0.62;
 #else
     c += skin * lamp * pow(clamp(dot(N, normalize(l / d1 + V)), 0.0, 1.0), 22.0) * 0.030;
@@ -319,26 +329,53 @@ void main() {
   if (uNear > 0.0) c += WARM * nearLight(vP, N) * ((tone * 0.62 + mix(0.013, 0.004, hair)) + pow(rim, 2.5) * 0.22);
   o = vec4(mix(c, air, 1.0 - exp(-distance(vP, uEye) * uHaze)), 1.0);
 }`;
+    // A hand-sized quartz point. The cut is worked out in the stone's own space, so light can be followed through it.
     const GV = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB;
 ${COMMON}
-out vec3 vP, vN; out float vLit; out float vSeed;
-void main() { float s = iA.w, a = iB.y + uT * 0.35; vec3 p = aP, n = aN; float c = cos(a), q = sin(a); p.xz = mat2(c, -q, q, c) * p.xz; n.xz = mat2(c, -q, q, c) * n.xz; float t = 0.16; p.xy = mat2(cos(t), sin(t), -sin(t), cos(t)) * p.xy; n.xy = mat2(cos(t), sin(t), -sin(t), cos(t)) * n.xy; vP = p * s + iA.xyz; vN = n; vLit = iB.z; vSeed = iB.x; gl_Position = uVP * vec4(vP, 1.0); }`;
-    const RAMP = `
-vec3 logoRamp(float x) { const vec3 a = vec3(0.0027, 0.0009, 0.0017), b = vec3(0.0194, 0.0016, 0.0070), c = vec3(0.102, 0.0033, 0.0305), d = vec3(0.547, 0.0040, 0.0976), e = vec3(0.857, 0.0035, 0.188), f = vec3(1.0, 0.119, 0.367), g = vec3(1.0, 0.880, 0.932);
-  if (x < 0.14) return mix(a, b, x / 0.14); if (x < 0.32) return mix(b, c, (x - 0.14) / 0.18); if (x < 0.54) return mix(c, d, (x - 0.32) / 0.22); if (x < 0.67) return mix(d, e, (x - 0.54) / 0.13); if (x < 0.80) return mix(e, f, (x - 0.67) / 0.13); return mix(f, g, clamp((x - 0.80) / 0.16, 0.0, 1.0)); }
-`;
-    const GF = `in vec3 vP, vN; in float vLit; in float vSeed; out vec4 o; uniform float uStone;
-${COMMON}${RAMP}
+out vec3 vCut, vN; flat out vec3 vEye, vSc; flat out vec4 vTurn; out float vLit; flat out float vSeed;
 void main() {
-  vec3 N = normalize(vN), V = normalize(uEye - vP), R = reflect(-V, N); if (uStone > 0.5) {
-    // the set: tall cut stones, lit from the floor
-    float up = clamp((vP.y - 1.0) / 26.0, 0.0, 1.0), k = 0.5 + 0.5 * dot(N, normalize(vec3(-0.72, 0.42, 0.55)));
-    float a = k * k * 0.50 + 0.30 * pow(1.0 - up, 2.0) + 0.55 * smoothstep(0.86, 0.99, dot(R, normalize(vec3(0.5, 0.45, 0.74)))) + 0.10 * pow(1.0 - max(dot(N, V), 0.0), 3.0);
-    vec3 c = logoRamp(clamp(a * (0.30 + 0.62 * vLit), 0.0, 1.0)) * (0.12 + 0.95 * vLit); c += screenLight(vP.x) * uOn * 0.10 * max(N.z, 0.0);
-    o = vec4(withAir(c, vP), 1.0); return;
+  float a = iB.y + 0.35 * sin(uT * 0.55 + iB.x * 40.0), t = 0.10 + 0.16 * fract(iB.x * 13.7); vTurn = vec4(cos(a), sin(a), cos(t), sin(t));
+  vSc = vec3(0.88 + 0.30 * fract(iB.x * 5.3), 0.90 + 0.26 * fract(iB.x * 9.1), 0.88 + 0.30 * fract(iB.x * 7.9));
+  mat2 A = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x), B = mat2(vTurn.z, vTurn.w, -vTurn.w, vTurn.z);
+  vCut = aP * vSc; vN = aN / vSc; vec3 p = vCut, e = (uEye - iA.xyz) / iA.w;
+  p.xz = A * p.xz; p.xy = B * p.xy; e.xy = e.xy * B; e.xz = e.xz * A;
+  vEye = e; vLit = iB.z; vSeed = iB.x; gl_Position = uVP * vec4(p * iA.w + iA.xyz, 1.0);
+}`;
+    const GF = `in vec3 vCut, vN; flat in vec3 vEye, vSc; flat in vec4 vTurn; in float vLit; flat in float vSeed; out vec4 o; uniform vec4 uCut[${CUT.length}];
+${SURF}${COMMON}
+vec3 world(vec3 v) { v.xz = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x) * v.xz; v.xy = mat2(vTurn.z, vTurn.w, -vTurn.w, vTurn.z) * v.xy; return v; }
+// what a facet sees: a dark hall, a band of small gold lights at eye level, one soft lamp and the sun
+vec3 around(vec3 d) {
+  float band = exp(-d.y * d.y * 9.0), az = atan(d.x, -d.z), dots = pow(0.5 + 0.5 * sin(az * 23.0 + 3.0 * sin(d.y * 19.0)), 3.0);
+  vec3 c = vec3(0.030, 0.007, 0.012) + vec3(1.0, 0.56, 0.17) * band * (0.10 + 0.55 * dots) * (0.55 + 0.45 * uGold);
+  c += vec3(1.0, 0.90, 0.74) * (2.6 * smoothstep(0.90, 0.985, dot(d, vec3(-0.349, 0.549, 0.759))) + 1.1 * smoothstep(0.93, 0.99, dot(d, vec3(0.806, 0.322, -0.496))));
+  return c + vec3(1.0, 0.42, 0.52) * uGold * 1.2 * smoothstep(0.88, 1.0, dot(d, vec3(0.30, 0.20, -0.93)));
+}
+void main() {
+  vec3 N = normalize(vN), V = normalize(vEye - vCut), side = N; float gap = 1e3, px = length(fwidth(vCut));
+  for (int i = 0; i < ${CUT.length}; i++) { vec3 m = uCut[i].xyz / vSc; float k = 1.0 / length(m); m *= k; float g = uCut[i].w * k - dot(m, vCut); if (dot(m, N) < 0.999 && g < gap) { gap = g; side = m; } }
+  // worn edges, and the fine level lines quartz grows with
+  float worn = 1.0 - smoothstep(0.004, 0.014 + px, gap), close = 1.0 - smoothstep(0.006, 0.030, px);
+  vec4 skin = texture(uMat, vec3(vec2(atan(vCut.x, vCut.z) * 0.10, vCut.y * 0.9) + vSeed, 9.0));
+  N.y += close * (0.030 * sin(vCut.y * 95.0 + 5.0 * skin.b + vSeed * 50.0) * smoothstep(0.75, 0.35, abs(N.y)) + 0.10 * (skin.g - 0.5));
+  N = normalize(mix(N, side, 0.5 * worn)); N = normalize(N + max(0.02 - dot(N, V), 0.0) * V);
+  float f = 0.045 + 0.955 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
+  vec3 c = around(world(reflect(-V, N))) * f * vec3(1.6, 1.25, 0.80), thr = vec3(1.0 - f) * vec3(1.0, 0.86, 0.56), d = refract(-V, N, 0.648), at = vCut;
+  c += vec3(1.0, 0.68, 0.27) * worn * 0.26;
+  for (int b = 0; b < 3; b++) {
+    float t = 1e3; vec3 n = N;
+    for (int i = 0; i < ${CUT.length}; i++) { vec3 m = uCut[i].xyz / vSc; float k = dot(m, d); if (k > 1e-4) { float h = (uCut[i].w - dot(m, at)) / k; if (h < t) { t = h; n = m; } } }
+    t = clamp(t, 0.0, 2.0); n = normalize(n);
+    // the light sits low in the stone; clouds and healed cracks catch it on the way through
+    vec3 seat = vec3(0.0, -0.12, 0.0), q = at + d * clamp(dot(seat - at, d), 0.0, t) - seat, mid = at + d * t * 0.45;
+    float veil = texture(uMat, vec3(mid.xy * 0.55 + mid.z * vec2(0.31, 0.47) + vSeed * 3.0, 9.0)).a, cloud = smoothstep(0.44, 0.60, veil) * smoothstep(0.62, -0.25, mid.y);
+    c += thr * mix(vec3(1.0, 0.36, 0.030), vec3(1.0, 0.62, 0.13), exp(-dot(q, q) * 26.0)) * t * (2.7 * exp(-dot(q, q) * 9.0) + 0.95 * cloud + 0.20);
+    thr *= exp(-vec3(0.12, 1.25, 4.60) * t); at += d * t;
+    vec3 out_ = refract(d, -n, 1.543); float g = 1.0;
+    if (dot(out_, out_) > 0.0) { g = 0.045 + 0.955 * pow(1.0 - clamp(dot(out_, n), 0.0, 1.0), 5.0); c += thr * (1.0 - g) * around(world(out_)); }
+    thr *= g; d = reflect(d, n); at += d * 1e-3;
   }
-  float f = 0.55 + 0.45 * dot(N, normalize(vec3(-0.5, 0.6, 0.62))), core = pow(max(dot(N, V), 0.0), 1.5);
-  float hot = smoothstep(0.80, 0.98, dot(R, normalize(vec3(-0.35, 0.55, 0.76)))); vec3 c = mix(vec3(0.95, 0.40, 0.020), vec3(1.0, 0.72, 0.13), f) * (0.45 + 1.9 * f * f + 1.1 * core * f) + vec3(1.0, 0.86, 0.50) * hot * 1.6; o = vec4(c * vLit + WINE, 1.0);
+  o = vec4(c * vLit + WINE, 1.0);
 }`;
     const HV = `layout(location=0) in vec2 aP; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB;
 ${COMMON}
@@ -557,8 +594,14 @@ vec3 glare(vec2 t, float least) {
   k = mix(k + g, cloud + g * 0.55, m.x * ${tall ? "0.0" : "0.88"});   // upright, the title fills the sky, so it is left clear
   o = vec4(c + uGold * k, 1.0); }`;
     const DV = `layout(location=0) in vec4 iA; ${COMMON} ${LANDMAP} uniform float uR, uPx; uniform vec4 uWave; out vec3 vC; void main() { float ground = textureLod(uLand, landUv(iA.xy), 0.0).r; vec3 p = vec3(iA.x, ground + mix(1.9, 0.3, smoothstep(60.0, 220.0, -iA.y)) + 0.35 * iA.w, iA.y); float r = distance(p.xz, vec2(${P0[0]}, ${P0[1]})), k = smoothstep(0.0, 0.16 * r + 3.0, uR - r * (0.92 + 0.16 * iA.z)); vec4 q = uVP * vec4(p, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float w = 1.0 + uWave.y * exp(-pow((p.x / (0.6 * distance(p, uEye)) - uWave.x) * 2.6, 2.0));
-  float d = distance(p, uEye), f = exp(-d * uHaze * 0.42), size = 0.35 + 1.5 * pow(fract(iA.z * 7.7 + iA.w * 3.3), 5.0); vec3 c = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.74, 0.13), clamp(f * 1.7 - 0.12, 0.0, 1.0)); vC = c * k * w * size * (1.0 - smoothstep(2.0, 9.0, ground)) * (0.78 + 0.22 * sin(uT * (0.8 + iA.z) + iA.w * 40.0)) * min(s / 1.5, 1.0) * mix(1.1, 3.0, f); }`;
-    const PTV = `layout(location=0) in vec4 iA; ${COMMON} uniform float uPx; out vec3 vC; void main() { vec4 q = uVP * vec4(iA.xyz, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float f = exp(-distance(iA.xyz, uEye) * uHaze * 0.42); vC = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.74, 0.13), clamp(f * 1.7 - 0.12, 0.0, 1.0)) * iA.w * mix(0.8, 3.0, f); }`;
+  float d = distance(p, uEye), f = exp(-d * uHaze * 0.42), size = 0.35 + 1.5 * pow(fract(iA.z * 7.7 + iA.w * 3.3), 5.0); vec3 c = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.58, 0.12), clamp(f * 1.7 - 0.12, 0.0, 1.0)); vC = c * k * w * size * (1.0 - smoothstep(2.0, 9.0, ground)) * (0.78 + 0.22 * sin(uT * (0.8 + iA.z) + iA.w * 40.0)) * min(s / 1.5, 1.0) * mix(1.1, 3.0, f); }`;
+    // Further back a stone is a few pixels: still upright, pointed, and lighter on one side.
+    const PTV = `layout(location=0) in vec4 iA; ${COMMON} uniform float uPx; out vec3 vC; flat out vec2 vK; void main() { vec4 q = uVP * vec4(iA.xyz, 1.0); gl_Position = q; float s = clamp(uPx * 0.185 / q.w, 1.5, 16.0); gl_PointSize = s; vK = vec2(s, fract(iA.x * 7.31 + iA.z * 3.17)); float f = exp(-distance(iA.xyz, uEye) * uHaze * 0.42); vC = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.50, 0.105), clamp(f * 1.7 - 0.12, 0.0, 1.0)) * iA.w * mix(0.8, 1.25, f); }`;
+    const PTF = `in vec3 vC; flat in vec2 vK; out vec4 o; void main() {
+  vec2 p = (gl_PointCoord - 0.5) * vec2(2.0, -2.0); float s = vK.x, lean = (vK.y - 0.5) * 0.5, big = smoothstep(3.0, 6.5, s); p.x -= p.y * lean;
+  float soft = 2.2 / s, tip = p.x - (vK.y - 0.5) * 0.24, w = min(0.40, (0.96 - p.y) * 0.62), body = smoothstep(soft, -soft, abs(tip) - w) * smoothstep(-0.95 - soft, -0.80, p.y), dotted = smoothstep(1.0, 0.25, length(p));
+  float ridge = smoothstep(-soft, soft, tip - 0.07 + 0.14 * vK.y), facet = mix(1.15, 0.38, ridge) * mix(1.0, 1.7, smoothstep(0.30, 0.42, p.y) * (1.0 - ridge)) * mix(1.25, 0.72, smoothstep(-0.8, 0.8, p.y));
+  o = vec4(vC * mix(dotted, body * facet, big), 1.0); }`;
     const DF = `in vec3 vC; out vec4 o; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float a = max(0.0, 1.0 - dot(q, q)); o = vec4(vC * a, 0.0); }`;
     const QV = `layout(location=0) in vec2 aP; out vec2 vUv; void main() { vUv = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`;
     const DN = `in vec2 vUv; out vec4 o; uniform sampler2D uA; uniform vec2 uPx; uniform float uFirst; vec3 T(vec2 u) { vec4 q = texture(uA, u); vec3 c = q.rgb * (uFirst > 0.5 ? mix(0.10, 1.0, clamp(q.a, 0.0, 1.0)) : 1.0); return uFirst > 0.5 ? (any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 60.0)) : c; }
@@ -597,6 +640,11 @@ vec3 surf(vec2 u) {
   if (k == 4) { float d = 0.5 + 0.5 * cos(6.28318 * (u.x * 38.0 + u.y * 38.0)), warp = Q, f = F; return vec3(big * 0.026 + d * 0.0060 + warp * 0.0020, 0.78, 0.38 + 0.42 * d * (0.55 + 0.9 * warp) + 0.80 * f); }
   if (k == 5) { vec2 g = abs(fract(u * 9.0) - 0.5) * 2.0; float rip = smoothstep(0.80, 0.95, max(g.x, g.y)), cr = abs(F - 0.47), t = 0.5 + 0.25 * (cos(6.28318 * u.x * 60.0) + cos(6.28318 * u.y * 60.0)); return vec3(smoothstep(0.0, 0.12, cr) * 0.008 + rip * 0.0045 + t * 0.0012, 0.42 + 0.12 * t, 0.86 + 0.14 * t + 0.16 * rip); }
   if (k == 6) { float pore = smoothstep(0.42, 0.12, C), f = F, line = Q; return vec3(f * 0.012 - pore * 0.0030 + line * 0.0022, 0.42 + 0.20 * f + 0.10 * pore, 0.80 + 0.44 * f - 0.10 * pore); }
+  // Polished facets with fine striations and cloudy mineral inclusions.
+  if (k == 9) {
+    float veil = 1.0 - smoothstep(0.0, 0.065, abs(big + 0.13 * F - 0.54));
+    return vec3(0.0018 * F + 0.00018 * Q, 0.13 + 0.16 * F + 0.10 * veil, 0.84 + 0.18 * big + 0.23 * veil);
+  }
   if (k == 7) { float f = F, g = vn(u, ivec2(60), 29), pit = smoothstep(0.30, 0.10, C) * step(0.55, Q), crack = 1.0 - smoothstep(0.0, 0.012, abs(big - 0.47)); vec2 j = min(fract(u * 2.0), 1.0 - fract(u * 2.0)); float cut = 1.0 - smoothstep(0.004, 0.010, min(j.x, j.y)); return vec3(g * 0.0040 - pit * 0.0022 - crack * 0.0015 - cut * 0.006, clamp(0.24 + 0.62 * f + 0.3 * pit, 0.2, 0.95), (0.62 + 0.62 * f + 0.25 * g) * (1.0 - 0.45 * max(crack, cut))); }
   vec2 a = vec2(u.x * 4.0, u.y * 2.0); ivec2 id = ivec2(floor(a)); vec2 f = fract(a), e = min(f, 1.0 - f) * vec2(0.5, 1.0); float lip = smoothstep(0.006, 0.030, min(e.x, e.y)), bolt = 1.0 - smoothstep(0.010, 0.016, length(e - 0.055)), scr = F, br = Q, own = hs(id, 64, 51);
   return vec3(lip * 0.012 + bolt * 0.004 + br * 0.0005, clamp(0.34 + 0.40 * scr + 0.12 * br, 0.2, 0.9), (0.72 + 0.34 * own + 0.30 * scr) * (0.45 + 0.55 * lip) + 0.10 * bolt);
@@ -632,7 +680,7 @@ void main() {
 }`;
     const list = { mat: [QV, MT], slope: [QV, MS], floor: [OV, OF], body: [PV, PF], close: [`#define NEAR
 ${PV}`, `#define NEAR
-${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge: [SV, EF], plate: [SV, CF], land: [TV, TF], landH: [QV, LH], landS: [QV, LS], cloud: [QV, LC], sky: [SV, KF], dots: [DV, DF], pts: [PTV, DF], down: [QV, DN], up: [QV, UP], fin: [QV, FN] };
+${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge: [SV, EF], plate: [SV, CF], land: [TV, TF], landH: [QV, LH], landS: [QV, LS], cloud: [QV, LC], sky: [SV, KF], dots: [DV, DF], pts: [PTV, PTF], down: [QV, DN], up: [QV, UP], fin: [QV, FN] };
     const nap2 = (ms) => new Promise((r) => setTimeout(r, ms)), par = gl.getExtension("KHR_parallel_shader_compile"), P = {};
     for (const k in list) {
       const p = gl.createProgram();
@@ -910,7 +958,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (dead) return null;
     }
     gl.bindVertexArray(null);
-    const gemV = gl.createVertexArray(), gemN = STONE.length / 6;
+    const gemV = gl.createVertexArray(), STONE = cutStone(CUT), gemN = STONE.length / 6;
     gl.bindVertexArray(gemV);
     buf(new Float32Array(STONE));
     gl.enableVertexAttribArray(0);
@@ -1033,7 +1081,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
     };
     // the surfaces are made here rather than downloaded
     const matT = (() => {
-      const N = small ? 256 : 512, L = 9, t = gl.createTexture(), f = gl.createFramebuffer(), h = gl.createTexture(), hf = gl.createFramebuffer();
+      const N = small ? 256 : 512, L = 10, t = gl.createTexture(), f = gl.createFramebuffer(), h = gl.createTexture(), hf = gl.createFramebuffer();
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, h);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, N, N);
@@ -1510,7 +1558,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
                 data[m] = hx;
                 data[m + 1] = hy + 0.018 * q.sc;
                 data[m + 2] = hz;
-                data[m + 3] = 0.112 * (0.4 + 0.6 * lit) * (q.first ? 1.25 : 1);
+                data[m + 3] = 0.122 * (0.4 + 0.6 * lit) * (q.first ? 1.25 : 1);
                 data[m + 4] = q.s;
                 data[m + 5] = q.s * 6;
                 data[m + 6] = li;
@@ -1587,7 +1635,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       behind();
       if (nG) {
         g = use(P.gem);
-        gl.uniform1f(g.uStone, 0);
+        gl.uniform4fv(g.uCut, CUT.flat());
         gl.bindVertexArray(gemV);
         instAt(0);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, gemN, nG);
@@ -1724,7 +1772,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       }
     };
   }
-  var clamp3, mix, lin, sm, sm5, SINE, sine, rng, B, P0, LIGHTS, STONE;
+  var clamp3, mix, lin, sm, sm5, SINE, sine, rng, B, P0, LIGHTS, CUT, cutStone;
   var init_night = __esm({
     "source:src\\js\\gl\\night.js"() {
       init_night_frame();
@@ -1758,7 +1806,29 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         wide: [[1.4787, 0.4893, 0.7111, 0.1777, 0.0305, 0.0728, 1.1884, 0.3955, 0.5262, 0.417, 0.1285, 0.2664, 1.458, 0.4436, 0.5557], [0.134, 0.0195, 0.1004, 0.3283, 0.1176, 0.3512, 0.1214, 0.012, 0.0643, 0.999, 0.3671, 0.8245, 1.2689, 0.5467, 0.9809], [1.1165, 0.1187, 0.4071, 0.8348, 0.0874, 0.3041, 0.6655, 0.0685, 0.2405, 0.299, 0.028, 0.1065, 0.1763, 0.0144, 0.061], [0.1447, 0.0235, 0.0595, 0.1182, 0.0142, 0.0429, 0.3145, 0.0927, 0.1468, 0.1154, 0.0104, 0.0425, 0.1132, 88e-4, 0.0434], [0.3266, 0.0513, 0.1151, 2.1081, 0.6383, 1.0415, 0.1889, 0.0302, 0.0809, 0.4087, 0.0694, 0.1407, 0.7656, 0.1693, 0.298], [0.1725, 0.0148, 0.0609, 1.0412, 0.3495, 0.6181, 0.1449, 0.0115, 0.0532, 3.7547, 1.4789, 2.3635, 0.2225, 0.0203, 0.0704]],
         tall: [[0.4772, 0.0808, 0.1625, 0.2298, 0.0387, 0.0826, 1.4096, 0.4787, 0.6217, 1.0192, 0.3078, 0.4121, 0.331, 0.0966, 0.1977], [0.1797, 0.0401, 0.1707, 1.7649, 0.7016, 1.1711, 0.1647, 0.0189, 0.0713, 1.2509, 0.2319, 1.0906, 2.082, 0.821, 1.3845], [2.3365, 0.7348, 1.3608, 1.7123, 0.4303, 0.9232, 3.7547, 1.4789, 2.3635, 3.7547, 1.4789, 2.3635, 0.8914, 0.0959, 0.3376], [0.1022, 65e-4, 0.0358, 0.3056, 0.0584, 0.1111, 0.1122, 0.0128, 0.0451, 0.1027, 7e-3, 0.0374, 0.1783, 0.0277, 0.0667], [1.4547, 0.3455, 0.5764, 2.4543, 0.7726, 1.1872, 0.1517, 0.02, 0.0609, 2.6599, 0.9021, 1.4127, 1.4598, 0.4433, 0.7328], [0.1218, 86e-4, 0.0439, 0.1235, 88e-4, 0.0451, 0.1643, 0.0136, 0.0581, 0.1243, 88e-4, 0.0438, 0.1262, 9e-3, 0.0454]]
       };
-      STONE = [0.065, 0.336, -0.222, 0.765, -9e-3, -0.645, 0.243, 0.193, -8e-3, 0.765, -9e-3, -0.645, 0.241, -0.307, -4e-3, 0.765, -9e-3, -0.645, 0.065, 0.336, -0.222, 0.765, -9e-3, -0.645, 0.241, -0.307, -4e-3, 0.765, -9e-3, -0.645, 0.069, -0.185, -0.209, 0.765, -9e-3, -0.645, 0.23, -0.338, 0.014, 0.854, -1e-3, 0.521, 0.241, -0.307, -4e-3, 0.854, -1e-3, 0.521, 0.243, 0.193, -8e-3, 0.854, -1e-3, 0.521, 0.23, -0.338, 0.014, 0.854, -1e-3, 0.521, 0.243, 0.193, -8e-3, 0.854, -1e-3, 0.521, 0.16, 0.353, 0.13, 0.854, -1e-3, 0.521, 0.23, -0.338, 0.014, 0.854, -1e-3, 0.521, 0.16, 0.353, 0.13, 0.854, -1e-3, 0.521, 0.107, 0.219, 0.216, 0.854, -1e-3, 0.521, 0.23, -0.338, 0.014, 0.854, -1e-3, 0.521, 0.107, 0.219, 0.216, 0.854, -1e-3, 0.521, 0.103, -0.193, 0.222, 0.854, -1e-3, 0.521, -0.063, -0.358, 0.183, -0.24, 0.016, 0.971, 0.103, -0.193, 0.222, -0.24, 0.016, 0.971, 0.107, 0.219, 0.216, -0.24, 0.016, 0.971, -0.063, -0.358, 0.183, -0.24, 0.016, 0.971, 0.107, 0.219, 0.216, -0.24, 0.016, 0.971, -0.2, 0.27, 0.139, -0.24, 0.016, 0.971, -0.063, -0.358, 0.183, -0.24, 0.016, 0.971, -0.2, 0.27, 0.139, -0.24, 0.016, 0.971, -0.187, -0.211, 0.15, -0.24, 0.016, 0.971, -0.187, -0.211, 0.15, -0.985, -0.023, 0.172, -0.2, 0.27, 0.139, -0.985, -0.023, 0.172, -0.208, 0.325, 0.099, -0.985, -0.023, 0.172, -0.187, -0.211, 0.15, -0.985, -0.023, 0.172, -0.208, 0.325, 0.099, -0.985, -0.023, 0.172, -0.243, 0.035, -0.141, -0.985, -0.023, 0.172, -0.187, -0.211, 0.15, -0.985, -0.023, 0.172, -0.243, 0.035, -0.141, -0.985, -0.023, 0.172, -0.236, -0.225, -0.136, -0.985, -0.023, 0.172, -0.236, -0.225, -0.136, -0.229, -0.025, -0.973, -0.243, 0.035, -0.141, -0.229, -0.025, -0.973, 0.063, 0.339, -0.221, -0.229, -0.025, -0.973, -0.236, -0.225, -0.136, -0.229, -0.025, -0.973, 0.063, 0.339, -0.221, -0.229, -0.025, -0.973, 0.065, 0.336, -0.222, -0.229, -0.025, -0.973, -0.236, -0.225, -0.136, -0.229, -0.025, -0.973, 0.065, 0.336, -0.222, -0.229, -0.025, -0.973, 0.069, -0.185, -0.209, -0.229, -0.025, -0.973, -0.236, -0.225, -0.136, -0.229, -0.025, -0.973, 0.069, -0.185, -0.209, -0.229, -0.025, -0.973, -0.114, -0.386, -0.161, -0.229, -0.025, -0.973, 6e-3, 0.5, 6e-3, 0.764, 0.6, -0.235, 0.16, 0.353, 0.13, 0.764, 0.6, -0.235, 0.243, 0.193, -8e-3, 0.764, 0.6, -0.235, 6e-3, 0.5, 6e-3, 0.764, 0.6, -0.235, 0.243, 0.193, -8e-3, 0.764, 0.6, -0.235, 0.065, 0.336, -0.222, 0.764, 0.6, -0.235, 6e-3, 0.5, 6e-3, 0.764, 0.6, -0.235, 0.065, 0.336, -0.222, 0.764, 0.6, -0.235, 0.063, 0.339, -0.221, 0.764, 0.6, -0.235, -0.208, 0.325, 0.099, -0.11, 0.57, 0.815, -0.2, 0.27, 0.139, -0.11, 0.57, 0.815, 0.107, 0.219, 0.216, -0.11, 0.57, 0.815, -0.208, 0.325, 0.099, -0.11, 0.57, 0.815, 0.107, 0.219, 0.216, -0.11, 0.57, 0.815, 0.16, 0.353, 0.13, -0.11, 0.57, 0.815, -0.208, 0.325, 0.099, -0.11, 0.57, 0.815, 0.16, 0.353, 0.13, -0.11, 0.57, 0.815, 6e-3, 0.5, 6e-3, -0.11, 0.57, 0.815, 0.063, 0.339, -0.221, -0.661, 0.524, -0.537, -0.243, 0.035, -0.141, -0.661, 0.524, -0.537, -0.208, 0.325, 0.099, -0.661, 0.524, -0.537, 0.063, 0.339, -0.221, -0.661, 0.524, -0.537, -0.208, 0.325, 0.099, -0.661, 0.524, -0.537, 6e-3, 0.5, 6e-3, -0.661, 0.524, -0.537, -0.114, -0.386, -0.161, 0.436, -0.565, -0.7, 0.069, -0.185, -0.209, 0.436, -0.565, -0.7, 0.241, -0.307, -4e-3, 0.436, -0.565, -0.7, -0.114, -0.386, -0.161, 0.436, -0.565, -0.7, 0.241, -0.307, -4e-3, 0.436, -0.565, -0.7, 0.23, -0.338, 0.014, 0.436, -0.565, -0.7, -0.114, -0.386, -0.161, 0.436, -0.565, -0.7, 0.23, -0.338, 0.014, 0.436, -0.565, -0.7, 0.013, -0.5, 0.01, 0.436, -0.565, -0.7, 0.23, -0.338, 0.014, 0.433, -0.594, 0.678, 0.103, -0.193, 0.222, 0.433, -0.594, 0.678, -0.063, -0.358, 0.183, 0.433, -0.594, 0.678, 0.23, -0.338, 0.014, 0.433, -0.594, 0.678, -0.063, -0.358, 0.183, 0.433, -0.594, 0.678, 0.013, -0.5, 0.01, 0.433, -0.594, 0.678, 0.013, -0.5, 0.01, -0.772, -0.614, 0.164, -0.063, -0.358, 0.183, -0.772, -0.614, 0.164, -0.187, -0.211, 0.15, -0.772, -0.614, 0.164, 0.013, -0.5, 0.01, -0.772, -0.614, 0.164, -0.187, -0.211, 0.15, -0.772, -0.614, 0.164, -0.236, -0.225, -0.136, -0.772, -0.614, 0.164, 0.013, -0.5, 0.01, -0.772, -0.614, 0.164, -0.236, -0.225, -0.136, -0.772, -0.614, 0.164, -0.114, -0.386, -0.161, -0.772, -0.614, 0.164];
+      // six sides of unequal width, six faces to an off-centre point, and a rough broken foot
+      CUT = [0, 1, 2, 3, 4, 5].flatMap((i) => {
+        const a = i * Math.PI / 3 + [0.05, -0.07, 0.04, 0.08, -0.05, 0.02][i], x = Math.cos(a), z = Math.sin(a);
+        return [[x, 0.02, z, [0.215, 0.190, 0.225, 0.200, 0.218, 0.186][i]], [x * 0.80, 0.60, z * 0.80, 0.60 * 0.70 + x * 0.80 * 0.045 + [0, 0.035, 0.012, 0.050, 0.004, 0.030][i]]];
+      }).concat([[0.10, -0.99, 0.08, 0.47], [-0.62, -0.74, 0.26, 0.45]]);
+      cutStone = (cut) => {
+        const out = [], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        for (const f of cut) {
+          const l = Math.hypot(f[0], f[1], f[2]), n = [f[0] / l, f[1] / l, f[2] / l], u = cross(n, Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]), ul = Math.hypot(...u), U = u.map((v) => v / ul), W = cross(n, U);
+          let poly = [[-2, -2], [2, -2], [2, 2], [-2, 2]].map(([a, b]) => [0, 1, 2].map((k) => n[k] * f[3] / l + U[k] * a + W[k] * b));
+          for (const g of cut) if (g !== f) {
+            const next = [];
+            poly.forEach((a, i) => {
+              const b = poly[(i + 1) % poly.length], da = dot(a, g) - g[3], db = dot(b, g) - g[3];
+              if (da <= 0) next.push(a);
+              if (da < 0 !== db < 0) next.push(a.map((v, k) => v + (b[k] - v) * da / (da - db)));
+            });
+            poly = next;
+          }
+          for (let i = 2; i < poly.length; i++) for (const v of [poly[0], poly[i - 1], poly[i]]) out.push(...v, ...n);
+        }
+        return out;
+      };
     }
   });
 
