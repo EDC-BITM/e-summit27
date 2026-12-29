@@ -13,7 +13,7 @@ const SKIP_MS = 600;
 /** How much of the screen the page-change curtain must have uncovered before the opening starts. */
 const UNCOVERED = 0.2;
 /** The object of each event, by its number. The others follow; until then they get a calm ribbon. */
-const OBJECTS: Partial<Record<number, ShapeName>> = { 1: "rocket", 2: "key" };
+const OBJECTS: Partial<Record<number, ShapeName>> = { 1: "rocket", 2: "key", 3: "candles", 4: "plan", 5: "fin" };
 const SKIP_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 function seenBefore() {

@@ -60,6 +60,9 @@ const PLACE = /* glsl */ `
   uniform mat3 uShapeTurn;
   uniform vec3 uHover;
   uniform float uShapeSize;
+  uniform int uMoves;      // how the object's parts move: 1 candles, 2 blueprint, 3 fin
+  uniform float uDone;     // how far its one-time act is
+  uniform vec2 uSwim;      // the fin: how far along, and how far it is turned
 
   struct Grain {
     vec3 p, n;
@@ -67,7 +70,7 @@ const PLACE = /* glsl */ `
     float inWord;  // locked together with its neighbours
     float gone, solid;
     float panel;   // 0 in the hero, 1 in the panel
-    float tone;    // 0 white, 1 pink, 2 wine, 2.5 shine, 3 to 4 along the flame
+    float tone;    // 0 white, 1 pink (up to 1.5 deeper), 2 wine, 2.5 shine, 3 to 4 along the flame
     float made;    // how much it belongs to an object
     float edge;
   };
@@ -141,12 +144,63 @@ const PLACE = /* glsl */ `
   }
   float soft(float x) { x = clamp(x, 0.0, 1.0); return x * x * x * (x * (x * 6.0 - 15.0) + 10.0); }
 
+  /** The water round the fin: rings, a slow swell, and the two arms of the wake. y is the foam, z the dark of a trough. */
+  vec3 water(vec2 p) {
+    vec2 q = p - vec2(uSwim.x, 0.0);
+    float r = length(q * vec2(0.72, 1.0));
+    float ring = sin(12.0 * r - uFlap * 1.5 + 0.6 * sin(p.x * 3.0 + p.y * 2.0));
+    float h = 0.030 * ring * exp(-0.7 * r) * smoothstep(0.08, 0.35, r);
+    float b = q.x - 0.05;
+    float d = abs(q.y) - (0.10 + 0.34 * b);
+    float arm = exp(-d * d / 0.0045) * exp(-0.45 * max(b, 0.0)) * smoothstep(0.0, 0.22, b);
+    h += 0.085 * arm + 0.014 * sin(p.x * 6.0 + p.y * 3.0 - uFlap * 2.0);
+    float hug = 1.0 - smoothstep(0.0, 0.05, length(vec2(max(abs(q.x + 0.11) - 0.55, 0.0), abs(q.y) - 0.13 * (1.0 - smoothstep(-0.5, 0.45, q.x)))));
+    float calmer = smoothstep(1.15, 0.6, length(p));
+    return vec3(h * calmer, max(max(arm, hug), smoothstep(0.86, 1.0, ring) * smoothstep(0.85, 0.4, r) * 0.6), 1.0 - 0.85 * smoothstep(-0.3, 1.0, ring) * smoothstep(1.2, 0.3, r));
+  }
+
+  /** The moving parts of an object, before it is turned to its place. */
+  void act(inout Grain g, int part) {
+    if (uMoves == 1) {
+      // Before it grows the line already ends a little higher than the candle before: it never dips.
+      float foot = -0.13, lower = 0.40;
+      if (part == 1) g.p.y = foot + (g.p.y - foot) * (1.0 - (1.0 - uDone) * lower / 1.08);
+      else g.p.y -= lower * (1.0 - uDone) * (part == 3 ? 1.0 : pow(clamp((g.p.x - 0.5) / 0.5, 0.0, 1.0), 1.35));
+    } else if (uMoves == 2) {
+      g.p.y = mix(-0.53, g.p.y, max(uDone, 0.015));
+    } else if (uMoves == 3) {
+      if (part == 1) {
+        float c = cos(uSwim.y), s = sin(uSwim.y);
+        g.p.xz = mat2(c, -s, s, c) * g.p.xz + vec2(uSwim.x, 0.0);
+        g.n.xz = mat2(c, -s, s, c) * g.n.xz;
+      } else {
+        vec3 h = water(g.p.xz);
+        float e = 0.02;
+        if (g.n.y > 0.9) {
+          // Steeper than it is, so that the light picks out every ring.
+          g.n = unit(vec3(h.x - water(g.p.xz + vec2(e, 0.0)).x, e * 0.6, h.x - water(g.p.xz + vec2(0.0, e)).x));
+          if (h.y > 0.42 + 0.36 * aRand.y) g.tone = 0.0;
+          else g.tone = 1.0 + 0.49 * h.z;
+        }
+        g.p.y += h.x;
+        // Near the shore the grains come loose: they float up, wander and get finer.
+        float r = length(g.p.xz);
+        float free = smoothstep(0.62, 1.18, r + 0.22 * (aRand.y - 0.5));
+        g.p += free * vec3(0.05 * sin(uFlap * 0.5 + aRand.x * TAU), 0.10 * aRand.z * aRand.z, 0.05 * cos(uFlap * 0.4 + aRand.w * TAU));
+        g.inWord = 1.0 - smoothstep(0.25, 0.6, free);
+        g.scale = 1.0 - 0.55 * free;
+      }
+    }
+  }
+
   /** A grain's seat on the current object. */
   void seatOn(inout Grain g) {
     vec4 seat = texelFetch(uShapeAt, cell(), 0);
     vec4 face = texelFetch(uShapeNormal, cell(), 0);
     g.p = seat.xyz; g.n = face.xyz; g.edge = face.w;
-    g.tone = seat.w; g.scale = 1.0; g.inWord = 1.0; g.made = 1.0;
+    int part = int(seat.w / 8.0);
+    g.tone = seat.w - 8.0 * float(part); g.scale = 1.0; g.inWord = 1.0; g.made = 1.0;
+    if (part > 0) act(g, part);
     if (g.tone > 2.9) {
       // The flame streams from the engine: full near the mouth, then one thin trail.
       float far = step(0.72, aRand.w);
@@ -400,6 +454,7 @@ export const GRAIN_VERTEX = /* glsl */ `
   uniform vec4 uClear[14];   // text: right edge, top, bottom, left edge (clip space)
   uniform float uClearOn[14];
   uniform vec2 uClearSoft[14];
+  uniform float uClearAhead[14];   // how much of the box is only there for loose grains
   uniform int uClearCount;
   uniform float uSlide;      // how far below its place the text may still be, on its way up (not the title)
   // From here on, the first of each pair is for the hero and the second for the panel.
@@ -447,7 +502,7 @@ export const GRAIN_VERTEX = /* glsl */ `
   }
 
   vec3 toneOf(float tone) {
-    return tone < 0.5 ? STONE : tone < 1.5 ? HOT : tone < 2.2 ? DARK : vec3(0.95, 0.84, 0.86);
+    return tone < 0.5 ? STONE : tone < 1.5 ? mix(HOT, vec3(0.20, 0.004, 0.036), max(tone - 1.0, 0.0) * 2.0) : tone < 2.2 ? DARK : vec3(0.95, 0.84, 0.86);
   }
 
   /** The hero's light: silk, dune and crystal word. */
@@ -498,7 +553,8 @@ export const GRAIN_VERTEX = /* glsl */ `
     float face = dot(g.n, uKey[1]);
     float day = smoothstep(-0.25, 1.0, face) * mix(0.10, 1.0, shade);
     // White is close to full strength everywhere, so it needs a steeper fall into the shade to look round.
-    if (g.tone < 0.5) day = mix(day, pow(day, 1.9) * 1.06, g.made);
+    if (g.tone < 0.1) day = mix(day, pow(day, 1.65) * 1.08, g.made);
+    else if (g.tone < 0.5) day = mix(day, min(1.0, day * 1.45), g.made);
     float dark = g.tone > 1.5 ? 1.0 : 0.0;
     // Shade is never grey: it is the magenta of the space around.
     vec3 col = tint * mix(vec3(0.21, 0.055, 0.115), vec3(1.0), day);
@@ -540,6 +596,8 @@ export const GRAIN_VERTEX = /* glsl */ `
     for (int i = 0; i < 14; i++) {
       if (i >= uClearCount) break;
       vec4 b = uClear[i];
+      b.y -= max(uClearAhead[i], 0.0) * g.made;
+      b.z -= min(uClearAhead[i], 0.0) * g.made;
       vec2 o = max(max(vec2(b.w, b.z - (i < 2 ? 0.0 : uSlide)) - at, at - vec2(b.x, b.y)), 0.0);
       float edge = length(o / vec2(0.05, mix(uClearSoft[i].x * (1.0 - 0.45 * g.panel), uClearSoft[i].y, g.made)));
       scale *= mix(1.0, smoothstep(0.15 + 0.7 * aRand.y, 0.3 + 0.7 * aRand.y, edge), uClearOn[i]);

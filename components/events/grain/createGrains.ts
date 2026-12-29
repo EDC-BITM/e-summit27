@@ -195,6 +195,9 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     uShapeTurn: { value: new Matrix3() },
     uHover: { value: new Vector3() },
     uShapeSize: { value: 1 },
+    uMoves: { value: 0 },
+    uDone: { value: 1 },
+    uSwim: { value: new Vector2() },
   };
   const look = {
     uSize: { value: new Vector2(device.size, 1) },
@@ -206,6 +209,7 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     uClearOn: { value: new Array<number>(MAX_CLEAR).fill(0) },
     /** How softly the grains thin out above and below each text: loose ones, and those on an object. */
     uClearSoft: { value: Array.from({ length: MAX_CLEAR }, () => new Vector2(0.07, 0.07)) },
+    uClearAhead: { value: new Array<number>(MAX_CLEAR).fill(0) },
     uClearCount: { value: 0 },
     uSlide: { value: 0 },
     uShadowMatrix: { value: [new Matrix4(), new Matrix4()] },
@@ -380,6 +384,12 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     place.uShapeTurn.value.setFromMatrix4(m).multiplyScalar(scaleTo);
     const bob = calm * hover * place.uShapeSize.value * scaleTo;
     place.uHover.value.set(middle.x + 0.4 * Math.sin(built * 0.9) * bob, middle.y + Math.sin(built * 1.35) * bob, 0);
+    // Its own small act, once it is there: the last candle grows, the building rises, the fin starts to swim.
+    const { moves } = POSES[subject];
+    place.uMoves.value = moves;
+    place.uDone.value = still ? 1 : moves === 1 ? ease(0.15, 0.85, built) : ease(-0.1, 0.8, built);
+    const along = built * 0.75;
+    if (moves === 3) place.uSwim.value.set(-0.24 * Math.sin(along) * calm, 0.16 * Math.cos(along) * calm);
     back = subject === "key" ? ease(1.0, 2.2, still ? 9 : built) : 0;
   };
   let back = 0;
@@ -473,18 +483,32 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
   let wantGlow = 1;
   let wantGrains = 1;
 
-  /** Slides hero and panel to where the page has them, and reads how far the visitor is between them. */
   /** Where the text was in the last picture, and where it is now. */
   let movedBy: number[] = [];
   const nowBy: number[] = [];
+  /** The page moves on by one step before a picture is shown. How far, if the scroll goes on as it did. */
+  let lead = 0;
+  let step = 0;
+  let scrolledTo = 0;
+  const foresee = () => {
+    const now = renderer.domElement.getBoundingClientRect().top - (host.parentElement?.getBoundingClientRect().top ?? 0);
+    const next = now - scrolledTo;
+    scrolledTo = now;
+    // The smaller of the last two steps, so that a jump or a sudden stop is not mistaken for speed.
+    lead = next * step > 0 ? Math.sign(next) * Math.min(Math.abs(next), Math.abs(step)) : 0;
+    step = next;
+  };
+  /** Slides hero and panel to where the page has them, and reads how far the visitor is between them. */
   const follow = () => {
     const canvas = renderer.domElement.getBoundingClientRect().top;
     const root = host.parentElement?.getBoundingClientRect().top ?? 0;
     const scrolled = canvas - root;
     ending = Math.min(1, Math.max(0, -canvas / 80));
-    const pinned = panel ? panel.offset() - canvas : 0;
+    const soon = scrolled + lead;
+    let pinned = panel ? panel.offset() - canvas : 0;
+    if (panel && lead && Math.min(scrolled, soon) < panel.top) pinned = Math.max(0, panel.top - soon);
     const up = (px: number) => (px / height) * 2;
-    const heroUp = panel ? Math.min(scrolled, panel.top * 1.1) : 0;
+    const heroUp = panel ? Math.min(soon, panel.top * 1.1) : 0;
     look.uShift.value[0].set(0, up(heroUp));
     if (panel) {
       look.uShift.value[1].set((panel.x / width) * 2 - 1, 1 - up(panel.y + pinned));
@@ -492,13 +516,15 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
       place.uSlot.value.set((slot.x - hero.x) * TALL * camera.aspect, (slot.y - hero.y) * TALL, 0);
     }
     keep.forEach(({ box, with: held, on }, i) => {
-      const by = !panel || held === "edge" ? 0 : held === "pin" ? -up(pinned) : up(scrolled);
+      const by = !panel || held === "edge" ? 0 : held === "pin" ? -up(pinned) : up(soon);
       // On a fast scroll the text moves on before this picture is shown: clear the way ahead of it too.
-      const ahead = Math.max(-0.6, Math.min(0.6, (by - (movedBy[i] ?? by)) * 2.2));
+      const ahead = Math.max(-0.6, Math.min(0.6, (by - (movedBy[i] ?? by)) * 1.2));
       nowBy[i] = by;
       look.uClear.value[i].set(box.x, box.y + by + Math.max(0, ahead), box.z + by + Math.min(0, ahead), box.w);
       const more = Math.abs(ahead);
-      look.uClearSoft.value[i].set((on === "flow" ? 0.34 : 0.07) + more, (on === "flow" ? 0.035 : 0.07) + more * 1.8);
+      look.uClearSoft.value[i].set((on === "flow" ? 0.34 : 0.07) + more, on === "flow" ? 0.012 : 0.07 + more);
+      // Objects move with the text and keep their distance by themselves; only loose grains need the extra room.
+      look.uClearAhead.value[i] = on === "flow" ? ahead : 0;
     });
     return panel ? Math.min(1, Math.max(0, scrolled / (panel.top * 1.02))) : 0;
   };
@@ -565,6 +591,7 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
   };
 
   const draw = () => {
+    foresee();
     const goal = follow();
     movedBy = [...nowBy];
     if (held !== null) flow = held;

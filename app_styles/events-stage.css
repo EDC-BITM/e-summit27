@@ -162,6 +162,16 @@
   box-shadow: none;
 }
 
+/* Low windows: a tighter panel, so that the object below it keeps its size. The panel is shorter than
+   the column beside it, so this never changes the page's height or its snap points. */
+@media (min-width: 861px) and (max-height: 700px) {
+  .events-root .evx-pin { top: 84px; }
+  .events-root .evx-pin-num { margin-top: 8px; }
+  .events-root .evx-odo { font-size: 104px; }
+  .events-root .evx-prog { margin-top: 12px; }
+  .events-root .evx-pin-foot { margin-top: 10px; row-gap: 6px; }
+}
+
 /* ---------- Event chapters ---------- */
 .events-root .evx-group {
   border-bottom-color: var(--evx-line);
