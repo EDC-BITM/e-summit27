@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Storm } from "./storm/createStorm";
-import { textBoxes } from "./storm/textBoxes";
+import type { Storm } from "./grain/createGrains";
+import { textBoxes } from "./grain/textBoxes";
 
 const SEEN_KEY = "evx-storm-seen";
 /** If the storm is not ready this long after the page is uncovered, show the page without it. */
 const PATIENCE_MS = 2500;
+const SKIP_MS = 600;
 /** How much of the screen the page-change curtain must have uncovered before the opening starts. */
 const UNCOVERED = 0.2;
 const SKIP_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
@@ -44,7 +45,7 @@ function curtainOpening(isStopped: () => boolean) {
 }
 
 /**
- * The paper storm behind the hero. Plays its opening once per session, then drifts quietly.
+ * The grain storm behind the hero. Plays its opening once per session, then drifts quietly.
  * Scrolling, tapping or pressing a key skips the opening.
  */
 export function EventsStorm({ onOpen }: { onOpen: () => void }) {
@@ -77,8 +78,11 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
     const skip = () => {
       markSeen();
       SKIP_ON.forEach((type) => window.removeEventListener(type, skip));
-      if (playing) storm?.skip();
-      open();
+      if (playing) {
+        // The title still waits for the grains to clear its place; the timer is only a safety net.
+        storm?.skip();
+        patience = window.setTimeout(open, SKIP_MS);
+      } else open();
     };
     const runOrPause = () => {
       if (!storm || reduced) return;
@@ -99,9 +103,9 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       const uncovered = curtainOpening(() => stopped).then(() => {
         if (!opened && !stopped) patience = window.setTimeout(open, PATIENCE_MS);
       });
-      const { createStorm } = await import("./storm/createStorm");
+      const { createGrains } = await import("./grain/createGrains");
       if (stopped) return;
-      const made = await createStorm(host, { textBoxes: () => textBoxes(root), onTitle: open });
+      const made = await createGrains(host, { textBoxes: () => textBoxes(root), onTitle: open });
       if (stopped) {
         made.dispose();
         return;
@@ -130,7 +134,7 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
 
     if (reduced || window.location.hash || seenBefore()) open();
     else {
-      // The storm's own pink light, until the first notes are ready.
+      // The storm's own pink light, until the first grains are ready.
       host.dataset.haze = "";
       SKIP_ON.forEach((type) => window.addEventListener(type, skip, { passive: true }));
     }

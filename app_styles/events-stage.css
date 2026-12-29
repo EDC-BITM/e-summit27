@@ -211,7 +211,7 @@
   }
 }
 
-/* ---------- Paper storm: behind the hero, out of the page's flow ---------- */
+/* ---------- Grain storm: behind the hero, out of the page's flow ---------- */
 .events-root .evx > .evx-storm.evx-storm,
 .events-root > .evx-storm {
   position: absolute;
@@ -254,10 +254,10 @@
   transition: none;
 }
 
-/* ---------- The title comes up whole as the gust starts; the rest follows close behind ---------- */
+/* ---------- The title comes up whole once the wind has cleared its place; the rest follows close behind ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .events-root .evx.is-open .evx-h1 {
-    animation: evx-title-up 0.62s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation: evx-title-up 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   .events-root .evx.is-open .evx-hero .evx-eyebrow {
@@ -269,14 +269,14 @@
   .events-root .evx.is-open .evx-heading,
   .events-root .evx.is-open .evx-pin,
   .events-root .evx.is-open #evx-chapters {
-    animation-duration: 0.7s;
+    animation-duration: 0.6s;
   }
 
-  .events-root .evx.is-open .evx-quote { animation-delay: 0.22s; }
-  .events-root .evx.is-open .evx-hero-row { animation-delay: 0.29s; }
-  .events-root .evx.is-open .evx-heading { animation-delay: 0.36s; }
-  .events-root .evx.is-open .evx-pin { animation-delay: 0.42s; }
-  .events-root .evx.is-open #evx-chapters { animation-delay: 0.48s; }
+  .events-root .evx.is-open .evx-quote { animation-delay: 0.1s; }
+  .events-root .evx.is-open .evx-hero-row { animation-delay: 0.16s; }
+  .events-root .evx.is-open .evx-heading { animation-delay: 0.22s; }
+  .events-root .evx.is-open .evx-pin { animation-delay: 0.27s; }
+  .events-root .evx.is-open #evx-chapters { animation-delay: 0.32s; }
 }
 
 /* The clip moves against the slide, so the title rises out of a fixed line. */

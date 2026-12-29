@@ -1,6 +1,6 @@
-import type { Box } from "./createStorm";
+import type { Box } from "./createGrains";
 
-/** Every line of real text near the hero that the notes must respect. */
+/** Every line of real text near the hero that the grains must respect. */
 const TEXT =
   ".evx-hero .evx-eyebrow, .evx-h1, .evx-quote, .evx-hero-row > *, .evx-heading > *, .evx-pin-cat, .evx-group:first-child > *";
 
