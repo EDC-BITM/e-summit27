@@ -1,0 +1,14 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+CALSCALE:GREGORIAN
+PRODID:-//EDC BIT Mesra//E-Summit 2027//EN
+BEGIN:VEVENT
+UID:esummit-20270305@edcbitmesra.in
+DTSTAMP:20261224T000000Z
+DTSTART;VALUE=DATE:20270305
+DTEND;VALUE=DATE:20270308
+SUMMARY:E-Summit ’27 — The Economy of Ideas
+DESCRIPTION:Entrepreneurship festival organised by EDC BIT Mesra.
+LOCATION:Birla Institute of Technology\, Mesra\, Ranchi\, Jharkhand
+END:VEVENT
+END:VCALENDAR

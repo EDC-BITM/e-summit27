@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Anton, Bricolage_Grotesque, Instrument_Serif, JetBrains_Mono, Sora } from "next/font/google";
 import type { ReactNode } from "react";
 import { TransitionProvider } from "@/components/TransitionProvider";
+import { SiteCursor } from "@/components/layout/SiteCursor";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import "./globals.css";
 
@@ -45,6 +46,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
           <SiteNavbar />
           {children}
         </TransitionProvider>
+        <SiteCursor />
       </body>
     </html>
   );
