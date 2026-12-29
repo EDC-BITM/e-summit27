@@ -25,6 +25,12 @@ export function createQuality(top: number, apply: (quality: Quality) => void) {
     get level() {
       return level;
     },
+    /** Our own one-off work is not a slow picture: start judging afresh. */
+    settle() {
+      wait = GRACE_MS;
+      sum = 0;
+      count = 0;
+    },
     frame(ms: number) {
       // A long gap is a hidden tab or a page load, not a slow picture.
       if (ms > 250) return;

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import type { Storm } from "./grain/createGrains";
+import { readPanel } from "./grain/panel";
+import type { ShapeName } from "./grain/shapes";
 import { textBoxes } from "./grain/textBoxes";
 
 const SEEN_KEY = "evx-storm-seen";
@@ -10,6 +12,8 @@ const PATIENCE_MS = 2500;
 const SKIP_MS = 600;
 /** How much of the screen the page-change curtain must have uncovered before the opening starts. */
 const UNCOVERED = 0.2;
+/** The object of each event, by its number. The others follow; until then they get a calm ribbon. */
+const OBJECTS: Partial<Record<number, ShapeName>> = { 1: "rocket", 2: "key" };
 const SKIP_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 function seenBefore() {
@@ -64,6 +68,9 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
     let onScreen = true;
     let patience = 0;
     let resizeFrame = 0;
+    let active = 1;
+    let atStory = false;
+    const idle: number[] = [];
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -90,14 +97,33 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       else storm.pause();
     };
 
+    const show = () => storm?.show(OBJECTS[active] ?? "ribbon");
+    const onActive = (event: Event) => {
+      active = (event as CustomEvent<number>).detail;
+      show();
+    };
+    const onMouse = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse") return;
+      storm?.leanTowards((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
+    };
+    // Reduced motion only: the finished picture is either the hero's or the panel's.
+    const story = new IntersectionObserver(
+      ([entry]) => {
+        atStory = entry.isIntersecting || entry.boundingClientRect.top < 0;
+        storm?.hold(atStory ? 1 : 0);
+      },
+      { rootMargin: "0px 0px -50% 0px" }
+    );
+
     const sight = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
       runOrPause();
     });
-    const sizes = new ResizeObserver(() => {
+    const measure = () => {
       cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => storm?.layout());
-    });
+    };
+    const sizes = new ResizeObserver(measure);
 
     const begin = async () => {
       const uncovered = curtainOpening(() => stopped).then(() => {
@@ -105,12 +131,17 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       });
       const { createGrains } = await import("./grain/createGrains");
       if (stopped) return;
-      const made = await createGrains(host, { textBoxes: () => textBoxes(root), onTitle: open });
+      const made = await createGrains(host, {
+        textBoxes: (withPin) => textBoxes(root, withPin),
+        panel: () => readPanel(root),
+        onTitle: open,
+      });
       if (stopped) {
         made.dispose();
         return;
       }
       storm = made;
+      show();
       if (!opened) {
         // Already at full speed under the curtain, so there is nothing to wait for when it opens.
         storm.wait(true);
@@ -130,6 +161,16 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       runOrPause();
       sight.observe(host);
       sizes.observe(host);
+      // The window can get lower without the page changing, when the browser shows a toolbar.
+      window.addEventListener("resize", measure);
+      const pin = root.querySelector(".evx-pin");
+      if (pin) sizes.observe(pin);
+      const line = root.querySelector(".evx-story");
+      if (line && reduced) story.observe(line);
+      if (!reduced) window.addEventListener("pointermove", onMouse, { passive: true });
+      (Object.values(OBJECTS) as ShapeName[]).forEach((name, i) => {
+        idle.push(window.setTimeout(() => storm?.prepare(name), (playing ? 2700 : 300) + i * 250));
+      });
     };
 
     if (reduced || window.location.hash || seenBefore()) open();
@@ -139,6 +180,7 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       SKIP_ON.forEach((type) => window.addEventListener(type, skip, { passive: true }));
     }
     document.addEventListener("visibilitychange", runOrPause);
+    root.addEventListener("evx:active", onActive);
     begin().catch(() => {
       // No WebGL: the page works without the storm.
       storm = undefined;
@@ -152,12 +194,18 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       cancelAnimationFrame(resizeFrame);
       sight.disconnect();
       sizes.disconnect();
+      story.disconnect();
+      window.removeEventListener("pointermove", onMouse);
+      window.removeEventListener("resize", measure);
+      idle.forEach((id) => window.clearTimeout(id));
       SKIP_ON.forEach((type) => window.removeEventListener(type, skip));
       document.removeEventListener("visibilitychange", runOrPause);
+      root.removeEventListener("evx:active", onActive);
       storm?.dispose();
       delete host.dataset.quality;
       delete host.dataset.ready;
       delete host.dataset.haze;
+      delete host.dataset.at;
     };
   }, []);
 

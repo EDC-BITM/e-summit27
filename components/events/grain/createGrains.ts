@@ -6,10 +6,13 @@ import {
   BufferGeometry,
   Color,
   DepthTexture,
+  GLSL3,
   HalfFloatType,
   LinearFilter,
+  Matrix3,
   Matrix4,
   Mesh,
+  NearestFilter,
   NoBlending,
   OrthographicCamera,
   PerspectiveCamera,
@@ -17,6 +20,7 @@ import {
   Points,
   Scene,
   ShaderMaterial,
+  type Texture,
   Vector2,
   Vector3,
   Vector4,
@@ -25,9 +29,11 @@ import {
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { placeLetters } from "./letters";
+import type { Panel } from "./panel";
 import { createGrainPicture } from "./picture";
 import { createQuality } from "./quality";
-import { CASTER_VERTEX, GRAIN_FRAGMENT, GRAIN_VERTEX, SPACE } from "./shaders";
+import { CAPTURE_FRAGMENT, CAPTURE_VERTEX, CASTER_VERTEX, GRAIN_FRAGMENT, GRAIN_VERTEX, SPACE } from "./shaders";
+import { buildShape, LEAN, POSES, SHAPE_TEXTURE_WIDTH, sorted, turned, type Cloud, type ShapeName } from "./shapes";
 import { ease, grainMoment, GUST_AT, TITLE_AT } from "./timeline";
 
 export type Box = { left: number; right: number; top: number; bottom: number };
@@ -43,7 +49,7 @@ const WORD_WIDTH = 10;
 const IN_WORD = 0.86;
 /** The word is laid down in three bands. The outer two travel as the halves of one wide ribbon. */
 const BANDS = 3;
-const MAX_CLEAR = 12;
+const MAX_CLEAR = 14;
 /** The page's text rises this many pixels into place. */
 const SLIDE = 44;
 
@@ -53,6 +59,20 @@ const PATHS = {
   // Between the numbers and the line-up, up the free right side, and out over the title.
   phone: [[-1.35, -0.19, -0.3], [0.25, -0.16, 0.1], [0.95, 0.2, 0], [0.82, 0.72, 0.3], [-0.2, 0.86, 0.1], [-1.35, 0.78, -0.4]],
 };
+/** Seconds from one object to the next. */
+const MOVE = 0.9;
+/** The most the grains may hurry when the page jumps, in whole trips from hero to panel per second. */
+const HURRY = 3.6;
+/** Back up it goes faster, and it sets off early: the hero must not wait for its ribbon. */
+const HURRY_HOME = 9;
+const FORESIGHT = 0.12;
+/** Size of a grain on an object, compared with the distance to its neighbours. */
+const SHAPE_GRAIN = 1.8;
+const EYE = 13;
+const TALL = EYE * Math.tan((15 * Math.PI) / 180);
+
+export type Subject = ShapeName | "ribbon";
+
 const TINTS = ["#fff1e6", "#ffc2d6", "#ff397b", "#4d1030"];
 
 function randomFrom(seed: number) {
@@ -72,7 +92,7 @@ function ranks(values: Float32Array) {
   return out;
 }
 
-export async function createGrains(host: HTMLElement, options: { textBoxes: () => Box[]; onTitle?: () => void }) {
+export async function createGrains(host: HTMLElement, options: { textBoxes: (withPin: boolean) => Box[]; panel?: () => Panel | null; onTitle?: () => void }) {
   const phone = host.clientWidth <= PHONE_WIDTH;
   const device = phone ? DEVICE.phone : DEVICE.desktop;
   const total = device.grains;
@@ -112,6 +132,15 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
   dust.setAttribute("aNormal", new BufferAttribute(normal, 3));
   dust.setAttribute("aSeat", new BufferAttribute(seat, 4));
   dust.setAttribute("aRand", new BufferAttribute(rand, 4));
+  // Where each grain rests along the ribbon (the same sum as in the shader), in order.
+  const order = sorted(total, (i) => {
+    const a = seat[i * 4];
+    if (i >= members) return rand[i * 4 + 1];
+    return 0.42 + (1 - a) * (rand[i * 4 + 2] <= 0.45 ? -0.42 : 0.58) + 0.1 * (rand[i * 4] - 0.5);
+  });
+  const rank = new Float32Array(total);
+  order.forEach((i, k) => (rank[i] = (k + 0.5) / total));
+  dust.setAttribute("aOrder", new BufferAttribute(rank, 1));
 
   // ---- Shared values ----
   const size = new Vector2();
@@ -120,8 +149,14 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
   const key = new Vector3();
   const heroLight = new Vector3();
   const sun = new OrthographicCamera(-1, 1, 1, -1, 4, 40);
-  const shadow = new WebGLRenderTarget(device.shadow, device.shadow);
-  shadow.depthTexture = new DepthTexture(device.shadow, device.shadow);
+  const shadow = new WebGLRenderTarget(device.shadow * 2, device.shadow);
+  shadow.depthTexture = new DepthTexture(device.shadow * 2, device.shadow);
+  /** Two notebooks of where every grain was: one is read while the other is written. */
+  const notebook = () =>
+    new WebGLRenderTarget(SHAPE_TEXTURE_WIDTH, Math.ceil(total / SHAPE_TEXTURE_WIDTH), {
+      count: 3, type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false,
+    });
+  const notes = phone ? [] : [notebook(), notebook()];
   const airMap = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, depthBuffer: false });
 
   const air = {
@@ -131,6 +166,9 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
     uAir: { value: new Vector4() },
     uWide: { value: 1 },
     uQuiet: { value: new Vector4() },
+    uFirst: { value: 1 },
+    uSecond: { value: new Vector4(0, 0, 1, 0) },
+    uBehind: { value: 0 },
   };
   const place = {
     uClock: { value: 0 },
@@ -143,18 +181,36 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
     uSpread: { value: 1 },
     uNarrow: { value: phone ? 0.5 : 1 },
     uPath: { value: Array.from({ length: 6 }, () => new Vector3()) },
+    uFlow: { value: 0 },
+    uGates: { value: [new Vector3(), new Vector3()] },
+    uGateWide: { value: 0.1 },
+    uSlot: { value: new Vector3() },
+    uMove: { value: MOVE },
+    uSolid: { value: 0 },
+    uShapeAt: { value: null as Texture | null },
+    uShapeNormal: { value: null as Texture | null },
+    uFromAt: { value: (notes[0]?.textures[0] ?? null) as Texture | null },
+    uFromNormal: { value: (notes[0]?.textures[1] ?? null) as Texture | null },
+    uFromSpeed: { value: (notes[0]?.textures[2] ?? null) as Texture | null },
+    uShapeTurn: { value: new Matrix3() },
+    uHover: { value: new Vector3() },
+    uShapeSize: { value: 1 },
   };
   const look = {
-    uSize: { value: device.size },
+    uSize: { value: new Vector2(device.size, 1) },
+    uShift: { value: [new Vector2(), new Vector2()] },
+    uBack: { value: 0 },
     uPixels: { value: 1 },
     uKeep: { value: 1 },
     uClear: { value: Array.from({ length: MAX_CLEAR }, () => new Vector4()) },
     uClearOn: { value: new Array<number>(MAX_CLEAR).fill(0) },
+    /** How softly the grains thin out above and below each text: loose ones, and those on an object. */
+    uClearSoft: { value: Array.from({ length: MAX_CLEAR }, () => new Vector2(0.07, 0.07)) },
     uClearCount: { value: 0 },
     uSlide: { value: 0 },
-    uShadowMatrix: { value: new Matrix4() },
+    uShadowMatrix: { value: [new Matrix4(), new Matrix4()] },
     uShadow: { value: shadow.depthTexture },
-    uKey: { value: key },
+    uKey: { value: [key, new Vector3(-0.68, 0.62, 0.40).normalize()] },
     uKeyColour: { value: new Vector3() },
     uAmbient: { value: new Vector3() },
     uLight: { value: light },
@@ -171,9 +227,19 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
     alphaToCoverage: true,
   });
   const caster = new ShaderMaterial({
-    uniforms: { ...place, uDot: { value: 2.5 } },
+    uniforms: { ...place, uShadowMatrix: look.uShadowMatrix, uDot: { value: new Vector2(2.5, 6) } },
     vertexShader: CASTER_VERTEX,
     fragmentShader: `void main() { gl_FragColor = vec4(1.0); }`,
+  });
+
+  const writer = new ShaderMaterial({
+    uniforms: place,
+    vertexShader: CAPTURE_VERTEX,
+    fragmentShader: CAPTURE_FRAGMENT,
+    glslVersion: GLSL3,
+    blending: NoBlending,
+    depthTest: false,
+    depthWrite: false,
   });
 
   const haze = new FullScreenQuad(
@@ -204,22 +270,144 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
   scene.add(sky, grains);
 
   // ---- Size and layout ----
-  let ratio = 1;
+  let ratio = 0;
+  let width = 0;
+  let height = 0;
   const setRatio = (next: number) => {
+    const { clientWidth, clientHeight } = renderer.domElement;
+    if (next === ratio && width === clientWidth && height === clientHeight) return;
     ratio = next;
+    width = clientWidth;
+    height = clientHeight;
     renderer.setPixelRatio(ratio);
-    renderer.setSize(host.clientWidth, host.clientHeight, false);
+    renderer.setSize(width, height, false);
     renderer.getDrawingBufferSize(size);
     picture.setSize(size.x, size.y);
     airMap.setSize(size.x >> 2, size.y >> 2);
   };
-  /** The title's own line clears first; the rest just before it appears. */
-  let early = 0;
-  let limit = device.ratio;
+  // ---- What the panel shows ----
+  let subject: Subject = "ribbon";
+  let wanted: Subject = "ribbon";
+  const shapes = new Map<ShapeName, Cloud>();
+  const building = new Map<ShapeName, ReturnType<typeof buildShape>>();
+  /** One more step of an object; the finished object once there is nothing left to do. */
+  const buildMore = (name: ShapeName) => {
+    const work = building.get(name) ?? buildShape(name, total, order, random);
+    building.set(name, work);
+    const step = work.next();
+    quality.settle();
+    if (!step.done) return;
+    renderer.initTexture(step.value.at);
+    renderer.initTexture(step.value.normal);
+    shapes.set(name, step.value);
+    building.delete(name);
+  };
+  let move = MOVE;
+  /** Seconds since the current object was finished. */
+  let built = 0;
+  let still = false;
+  /** Held by the preview and by reduced motion; otherwise the scroll decides. */
+  let held: number | null = null;
+  let flow = 0;
+  const lean = new Vector2();
+  const leanTo = new Vector2();
+  let open = notes.length - 1;
+
+  /** Sends every grain to a new object, from wherever it is right now. */
+  const send = (next: Subject) => {
+    if (notes.length) {
+      const page = notes[open];
+      grains.material = writer;
+      sky.visible = false;
+      pose();
+      renderer.setRenderTarget(page);
+      renderer.render(scene, camera);
+      sky.visible = true;
+      place.uFromAt.value = page.textures[0];
+      place.uFromNormal.value = page.textures[1];
+      place.uFromSpeed.value = page.textures[2];
+      open = 1 - open;
+    }
+    subject = next;
+    move = still ? MOVE : 0;
+    built = 0;
+    const cloud = next === "ribbon" ? null : shapes.get(next);
+    place.uSolid.value = cloud ? 1 : 0;
+    if (cloud) {
+      place.uShapeAt.value = cloud.at;
+      place.uShapeNormal.value = cloud.normal;
+    }
+    fit();
+  };
+  /** The wanted object, ready at once. */
+  const finish = () => {
+    if (wanted !== "ribbon") while (!shapes.has(wanted)) buildMore(wanted);
+    if (wanted !== subject) send(wanted);
+  };
+  /** The size of the object in the free space. */
+  const fit = () => {
+    if (!panel) return;
+    const cloud = subject === "ribbon" ? null : shapes.get(subject);
+    // One size for all of them, so that nothing jumps when they change.
+    place.uShapeSize.value = ((Math.min(panel.height, panel.width * 1.08) * 0.455) / height) * 2 * TALL;
+    middle.set(0, 0);
+    scaleTo = 0.945;
+    if (cloud) {
+      const { free } = panel;
+      const { left, right, top, bottom } = cloud.bounds;
+      const pixel = (2 * TALL) / height;
+      const big = Math.min((free.right - free.left) / (right - left), (free.bottom - free.top) / (top - bottom));
+      scaleTo = (big * pixel) / place.uShapeSize.value;
+      middle.set(
+        (free.left + free.right) / 2 - panel.x - (big * (left + right)) / 2,
+        panel.y - (free.top + free.bottom) / 2 - (big * (top + bottom)) / 2
+      ).multiplyScalar(pixel);
+    }
+    look.uSize.value.y = SHAPE_GRAIN * (cloud?.step ?? 0.008) * scaleTo * place.uShapeSize.value;
+  };
+  let scaleTo = 1;
+  /** From the middle of the panel to the object's own middle. */
+  const middle = new Vector2();
+  /** How the object stands at this moment. */
+  const pose = () => {
+    place.uMove.value = move;
+    place.uFlap.value = flap;
+    if (subject === "ribbon") return;
+    const { arrive, hover } = POSES[subject];
+    const left = arrive ? 1 - ease(0.05, 1.25, still ? 9 : built) : 0;
+    const calm = still ? 0 : ease(0, 1.2, built);
+    const m = turned(subject, arrive * left + lean.x * LEAN.x, lean.y * LEAN.y);
+    place.uShapeTurn.value.setFromMatrix4(m).multiplyScalar(scaleTo);
+    const bob = calm * hover * place.uShapeSize.value * scaleTo;
+    place.uHover.value.set(middle.x + 0.4 * Math.sin(built * 0.9) * bob, middle.y + Math.sin(built * 1.35) * bob, 0);
+    back = subject === "key" ? ease(1.0, 2.2, still ? 9 : built) : 0;
+  };
+  let back = 0;
+
+  /** Where the canvas starts and whether it sticks. The page itself never moves. */
+  const putCanvas = () => {
+    if (panel && !still) host.dataset.at = "page";
+    else if (panel && held === 1) {
+      host.style.setProperty("--evx-panel-top", `${panel.top}px`);
+      host.dataset.at = "panel";
+    } else delete host.dataset.at;
+  };
+
+    let limit = device.ratio;
+  let panel: Panel | null = null;
+  const clip = (b: Box, gap: number) =>
+    new Vector4(
+      ((b.right + gap) / width) * 2 - 1,
+      1 - ((b.top - gap) / height) * 2,
+      1 - ((b.bottom + gap) / height) * 2,
+      ((b.left - gap) / width) * 2 - 1
+    );
+  /** Text to keep clear of, where it is with the page at the top (or with the panel stuck). */
+  type Keep = { box: Vector4; with: "page" | "pin" | "edge"; on: "early" | "late" | "flow" };
+  let keep: Keep[] = [];
   const layout = () => {
-    const width = host.clientWidth;
-    const height = host.clientHeight;
-    setRatio(Math.min(limit, Math.sqrt(MOST_PIXELS / (width * height))));
+    const { clientWidth, clientHeight } = renderer.domElement;
+    setRatio(Math.min(limit, Math.sqrt(MOST_PIXELS / (clientWidth * clientHeight))));
     camera.aspect = width / height;
     air.uAspect.value = camera.aspect;
 
@@ -232,21 +420,45 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
     else heroLight.set(wide * 0.66, 0.5, -3);
     air.uQuiet.value.set(phone ? -1 : 0.25, phone ? 1.6 : 0.68, 0.1, 0);
 
-    const top = host.getBoundingClientRect().top;
+    panel = options.panel?.() ?? null;
+
+    const top = host.parentElement?.getBoundingClientRect().top ?? 0;
     const gap = phone ? 3 : 12;
-    const boxes = options.textBoxes().slice(0, MAX_CLEAR);
-    look.uClearCount.value = boxes.length;
-    early = Math.min(2, boxes.length);
-    boxes.forEach((b, i) =>
-      look.uClear.value[i].set(
-        ((b.right + gap) / width) * 2 - 1,
-        1 - ((b.top - top - gap) / height) * 2,
-        1 - ((b.bottom - top + gap) / height) * 2,
-        ((b.left - gap) / width) * 2 - 1
-      )
-    );
+    const boxes = options.textBoxes(!panel);
+    keep = boxes.map((b, i) => ({
+      box: clip({ ...b, top: b.top - top, bottom: b.bottom - top }, gap),
+      with: "page",
+      on: i < 2 ? "early" : "late",
+    }));
+    if (panel) {
+      const { pin, chapters, gutter } = panel;
+      keep.push(
+        { box: clip(pin, 2), with: "pin", on: "flow" },
+        { box: clip(chapters, 2), with: "page", on: "flow" },
+        { box: clip({ left: 0, right: width, top: height, bottom: height * 2 }, 0), with: "edge", on: "flow" }
+      );
+      const at = (x: number, y: number, to: Vector3) => to.set(((x / width) * 2 - 1) * wide, (1 - (y / height) * 2) * tall, 0);
+      at(gutter.x, gutter.top, place.uGates.value[0]);
+      at(gutter.x, gutter.bottom, place.uGates.value[1]);
+      place.uGateWide.value = ((gutter.width * 0.27) / width) * 2 * wide;
+    }
+    keep = keep.slice(0, MAX_CLEAR);
+    look.uClearCount.value = keep.length;
+    fit();
+    putCanvas();
   };
-  layout();
+  const aimSun = (which: 0 | 1, from: Vector3, middle: Vector3, reach: number) => {
+    sun.left = sun.bottom = -reach;
+    sun.right = sun.top = reach;
+    sun.updateProjectionMatrix();
+    sun.position.copy(middle).addScaledVector(from, 20);
+    sun.lookAt(middle);
+    sun.updateMatrixWorld();
+    look.uShadowMatrix.value[which]
+      .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
+      .multiply(sun.projectionMatrix)
+      .multiply(sun.matrixWorldInverse);
+  };
 
   // ---- One moment ----
   let time = 0;
@@ -261,7 +473,37 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
   let wantGlow = 1;
   let wantGrains = 1;
 
-  const draw = () => {
+  /** Slides hero and panel to where the page has them, and reads how far the visitor is between them. */
+  /** Where the text was in the last picture, and where it is now. */
+  let movedBy: number[] = [];
+  const nowBy: number[] = [];
+  const follow = () => {
+    const canvas = renderer.domElement.getBoundingClientRect().top;
+    const root = host.parentElement?.getBoundingClientRect().top ?? 0;
+    const scrolled = canvas - root;
+    ending = Math.min(1, Math.max(0, -canvas / 80));
+    const pinned = panel ? panel.offset() - canvas : 0;
+    const up = (px: number) => (px / height) * 2;
+    const heroUp = panel ? Math.min(scrolled, panel.top * 1.1) : 0;
+    look.uShift.value[0].set(0, up(heroUp));
+    if (panel) {
+      look.uShift.value[1].set((panel.x / width) * 2 - 1, 1 - up(panel.y + pinned));
+      const [hero, slot] = look.uShift.value;
+      place.uSlot.value.set((slot.x - hero.x) * TALL * camera.aspect, (slot.y - hero.y) * TALL, 0);
+    }
+    keep.forEach(({ box, with: held, on }, i) => {
+      const by = !panel || held === "edge" ? 0 : held === "pin" ? -up(pinned) : up(scrolled);
+      // On a fast scroll the text moves on before this picture is shown: clear the way ahead of it too.
+      const ahead = Math.max(-0.6, Math.min(0.6, (by - (movedBy[i] ?? by)) * 2.2));
+      nowBy[i] = by;
+      look.uClear.value[i].set(box.x, box.y + by + Math.max(0, ahead), box.z + by + Math.min(0, ahead), box.w);
+      const more = Math.abs(ahead);
+      look.uClearSoft.value[i].set((on === "flow" ? 0.34 : 0.07) + more, (on === "flow" ? 0.035 : 0.07) + more * 1.8);
+    });
+    return panel ? Math.min(1, Math.max(0, scrolled / (panel.top * 1.02))) : 0;
+  };
+
+  const compose = (goal: number) => {
     const { mood, shot, word, hero } = grainMoment(time, gust);
     camera.position.set(...shot.eye);
     camera.fov = shot.fov;
@@ -272,7 +514,13 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
 
     light.set(...mood.light).lerp(heroLight, hero);
     const seen = light.clone().project(camera);
-    core.set(seen.x * 0.5 + 0.5, seen.y * 0.5 + 0.5);
+    const [heroShift, slotShift] = look.uShift.value;
+    core.set((seen.x + heroShift.x) * 0.5 + 0.5, (seen.y + heroShift.y) * 0.5 + 0.5);
+    air.uFirst.value = 1 - ease(0.1, 0.95, flow);
+    if (panel) {
+      air.uSecond.value.set(slotShift.x * 0.5 + 0.5, slotShift.y * 0.5 + 0.5, (0.36 * panel.height) / height, ease(0.25, 1, flow));
+      air.uBehind.value = look.uBack.value = back;
+    }
     air.uTime.value = flap;
     air.uAir.value.set(...mood.air);
     air.uWide.value = mood.wide;
@@ -288,32 +536,43 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
     place.uBuild.value = time;
     place.uGust.value = gust;
     place.uWordy.value = word * (1 - ease(0, 0.25, gust));
-    look.uClearOn.value.forEach((_, i, on) => (on[i] = i < early ? ease(0, 0.2, gust) : ease(0.14, 0.36, gust)));
-    look.uSlide.value = gust < 0 ? 0 : ((SLIDE * 2) / host.clientHeight) * (1 - ease(0.35, 0.95, gust));
+    keep.forEach(({ on }, i) => {
+      look.uClearOn.value[i] = on === "early" ? ease(0, 0.2, gust) : on === "late" ? ease(0.14, 0.36, gust) : ease(0, 0.1, Math.max(flow, goal));
+    });
+    look.uSlide.value = gust < 0 ? 0 : ((SLIDE * 2) / height) * (1 - ease(0.35, 0.95, gust));
     look.uLightPower.value = mood.power;
     look.uKeyColour.value.set(...mood.keyColour);
     look.uAmbient.value.set(...mood.ambient);
     look.uFog.value = mood.fog;
 
     key.set(...mood.key).normalize();
-    sun.left = sun.bottom = -mood.reach;
-    sun.right = sun.top = mood.reach;
-    sun.updateProjectionMatrix();
-    const middle = new Vector3((phone ? 0 : 3) * hero, 0, 0);
-    sun.position.copy(middle).addScaledVector(key, 20);
-    sun.lookAt(middle);
-    sun.updateMatrixWorld();
-    look.uShadowMatrix.value
-      .set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1)
-      .multiply(sun.projectionMatrix)
-      .multiply(sun.matrixWorldInverse);
+    aimSun(0, key, new Vector3((phone ? 0 : 3) * hero, 0, 0), mood.reach);
+    const reach = place.uShapeSize.value * Math.max(1.3, scaleTo * 1.3) + middle.length();
+    if (panel) aimSun(1, look.uKey.value[1], new Vector3(), reach);
 
     const f = picture.finish;
-    f.uBloom.value = mood.bloom * glow;
+    const mix = (a: number, b: number) => a + (b - a) * flow;
+    f.uBloom.value = mix(mood.bloom, 0.05) * glow;
+    f.uTrue.value = flow;
     f.uExposure.value = mood.exposure;
-    f.uEdges.value = mood.edges;
+    f.uEdges.value = mix(mood.edges, 1);
     f.uFade.value = restingFor >= 0 ? ease(0, 0.9, restingFor) : 1;
     f.uFloor.value.set(...(phone ? [2 - 1.42 * hero, 3 - 2.2 * hero] : [2 - 1.3 * hero, 3 - 2.06 * hero]));
+    // The hero fades into the page at its foot; that line moves out of the way as the ribbon runs down.
+    f.uFloor.value.addScalar(flow * 4);
+    // Where the line-up ends, the canvas ends too: fade into the page before that edge.
+    if (panel && ending > 0) f.uFloor.value.set(0.8 + 0.25 * (1 - ending), 1 + 0.25 * (1 - ending));
+  };
+
+  const draw = () => {
+    const goal = follow();
+    movedBy = [...nowBy];
+    if (held !== null) flow = held;
+    else if (jump) flow = goal;
+    jump = false;
+    place.uFlow.value = flow;
+    pose();
+    compose(goal);
     picture.glowing = glow > 0.001;
 
     renderer.setRenderTarget(airMap);
@@ -331,11 +590,40 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
     picture.render();
   };
 
-  const startGust = () => {
+  let jump = false;
+  /** How fast the visitor is going back up, in whole trips per second (zero or less). */
+  let speed = 0;
+  let before = 0;
+  /** 0 to 1 as the end of the line-up comes up. */
+  let ending = 0;
+  const change = (dt: number) => {
+    if (!panel) return;
+    if (wanted !== subject) {
+      // An early visitor: finish the object a little per frame while the ribbon stands in for it.
+      if (wanted !== "ribbon" && !shapes.has(wanted)) {
+        buildMore(wanted);
+        if (subject !== "ribbon") send("ribbon");
+      } else send(wanted);
+    }
+    // Follows the scroll closely, but never tears across the screen when the page jumps.
+    const goal = follow();
+    speed += (Math.min(0, (goal - before) / Math.max(dt, 0.004)) - speed) * (1 - Math.exp(-dt * 30));
+    before = goal;
+    const home = Math.min(1, -speed / 1.5);
+    const by = (Math.max(0, goal + speed * FORESIGHT * home) - flow) * (1 - Math.exp(-dt * (14 + 16 * home)));
+    flow += Math.min(dt * HURRY, Math.max(-dt * HURRY_HOME, by));
+    if (Math.abs(goal - flow) < 0.0005 && home < 0.01) flow = goal;
+    move = Math.min(MOVE, move + dt);
+    if (move > 0.72 && (held ?? flow) > 0.9) built += dt;
+    lean.lerp(leanTo, 1 - Math.exp(-dt * 5));
+  };
+
+    const startGust = () => {
     gust = 0;
     place.uSettled.value = clock;
   };
   const advance = (dt: number) => {
+    change(dt);
     if (gust >= 0) gust += dt;
     if (!waiting) time += dt;
     if (gust < 0 && time >= GUST_AT) startGust();
@@ -361,6 +649,7 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
   });
   let frame = 0;
   let last = 0;
+  let disposed = false;
   const tick = (stamp: number) => {
     frame = requestAnimationFrame(tick);
     const ms = last ? stamp - last : 0;
@@ -369,6 +658,8 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
     advance(Math.min(ms, 50) / 1000);
     draw();
   };
+
+  layout();
 
   // Compile and upload everything before it is shown, and wait until the graphics card has finished.
   draw();
@@ -393,6 +684,35 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
       last = 0;
       frame = requestAnimationFrame(tick);
     },
+    /** Builds an object ahead of time, a little per frame, so the first change does not wait for it. */
+    prepare(name: ShapeName) {
+      const more = () => {
+        if (disposed || !panel || shapes.has(name)) return;
+        buildMore(name);
+        setTimeout(more, 24);
+      };
+      more();
+    },
+    /** What the panel should show now. */
+    show(next: Subject) {
+      wanted = panel ? next : "ribbon";
+      if (held === null) return;
+      finish();
+      if (still) draw();
+    },
+    /** For reduced motion and the preview: everything finished, all in the hero (0) or the panel (1). */
+    hold(at: number, quiet = true) {
+      still = quiet;
+      if (quiet) move = MOVE;
+      held = panel ? at : 0;
+      if (held) finish();
+      putCanvas();
+      draw();
+    },
+    /** The mouse, from -1 to 1 each way. */
+    leanTowards(x: number, y: number) {
+      leanTo.set(x, y);
+    },
     pause() {
       cancelAnimationFrame(frame);
       frame = 0;
@@ -405,13 +725,19 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
       waiting = false;
       if (gust < 0) startGust();
     },
-    rest(still: boolean) {
+    rest(quiet: boolean) {
+      still = quiet;
+      if (quiet) held = 0;
+      putCanvas();
       time = gust = 60;
       titled = true;
-      restingFor = still ? 10 : 0;
+      restingFor = quiet ? 10 : 0;
+      // The page may already be scrolled to an event.
+      jump = true;
       draw();
     },
     dispose() {
+      disposed = true;
       cancelAnimationFrame(frame);
       picture.dispose();
       airMap.dispose();
@@ -420,6 +746,12 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: () =
       shadow.depthTexture?.dispose();
       shadow.dispose();
       dust.dispose();
+      shapes.forEach((cloud) => {
+        cloud.at.dispose();
+        cloud.normal.dispose();
+      });
+      notes.forEach((page) => page.dispose());
+      writer.dispose();
       crystal.dispose();
       caster.dispose();
       sky.geometry.dispose();

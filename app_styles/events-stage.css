@@ -104,6 +104,17 @@
   background: radial-gradient(circle, rgba(255, 57, 123, 0.06), rgba(255, 57, 123, 0) 65%);
 }
 
+/* ---------- Links ----------
+   subpages.css (shared) colours ".subpage-root a" gold with the same strength as events.css's ".evx a",
+   so whichever file loads last wins. This is stronger than both, for visited links too. */
+.events-root .evx a {
+  color: var(--evx-text);
+}
+
+.events-root .evx a:hover {
+  color: var(--evx-pink);
+}
+
 /* ---------- Outline pill buttons ---------- */
 .events-root .evx .evx-cta {
   background: transparent;
@@ -224,7 +235,30 @@
 .events-root .evx-storm canvas {
   display: block;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+}
+
+/* The canvas stays with the window all the way down, so the grains can run from the hero to the panel. */
+.events-root .evx > .evx-storm.evx-storm[data-at="page"] {
+  bottom: 0;
+  height: auto;
+}
+
+.events-root .evx-storm[data-at="page"] canvas {
+  position: sticky;
+  top: 0;
+}
+
+/* Reduced motion: it starts where the panel does and sticks along with it, so nothing has to be redrawn. */
+.events-root .evx > .evx-storm.evx-storm[data-at="panel"] {
+  top: var(--evx-panel-top);
+  bottom: 0;
+  height: auto;
+}
+
+.events-root .evx-storm[data-at="panel"] canvas {
+  position: sticky;
+  top: 0;
 }
 
 /* Hidden while it compiles, then in at once: the haze below it is the same light. */

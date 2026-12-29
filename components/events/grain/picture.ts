@@ -51,10 +51,15 @@ export function createGrainPicture(renderer: WebGLRenderer) {
   );
   const finish = pass(
     `uniform sampler2D uScene, uGlow; uniform vec2 uFloor;
-    uniform float uFade, uBloom, uExposure, uEdges;
+    uniform float uFade, uBloom, uTrue, uExposure, uEdges;
     float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     void main() {
-      vec3 c = texture2D(uScene, vUv).rgb + texture2D(uGlow, vUv).rgb * uBloom;
+      vec3 g = texture2D(uGlow, vUv).rgb;
+      // The glow round hot pink would look red; keep it pink.
+      g.b = max(g.b, g.r * 0.24);
+      vec3 c = texture2D(uScene, vUv).rgb;
+      // On an object the glow stays round the surface, not on it, so its colours stay exact.
+      c += g * uBloom * (1.0 - uTrue * smoothstep(0.25, 1.2, max(c.r, c.g)));
       vec2 q = vUv - 0.5;
       c *= uFade * uExposure * mix(1.0, uEdges, smoothstep(0.25, 0.72, length(q * vec2(1.05, 0.95))));
       c = (c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14);
@@ -65,7 +70,7 @@ export function createGrainPicture(renderer: WebGLRenderer) {
     }`,
     {
       uScene: { value: scene.texture }, uGlow: { value: ups[0].texture }, uFloor: { value: new Vector2(2, 3) },
-      uFade: { value: 1 }, uBloom: { value: 0 }, uExposure: { value: 1 }, uEdges: { value: 1 },
+      uFade: { value: 1 }, uBloom: { value: 0 }, uTrue: { value: 0 }, uExposure: { value: 1 }, uEdges: { value: 1 },
     }
   );
   const run = (p: ReturnType<typeof pass>, to: WebGLRenderTarget | null) => {

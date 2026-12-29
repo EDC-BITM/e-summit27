@@ -293,6 +293,7 @@ function init() {
   function setActive(nextActive: number) {
     if (nextActive === active) return;
     active = nextActive;
+    root?.dispatchEvent(new CustomEvent("evx:active", { detail: active }));
 
     const cur = EVENTS[active - 1];
     const next = EVENTS[active];

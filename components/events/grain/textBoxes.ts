@@ -2,11 +2,11 @@ import type { Box } from "./createGrains";
 
 /** Every line of real text near the hero that the grains must respect. */
 const TEXT =
-  ".evx-hero .evx-eyebrow, .evx-h1, .evx-quote, .evx-hero-row > *, .evx-heading > *, .evx-pin-cat, .evx-group:first-child > *";
+  ".evx-hero .evx-eyebrow, .evx-h1, .evx-quote, .evx-hero-row > *, .evx-heading > *, .evx-group:first-child > *";
 
 /** Where the text rests, ignoring the slide-in it may be in the middle of. */
-export function textBoxes(root: HTMLElement): Box[] {
-  return [...root.querySelectorAll<HTMLElement>(TEXT)].map((el) => {
+export function textBoxes(root: HTMLElement, withPin: boolean): Box[] {
+  return [...root.querySelectorAll<HTMLElement>(withPin ? `${TEXT}, .evx-pin-cat` : TEXT)].map((el) => {
     let slide = 0;
     for (let up: HTMLElement | null = el; up && up !== root; up = up.parentElement) {
       const { transform } = getComputedStyle(up);
