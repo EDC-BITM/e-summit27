@@ -679,13 +679,16 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
       options.onTitle?.();
     }
     glow += Math.sign(wantGlow - glow) * Math.min(Math.abs(wantGlow - glow), dt * 2.5);
-    if (look.uKeep.value > wantGrains) look.uKeep.value = Math.max(wantGrains, look.uKeep.value - dt * 0.8);
+    const missing = wantGrains - look.uKeep.value;
+    look.uKeep.value += Math.sign(missing) * Math.min(Math.abs(missing), dt * 0.8);
   };
 
   // ---- Running ----
   const quality = createQuality(device.ratio, (next) => {
     limit = next.ratio;
-    if (next.ratio < ratio) setRatio(next.ratio);
+    const { clientWidth, clientHeight } = renderer.domElement;
+    const to = Math.min(limit, Math.sqrt(MOST_PIXELS / (clientWidth * clientHeight)));
+    if (to !== ratio) setRatio(to);
     wantGlow = next.glow;
     wantGrains = next.grains;
     host.dataset.quality = String(quality.level);
@@ -697,7 +700,7 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     frame = requestAnimationFrame(tick);
     const ms = last ? stamp - last : 0;
     last = stamp;
-    if (ms) quality.frame(ms);
+    if (ms) quality.frame(ms, !document.hidden && document.hasFocus());
     advance(Math.min(ms, 50) / 1000);
     draw();
   };

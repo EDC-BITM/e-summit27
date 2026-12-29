@@ -194,7 +194,7 @@ const PLACE = /* glsl */ `
       // The outer layers slide into the middle one, until they touch.
       vec3 apart = vec3(-0.92, 0.04, -0.30);
       if (part == 1) g.p -= apart * uDone;
-      else if (part == 3) g.p += (apart + vec3(0.0, 0.0, 0.075)) * uDone;
+      else if (part == 3) g.p += (apart + vec3(0.0, 0.0, 0.105)) * uDone;
       // One phone is narrower than three layers, so it comes a little closer.
       g.p = g.p * (1.0 + 0.16 * uDone) + vec3(0.0, 0.05 * uDone, 0.0);
     } else if (uMoves == 5) {
@@ -202,6 +202,9 @@ const PLACE = /* glsl */ `
       if (part == 1) {
         float i = floor(g.p.x / 0.46 + 2.5);
         g.tone = -2.0 - smoothstep(0.0, 0.08, uDone - 0.04 - i * 0.16);
+      } else if (part == 3) {
+        // The lit board throws pink light on its posts, most of it right below the board.
+        g.tone = 0.3 + 0.19 * smoothstep(0.80, 1.0, uDone) * smoothstep(-1.0, -0.26, g.p.y);
       } else {
         float all = 0.0;
         for (int k = 0; k < 5; k++) {
@@ -209,7 +212,11 @@ const PLACE = /* glsl */ `
           float x = (g.p.x - (float(k) - 2.0) * 0.46) / (0.16 + 0.30 * (0.70 - g.p.y));
           all += on * exp(-x * x * 1.6) * (0.85 - 0.45 * (0.70 - g.p.y));
         }
-        g.tone = -clamp(max(all, smoothstep(0.80, 1.0, uDone) * (0.80 + 0.20 * smoothstep(-0.25, 0.65, g.p.y))), 0.004, 1.0);
+        // All lit: hot pink at the top left falls softly to deep magenta, and a slow band of light passes across.
+        float full = smoothstep(0.80, 1.0, uDone);
+        float fall = 1.0 - 0.78 * smoothstep(-0.25, 1.15, (g.p.x + 1.1) / 2.2 * 0.45 + (0.69 - g.p.y) / 0.9 * 0.65);
+        float band = g.p.x + 0.45 * (g.p.y - 0.24) - mix(-1.9, 2.6, fract(uFlap * 0.13 + 0.83));
+        g.tone = -clamp(mix(all, fall + 0.34 * exp(-band * band * 7.0), full), 0.004, 1.4);
       }
     } else if (uMoves == 6) {
       if (part == 1) {
@@ -225,9 +232,9 @@ const PLACE = /* glsl */ `
         age = clamp(age, 0.0, 1.0);
         float out1 = 1.0 - pow(1.0 - age, 3.0);
         vec2 way = normalize(g.p.xz - vec2(-0.42, 0.0));
-        float far = 0.62 + 0.22 * aRand.x * aRand.x;
+        float far = 0.44 + 0.16 * aRand.x * aRand.x;
         g.p.xz += way * out1 * far;
-        g.p.y += out1 * (0.10 + 0.20 * aRand.z) - 0.30 * age * age;
+        g.p.y += out1 * (0.08 + 0.18 * aRand.z) - 0.10 * age * age;
         g.scale = live * (1.0 - smoothstep(0.25 + 0.4 * aRand.y, 1.0, age)) * 1.3;
         g.inWord = 0.0;
       }
@@ -591,6 +598,7 @@ export const GRAIN_VERTEX = /* glsl */ `
     float pick = mix(aRand.x, 0.5 + 0.5 * sin(aOrder * 15.0 + 3.0 * aRand.y), 0.4);
     vec3 silk = (pick < 0.46 ? vec3(0.95, 0.84, 0.80) : pick < 0.62 ? vec3(0.95, 0.50, 0.64) : pick < 0.87 ? HOT : DARK * 1.6) * (0.75 + 0.4 * aRand.w);
     vec3 tint = mix(silk, toneOf(g.tone), g.made);
+    if (g.tone > 0.3 && g.tone < 0.5) tint = mix(tint, vec3(1.0, 0.10, 0.30), 0.8 * g.made * (g.tone - 0.3) / 0.19);
     float shade = lit(g.p, g.n, aRand.x * TAU * (1.0 - g.inWord), true);
     float face = dot(g.n, uKey[1]);
     float day = smoothstep(-0.25, 1.0, face) * mix(0.10, 1.0, shade);
@@ -614,7 +622,13 @@ export const GRAIN_VERTEX = /* glsl */ `
       col = mix(col, fire * (0.75 + 0.35 * aRand.w), g.made);
     }
     if (g.tone < -1.5) col = mix(col, mix(vec3(0.16, 0.03, 0.07) * (0.5 + day), mix(vec3(1.0, 0.30, 0.45), vec3(1.0, 0.92, 0.88), smoothstep(0.1, 0.75, dot(g.n, V))), -g.tone - 2.0), g.made);
-    else if (g.tone < 0.0) col = mix(col, HOT * mix(0.10 + 0.10 * day, 1.0, -g.tone), g.made);
+    else if (g.tone < 0.0) {
+      // Unlit wine, deep magenta, the page's pink, and a little lighter where the band passes.
+      float b = -g.tone;
+      vec3 board = mix(HOT * (0.08 + 0.08 * day), vec3(0.27, 0.003, 0.085), smoothstep(0.0, 0.3, b));
+      board = mix(board, HOT, smoothstep(0.25, 1.0, b));
+      col = mix(col, mix(board, vec3(1.0, 0.24, 0.42), smoothstep(1.0, 1.4, b)), g.made);
+    }
     // Loose grains differ from each other; on an object only the edges glitter.
     col *= mix(0.82 + 0.36 * fract(aRand.z * 57.0) + 0.2 * dot(facet, uKey[1]), 0.97 + 0.04 * fract(aRand.z * 57.0) + 0.02 * dot(facet, uKey[1]), g.inWord);
     // Dim pink drifts to red; keep it pink. Full strength is exactly the page's pink.

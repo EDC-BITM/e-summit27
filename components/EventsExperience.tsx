@@ -25,6 +25,31 @@ export function EventsExperience() {
     };
   }, []);
 
+  useEffect(() => {
+    // Back from the homepage: the browser may bring this page back exactly as it was left, which is under
+    // the closed page-change curtain. Nothing opens that again, so load the page afresh.
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted && document.documentElement.classList.contains("pt-leave")) window.location.reload();
+    };
+    // A link to a group makes a history entry the router does not know, and coming back to it from another
+    // page would then do nothing. Give such an entry the router's own state.
+    let known: unknown = null;
+    const onLink = (event: MouseEvent) => {
+      if ((event.target as Element | null)?.closest?.('a[href^="#"]')) known = window.history.state;
+    };
+    const onHash = () => {
+      if (!window.history.state && known) window.history.replaceState(known, "");
+    };
+    window.addEventListener("pageshow", onShow);
+    window.addEventListener("hashchange", onHash);
+    document.addEventListener("click", onLink, true);
+    return () => {
+      window.removeEventListener("pageshow", onShow);
+      window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onLink, true);
+    };
+  }, []);
+
   return (
     <main id="evx-root" ref={rootRef} className="evx">
       <EventsStorm onOpen={openPage} />

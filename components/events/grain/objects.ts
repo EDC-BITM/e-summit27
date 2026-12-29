@@ -3,7 +3,7 @@
 /** How far the gavel is turned up at the top of its swing. */
 export const LIFT = 0.5;
 
-import { ball, box, BRIGHT, disc, lathe, part, PINK, placed, plate, rod, SHINE, WHITE, WINE, type Put, type Shape } from "./solids";
+import { ball, box, BRIGHT, disc, edging, lathe, part, PINK, placed, plate, rod, SHINE, slab, WHITE, WINE, type Put, type Shape } from "./solids";
 
 const hull = (y: number) => {
   if (y > 0.2) return 0.285 * Math.pow(Math.max(0, 1 - ((y - 0.2) / 0.8) ** 2), 0.78);
@@ -250,18 +250,12 @@ function shore(x: number, z: number) {
 /** Where the phone's outer layers stand before they slide together. The shader takes the same way back. */
 const APART: [number, number, number] = [-0.92, 0.04, -0.3];
 
-const rounded = (w: number, h: number, r: number) => (pen: CanvasRenderingContext2D) => {
-  pen.beginPath();
-  pen.roundRect(-w, -h, w * 2, h * 2, r);
-  pen.fill();
-};
-
 /** One phone in three layers: wires (part 1), blocks (part 2), and the finished screen (part 3). */
 export const screens: Shape = {
   fire: 0,
   *cover(put, step, random) {
     const [w, h, r] = [0.5, 0.93, 0.14];
-    const thick = 0.075;
+    const thick = 0.105;
     const [ax, ay, az] = APART;
     // The wires: an outline and what will be on it. In the end they lie inside the layer before them.
     const wires = placed(part(put, 1), 0, ax, ay, az);
@@ -293,7 +287,17 @@ export const screens: Shape = {
     yield;
     // The blocks: a pink sheet with plain raised shapes on it.
     const blocks = part(put, 2);
-    plate(blocks, step, random, [-w, -h, w, h], thick, 0.014, false, rounded(w, h, r), { front: PINK, edge: PINK, wall: PINK });
+    slab(blocks, step, w, h, r, thick, 0.022, 0.05, PINK);
+    const inside = (x: number, y: number, a: number, b: number, c: number) =>
+      Math.hypot(Math.max(Math.abs(x) - a + c, 0), Math.max(Math.abs(y) - b + c, 0)) < c;
+    const sheet = (to: Put, tone: (x: number, y: number) => number) => {
+      for (let x = -w; x < w; x += step) {
+        for (let y = -h; y < h; y += step) {
+          if (inside(x, y, w - 0.045, h - 0.045, r - 0.045)) to(x + (random() - 0.5) * step * 0.14, y + (random() - 0.5) * step * 0.14, thick / 2 - 0.01, 0, 0, 1, tone(x, y));
+        }
+      }
+    };
+    sheet(blocks, () => PINK);
     yield;
     const raise = thick / 2 + 0.012;
     box(blocks, step, random, [0, 0.42, raise], [0.33, 0.3, 0.03], 0.02, () => BRIGHT);
@@ -303,26 +307,28 @@ export const screens: Shape = {
     yield;
     // The finished phone: a white body and a dark screen with one picture, two lines and a button.
     const front = placed(part(put, 3), 0, -ax, -ay, -az);
-    const inside = (x: number, y: number, a: number, b: number, c: number) =>
-      Math.hypot(Math.max(Math.abs(x) - a + c, 0), Math.max(Math.abs(y) - b + c, 0)) < c;
-    const screen = (x: number, y: number) => {
-      if (!inside(x, y, w - 0.05, h - 0.05, r - 0.04)) return BRIGHT;
-      if (inside(x, y - 0.4, 0.34, 0.34, 0.07)) return Math.hypot(x, y - 0.4) < 0.17 ? BRIGHT : PINK;
-      if (inside(x + 0.04, y + 0.12, 0.3, 0.05, 0.05) || inside(x + 0.12, y + 0.29, 0.22, 0.05, 0.05)) return BRIGHT;
-      if (inside(x, y + 0.6, 0.34, 0.13, 0.13)) return PINK;
-      return WINE;
-    };
-    plate(front, step, random, [-w, -h, w, h], thick, 0.018, false, rounded(w, h, r), { front: screen, edge: WHITE, wall: WHITE });
+    // What is on the screen: place, half its size, corner, and colour.
+    const drawn: [x: number, y: number, a: number, b: number, c: number, tone: number][] = [
+      [0, 0.4, 0.17, 0.17, 0.169, BRIGHT],
+      [0, 0.4, 0.34, 0.34, 0.07, PINK],
+      [-0.04, -0.12, 0.3, 0.05, 0.049, BRIGHT],
+      [-0.12, -0.29, 0.22, 0.05, 0.049, BRIGHT],
+      [0, -0.6, 0.34, 0.13, 0.129, PINK],
+    ];
+    slab(front, step, w, h, r, thick, 0.026, 0.058, BRIGHT);
+    sheet(front, (x, y) => drawn.find(([px, py, a, b, c]) => inside(x - px, y - py, a - step * 0.6, b - step * 0.6, c - step * 0.6))?.[5] ?? WINE);
+    for (const [x, y, a, b, c, tone] of drawn) edging(front, step, x, y, a - step * 0.3, b - step * 0.3, c, thick / 2 + 0.001, tone);
   },
 };
 
-/** A billboard on two posts. The lamps are part 1, the board's face is part 2. */
+/** A billboard on two posts. The lamps are part 1, the board's face is part 2, the posts are part 3. */
 export const billboard: Shape = {
   fire: 0,
   *cover(put, step, random) {
     const [w, h, y] = [1.16, 0.52, 0.24];
+    const posts = part(put, 3);
     for (const x of [-0.62, 0.62]) {
-      box(put, step, random, [x, -0.62, -0.06], [0.085, 0.38, 0.085], 0.02, () => BRIGHT);
+      box(posts, step, random, [x, -0.62, -0.06], [0.085, 0.38, 0.085], 0.02, () => BRIGHT);
       box(put, step, random, [x, -0.97, -0.06], [0.2, 0.045, 0.17], 0.02, () => PINK);
     }
     yield;
@@ -360,7 +366,7 @@ export const gavel: Shape = {
     const block = placed(put, 0, x, 0, 0);
     lathe(block, step, random, foot, foot + 0.12, (y) => 0.6 - 0.03 * Math.max(0, (y - foot - 0.09) / 0.03) ** 2, () => PINK);
     disc(block, step, foot + 0.12, 0.44, 0.57, 1, PINK);
-    lathe(block, step, random, foot + 0.12, top, (y) => 0.46 - 0.03 * Math.max(0, (y - top + 0.03) / 0.03) ** 2, () => WHITE);
+    lathe(block, step, random, foot + 0.12, top, (y) => 0.46 - 0.03 * Math.max(0, (y - top + 0.03) / 0.03) ** 2, () => BRIGHT);
     disc(block, step, top, 0, 0.43, 1, BRIGHT);
     yield;
     // Drawn as it is when it strikes, then turned up about the hand.
@@ -379,7 +385,7 @@ export const gavel: Shape = {
       if (a > long - 0.17) return 0.37 - 0.04 * end * end;
       return a > long - 0.22 ? 0.3 : 0.325 - 0.02 * (a / long) ** 2;
     };
-    lathe(head, step, random, -long, long, shape, (y) => (Math.abs(y) > long - 0.17 ? PINK : Math.abs(y) > long - 0.22 ? WINE : WHITE));
+    lathe(head, step, random, -long, long, shape, (y) => (Math.abs(y) > long - 0.17 ? PINK : Math.abs(y) > long - 0.22 ? WINE : BRIGHT));
     for (const side of [1, -1]) {
       disc(head, step, side * long, 0, 0.33, side, PINK);
       // The ledge where the thick end begins.
@@ -387,7 +393,7 @@ export const gavel: Shape = {
     }
     yield;
     const y = HAND[1];
-    rod(swing, step, random, [[x + 0.3, y, 0], [0.3, y, 0], [HAND[0], y, 0]], 0.085, WHITE);
+    rod(swing, step, random, [[x + 0.3, y, 0], [0.3, y, 0], [HAND[0], y, 0]], 0.085, BRIGHT);
     rod(swing, step, random, [[HAND[0] - 0.2, y, 0], [HAND[0] + 0.04, y, 0]], 0.12, PINK);
     yield;
     const ring = part(put, 2);

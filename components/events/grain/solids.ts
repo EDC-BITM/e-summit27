@@ -263,3 +263,62 @@ export function ball(put: Put, step: number, x: number, y: number, z: number, r:
     put(x + Math.cos(a) * flat * r, y + up * r, z + Math.sin(a) * flat * r, Math.cos(a) * flat, up, Math.sin(a) * flat, tone);
   }
 }
+
+/** Walks once round a rectangle with round corners, in even steps, with the way out at every place. */
+function around(a: number, b: number, c: number, step: number, shift: number, at: (x: number, y: number, nx: number, ny: number) => void) {
+  const [flat, tall, bend] = [2 * (a - c), 2 * (b - c), (Math.PI / 2) * c];
+  const whole = 2 * flat + 2 * tall + 4 * bend;
+  const count = Math.max(8, Math.round(whole / step));
+  // From the right side's foot upwards: side, corner, side, corner.
+  const sides: [number, number, number, number, number][] = [
+    [a, -(b - c), 0, 1, tall],
+    [a - c, b, -1, 0, flat],
+    [-a, b - c, 0, -1, tall],
+    [-(a - c), -b, 1, 0, flat],
+  ];
+  for (let i = 0; i < count; i++) {
+    let s = ((i + shift) / count) * whole;
+    for (const [x, y, dx, dy, long] of sides) {
+      if (s < long) {
+        at(x + dx * s, y + dy * s, dy, -dx);
+        break;
+      }
+      s -= long;
+      if (s < bend) {
+        const t = s / c;
+        const [nx, ny] = [dy * Math.cos(t) + dx * Math.sin(t), -dx * Math.cos(t) + dy * Math.sin(t)];
+        const [mx, my] = [x + dx * long - dy * c, y + dy * long + dx * c];
+        at(mx + nx * c, my + ny * c, nx, ny);
+        break;
+      }
+      s -= bend;
+    }
+  }
+}
+
+/** A line that follows a rounded rectangle on a flat front, so that its edge is smooth. */
+export function edging(put: Put, step: number, x: number, y: number, a: number, b: number, c: number, z: number, tone: number) {
+  around(a, b, c, step * 0.85, 0, (px, py) => put(x + px, y + py, z, 0, 0, 1, tone));
+}
+
+/** A flat rounded body whose edge and frame are laid line by line along its outline, never in a grid.
+    `frame` is how wide the front's border is; the rest of the front is up to the caller. */
+export function slab(put: Put, step: number, w: number, h: number, c: number, thick: number, round: number, frame: number, tone: number) {
+  const line = step * 0.88;
+  let turn = 0;
+  const loop = (inset: number, z: number, lean: number, edge: number) => {
+    turn = (turn + 0.5) % 1;
+    const flat = Math.sqrt(1 - lean * lean);
+    around(w - inset, h - inset, Math.max(0.01, c - inset), line, turn, (x, y, nx, ny) => put(x, y, z, nx * flat, ny * flat, lean, tone, edge));
+  };
+  const walls = Math.max(1, Math.round((thick - round * 2) / line));
+  for (let i = 0; i < walls; i++) loop(0, ((i + 0.5) / walls - 0.5) * (thick - round * 2), 0, 0);
+  for (const side of [1, -1]) {
+    const rows = Math.max(2, Math.round((round * Math.PI) / 2 / line));
+    for (let i = 0; i < rows; i++) {
+      const t = ((i + 0.5) / rows) * (Math.PI / 2);
+      loop(round * (1 - Math.cos(t)), side * (thick / 2 - round + round * Math.sin(t)), side * Math.sin(t), 0.6);
+    }
+  }
+  for (let inset = round + line / 2; inset < frame; inset += line) loop(inset, thick / 2, 1, 0);
+}

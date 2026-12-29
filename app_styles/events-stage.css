@@ -172,6 +172,13 @@
   .events-root .evx-pin-foot { margin-top: 10px; row-gap: 6px; }
 }
 
+/* Low windows: the photo gives way, so that a whole event fits between the site's header and the window's
+   bottom, and an event snaps to the middle of that space instead of the middle of the window. */
+@media (min-width: 861px) and (max-height: 800px) {
+  .events-root .evx-ch { scroll-margin-top: calc(var(--site-header-h) + 64px); }
+  .events-root .evx-ch .evx-ch-photo { max-height: max(180px, calc(100vh - var(--site-header-h) - 330px)); }
+}
+
 /* ---------- Event chapters ---------- */
 .events-root .evx-group {
   border-bottom-color: var(--evx-line);
