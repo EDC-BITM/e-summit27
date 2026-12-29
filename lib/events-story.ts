@@ -1,6 +1,7 @@
 /* E-Summit 2027 — Events page content & scroll-story controller */
 
 import { leftBehind } from "@/components/events/grain/leaving";
+import { FADE } from "@/components/events/grain/transition";
 
 type EventKind = "flagship" | "formal" | "semi" | "informal";
 
@@ -274,6 +275,7 @@ function init() {
 
   chaptersHost.textContent = "";
   document.documentElement.classList.add("evx-snap");
+  root.toggleAttribute("data-fade", FADE);
 
   const totalLabel = pad(EVENTS.length);
   const countEl = document.getElementById("evx-hero-count");
@@ -385,8 +387,14 @@ function init() {
 
     // The panel goes with the last object.
     const left = leftBehind(chapterEls[chapterEls.length - 1]);
-    root!.style.setProperty("--evx-left", left.toFixed(3));
-    root!.toggleAttribute("data-left", left === 1);
+    // With fades it goes at once, as soon as the visitor scrolls on. The gap keeps it from flickering.
+    const gone = FADE ? left > (root!.hasAttribute("data-left") ? 0.02 : 0.07) : left === 1;
+    root!.style.setProperty("--evx-left", FADE ? (gone ? "1" : "0") : left.toFixed(3));
+    root!.toggleAttribute("data-left", gone);
+
+    // What has been read goes out of sight before it gets behind the site's menu.
+    const header = document.querySelector<HTMLElement>(".site-mast")?.offsetHeight ?? 0;
+    root!.toggleAttribute("data-under", chaptersHost!.getBoundingClientRect().top < header);
   }
 
   function scheduleUpdate() {
@@ -423,6 +431,8 @@ function init() {
     }
     root.style.removeProperty("--evx-left");
     root.removeAttribute("data-left");
+    root.removeAttribute("data-under");
+    root.removeAttribute("data-fade");
     document.documentElement.classList.remove("evx-snap");
   };
 }

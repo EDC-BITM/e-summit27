@@ -37,6 +37,7 @@ import { CAPTURE_FRAGMENT, CAPTURE_VERTEX, CASTER_VERTEX, GRAIN_FRAGMENT, GRAIN_
 import { stanceOf, type ShapeName } from "./objects";
 import { LEAN, loadShape, MOST_PARTS, SHAPE_TEXTURE_WIDTH, sorted, turned, type Cloud } from "./shapes";
 import { ease, grainMoment, GUST_AT, TITLE_AT } from "./timeline";
+import { FADE } from "./transition";
 
 export type Box = { left: number; right: number; top: number; bottom: number };
 
@@ -82,6 +83,18 @@ const LINE_GRAIN = 1.25;
 const TRY_AGAIN = 8000;
 /** Size of a grain on an object, compared with the distance to its neighbours. */
 const SHAPE_GRAIN = 2.15;
+/** With fades: seconds for the old object to go and for the new one to come, and how far that one moves up. */
+const FADE_OUT = 0.18;
+const FADE_IN = 0.3;
+const RISE = 8;
+/** An event must stay the active one this long before its object comes: on a fast scroll only the last one does. */
+const CALM_FOR = 0.15;
+/** The panel is in place this many pixels early, and has left its place this many pixels further up. */
+const [IN_PLACE, OUT_OF_PLACE] = [12, 50];
+/** The page's own closing text comes and goes in this many seconds, never together with the grains. */
+const [TEXT_IN, TEXT_OUT] = [0.35, 0.15];
+/** How fast the closing line may gather, in whole lines per second. */
+const GATHER = 1.1;
 const EYE = 13;
 const TALL = EYE * Math.tan((15 * Math.PI) / 180);
 
@@ -182,6 +195,8 @@ export async function createGrains(host: HTMLElement, options: {
       count: 3, type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false,
     });
   const notes = [notebook(), notebook()];
+  // Fades never write in them, but their size also tells every grain where to look up its seat.
+  if (FADE) renderer.initRenderTarget(notes[0]);
   const airMap = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, depthBuffer: false });
 
   const air = {
@@ -234,6 +249,8 @@ export async function createGrains(host: HTMLElement, options: {
     uLineSize: { value: 1 },
     uLineWide: { value: 1 },
     uLineSlot: { value: new Vector3() },
+    uFade: { value: FADE ? 1 : 0 },
+    uShown: { value: 1 },
   };
   const look = {
     uSize: { value: new Vector3(device.size, 1, 1) },
@@ -371,6 +388,74 @@ export async function createGrains(host: HTMLElement, options: {
   let close = 0;
   let drift = 0;
   let shown = -1;
+  // ---- With fades ----
+  /** What the grains are at the moment. They are only ever one of these. */
+  let role: "hero" | "panel" | "line" = "hero";
+  /** 0 to 1 as it fades in, the same for its last few pixels up, and how much the scroll leaves of the hero's ribbon. */
+  let faded = 1;
+  let arrived = 1;
+  let ribbon = 1;
+  /** Seconds since the wanted object changed; how much of the page's own closing text is seen; the light behind an object. */
+  let wantedFor = 9;
+  let text = 0;
+  let behind = 0;
+  /** What the grains should be, where the page is now. */
+  const roleAt = (goal: number): typeof role => {
+    if (!panel) return "hero";
+    if (held !== null) return held ? "panel" : "hero";
+    if (closing?.gone()) return "line";
+    const missing = panel.top * (1 - Math.min(1, goal * 1.02));
+    return missing < (role === "panel" ? OUT_OF_PLACE : IN_PLACE) ? "panel" : "hero";
+  };
+  /** Takes on another role, unseen. False while its object or its letters are not there yet. */
+  const become = (next: typeof role) => {
+    if (next === "panel") {
+      if (wanted === "ribbon") return false;
+      if (!shapes.has(wanted)) {
+        void load(wanted);
+        return false;
+      }
+      send(wanted);
+    }
+    if (next === "line" && !lineReady()) return false;
+    role = next;
+    close = drift = 0;
+    return true;
+  };
+  const fade = (dt: number, goal: number) => {
+    wantedFor += dt;
+    const next = roleAt(goal);
+    const right = next === role && (role !== "panel" || wanted === subject);
+    if (right) faded = Math.min(1, faded + dt / FADE_IN);
+    else {
+      faded = Math.max(0, faded - dt / FADE_OUT);
+      if (faded === 0 && (next !== "panel" || wantedFor > CALM_FOR)) become(next);
+    }
+    if (right || faded === 0) arrived = faded;
+    if (role === "panel" && right && faded === 1) built += dt;
+
+    // The closing line: grains, then nothing, then the page's own text; and the same way back.
+    const ready = lineReady();
+    if (next === "line" && !ready) lineMore();
+    const said = !!closing?.said();
+    const mine = role === "line" && next === "line";
+    if (!ready) text = 1;
+    else if (mine && said && drift === 1) text = Math.min(1, text + dt / TEXT_IN);
+    else text = Math.max(0, text - dt / TEXT_OUT);
+    if (mine) {
+      const to = text > 0 && !said ? close : closing!.goal();
+      const step = (to - close) * (1 - Math.exp(-dt * 9));
+      close += Math.min(dt * GATHER, Math.max(-dt * GATHER * 1.6, step));
+      if (Math.abs(to - close) < 0.0005) close = to;
+      const pace = (dt / BLOWN_IN) * (closing!.ending() ? 2 : 1.2);
+      // Nothing to clear away if the visitor jumped right past the line.
+      if (said) drift = close < 0.05 ? 1 : Math.min(1, drift + pace);
+      else if (text === 0) drift = Math.max(0, drift - pace);
+    }
+    const off = next === "line" && ready ? 1 : 0;
+    leave += Math.min(dt / 0.7, Math.max(-dt / 0.35, off - leave));
+    behind += ((next === "line" ? 0 : 0.55) - behind) * (1 - Math.exp(-dt * 7));
+  };
   const lineKey = () => closing?.lines.join("|") ?? "";
   /** One more step of the line, like an object. */
   const lineMore = () => {
@@ -409,7 +494,7 @@ export async function createGrains(host: HTMLElement, options: {
 
   /** Sends every grain to a new object, from wherever it is right now. */
   const send = (next: Subject) => {
-    if (notes.length) {
+    if (notes.length && !FADE) {
       const page = notes[open];
       grains.material = writer;
       sky.visible = false;
@@ -423,7 +508,7 @@ export async function createGrains(host: HTMLElement, options: {
       open = 1 - open;
     }
     subject = next;
-    move = still ? MOVE : 0;
+    move = still || FADE ? MOVE : 0;
     built = 0;
     const cloud = next === "ribbon" ? null : shapes.get(next);
     place.uSolid.value = cloud ? 1 : 0;
@@ -459,7 +544,7 @@ export async function createGrains(host: HTMLElement, options: {
     }
     // Where they lie very close, smaller grains keep the finest gaps open.
     const near = cloud?.step ?? 0.008;
-    look.uSize.value.y = SHAPE_GRAIN * (near < 0.0032 ? 0.78 : 1) * near * scaleTo * place.uShapeSize.value;
+    look.uSize.value.y = SHAPE_GRAIN * (subject === "ribbon" ? 1 : (stanceOf(subject).grain ?? 1)) * (near < 0.0032 ? 0.78 : 1) * near * scaleTo * place.uShapeSize.value;
   };
   let scaleTo = 1;
   /** From the middle of the panel to the object's own middle. */
@@ -473,16 +558,19 @@ export async function createGrains(host: HTMLElement, options: {
     if (!cloud) return;
     const stance = stanceOf(subject);
     const t = still ? 99 : built;
-    const calm = still ? 0 : ease(0, 1.2, built);
+    const calm = still ? 0 : ease(0, FADE ? 2 : 1.2, built);
+    // Comes up the last few pixels as it fades in.
+    const below = FADE && !still ? RISE * (1 - arrived) ** 2 * ((2 * TALL) / height) : 0;
+    const slow = FADE ? 0.6 : 1;
     place.uShapeTurn.value.setFromMatrix4(turned(stance, lean.x * LEAN.x, lean.y * LEAN.y)).multiplyScalar(scaleTo);
-    const bob = calm * (stance.hover ?? 0) * place.uShapeSize.value * scaleTo;
-    place.uHover.value.set(middle.x + 0.4 * Math.sin(built * 0.9) * bob, middle.y + Math.sin(built * 1.35) * bob, 0);
+    const bob = calm * slow * (stance.hover ?? 0) * place.uShapeSize.value * scaleTo;
+    place.uHover.value.set(middle.x + 0.4 * Math.sin(built * 0.9 * slow) * bob, middle.y - below + Math.sin(built * 1.35 * slow) * bob, 0);
     // Its own quiet movement, once it is there.
     place.uPart.value.forEach((matrix) => matrix.identity());
     place.uBends.value = stance.bends ?? 0;
     place.uDust.value.set(...stance.dust);
     const { parts, middles, line } = cloud;
-    stance.move?.({ t, calm, bend: place.uBend.value, middles, line, part: (name, matrix) => place.uPart.value[parts.indexOf(name)]?.copy(matrix) });
+    (FADE ? (stance.quiet ?? stance.move) : stance.move)?.({ t, calm, bend: place.uBend.value, middles, line, part: (name, matrix) => place.uPart.value[parts.indexOf(name)]?.copy(matrix) });
     // The light swings round to where this object wants it.
     look.uKey.value[1].lerp(new Vector3(...stance.light).normalize(), still ? 1 : ease(0.2, 0.9, move)).normalize();
     const near = still ? 1 : ease(0.2, 0.9, move);
@@ -671,9 +759,15 @@ export async function createGrains(host: HTMLElement, options: {
       if (leave > 0 && closing) {
         const k = ease(0, 1, leave);
         const at = look.uShift.value[2];
-        air.uSecond.value.lerp(new Vector4(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, phone ? 0.24 : 0.42, 0.7 + 0.5 * close - 0.4 * drift), k);
+        const there = new Vector4(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, phone ? 0.24 : 0.42, 0.7 + 0.5 * close - 0.4 * drift);
+        if (FADE) {
+          // One light goes out before the other comes up; it never travels.
+          const { value } = air.uSecond;
+          if (leave > 0.5) value.copy(there);
+          value.w *= leave > 0.5 ? ease(0.5, 1, leave) : 1 - ease(0, 0.5, leave);
+        } else air.uSecond.value.lerp(there, k);
       }
-      air.uBehind.value = 0.55 * place.uSolid.value * (1 - leave);
+      air.uBehind.value = FADE ? (still ? 0.55 * place.uSolid.value : behind) : 0.55 * place.uSolid.value * (1 - leave);
     }
     air.uTime.value = flap;
     air.uAir.value.set(...mood.air);
@@ -745,14 +839,32 @@ export async function createGrains(host: HTMLElement, options: {
     movedBy = [...nowBy];
     if (held !== null) flow = held;
     else if (jump) flow = goal;
-    if (jump && lineReady()) {
+    if (FADE) {
+      if (held !== null) {
+        role = held ? "panel" : "hero";
+        if (still) faded = arrived = 1;
+      } else if (jump) {
+        // The page is already somewhere: be there at once, or fade in as soon as the object has arrived.
+        const next = roleAt(goal);
+        const there = next === role || become(next);
+        faded = arrived = there ? 1 : 0;
+        leave = role === "line" ? 1 : 0;
+        if (role === "line") {
+          close = closing!.goal();
+          drift = text = closing!.said() ? 1 : 0;
+        }
+      }
+      const gone = panel ? Math.min(1, goal * 1.02) : 0;
+      ribbon = 1 - ease(0.06, 0.72, gone);
+    } else if (jump && lineReady()) {
       leave = closing!.leave();
       close = closing!.goal();
       drift = closing!.said() ? 1 : 0;
     }
     jump = false;
-    place.uLeave.value = still ? 0 : leave;
+    place.uLeave.value = still ? 0 : FADE ? (role === "line" ? 1 : 0) : leave;
     place.uClose.value = still ? 0 : close;
+    place.uShown.value = still ? 1 : faded * (role === "hero" ? ribbon : 1);
     place.uDrift.value = drift;
     if (close > 0 && closing) {
       const settle = ease(0.35, 1, close);
@@ -763,9 +875,9 @@ export async function createGrains(host: HTMLElement, options: {
       place.uLineTurn.value.setFromMatrix4(m);
     }
     // The real line stands in whenever the grains do not spell it.
-    const seen = Math.round((lineReady() ? ease(0.16, 0.62, drift) : 1) * 100) / 100;
+    const seen = Math.round((lineReady() ? (FADE ? ease(0, 1, text) : ease(0.16, 0.62, drift)) : 1) * 100) / 100;
     if (seen !== shown) options.onLine?.((shown = seen), lineReady());
-    place.uFlow.value = flow;
+    place.uFlow.value = FADE ? (role === "panel" ? 1 : 0) : flow;
     pose();
     compose(goal);
 
@@ -792,7 +904,7 @@ export async function createGrains(host: HTMLElement, options: {
   let ending = 0;
   const change = (dt: number) => {
     if (!panel) return;
-    if (wanted !== subject) {
+    if (!FADE && wanted !== subject) {
       // An early visitor: the ribbon stands in until the object has arrived.
       if (wanted !== "ribbon" && !shapes.has(wanted)) {
         void load(wanted);
@@ -807,7 +919,8 @@ export async function createGrains(host: HTMLElement, options: {
     const by = (Math.max(0, goal + speed * FORESIGHT * home) - flow) * (1 - Math.exp(-dt * (14 + 16 * home)));
     flow += Math.min(dt * HURRY, Math.max(-dt * HURRY_HOME, by));
     if (Math.abs(goal - flow) < 0.0005 && home < 0.01) flow = goal;
-    if (closing) {
+    if (FADE) fade(dt, goal);
+    else if (closing) {
       const leaves = closing.leave();
       if (leaves > 0 && !lineReady()) lineMore();
       const off = lineReady() ? leaves : 0;
@@ -823,7 +936,7 @@ export async function createGrains(host: HTMLElement, options: {
       drift = said ? Math.min(1, drift + pace) : Math.max(0, drift - pace);
     }
     move = Math.min(MOVE, move + dt);
-    if (move > 0.72 && (held ?? flow) > 0.9) built += dt;
+    if (!FADE && move > 0.72 && (held ?? flow) > 0.9) built += dt;
     lean.lerp(leanTo, 1 - Math.exp(-dt * 5));
   };
 
@@ -908,7 +1021,9 @@ export async function createGrains(host: HTMLElement, options: {
     },
     /** What the panel should show now. */
     show(next: Subject) {
-      wanted = panel ? next : "ribbon";
+      const now = panel ? next : "ribbon";
+      if (now !== wanted) wantedFor = 0;
+      wanted = now;
       if (held === null) return;
       finish();
       if (still) draw();

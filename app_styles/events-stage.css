@@ -584,3 +584,42 @@
   .events-root .evx .evx-storm[data-ready][data-at="panel"] canvas,
   .events-root .evx-strip { opacity: calc(1 - var(--evx-left, 0)); transition: none; }
 }
+
+/* ---------- The trial with fades (components/events/grain/transition.ts) ---------- */
+/* Number, progress bar and links go together with the last object, in the same time. */
+.events-root .evx[data-fade] .evx-pin > :not(.evx-strip) {
+  transition: opacity 0.3s ease, color 0.5s;
+}
+
+.events-root .evx[data-fade][data-left] .evx-pin > :not(.evx-strip) {
+  transition: opacity 0.18s linear, color 0.5s, visibility 0s 0.18s;
+}
+
+.events-root .evx[data-fade] .evx-storm[data-line] ~ .evx-close:not([data-said]) .evx-close-row {
+  transition-duration: 0.15s;
+}
+
+/* What has been read goes out of sight before it reaches the menu's text. The cover takes up no room,
+   lies over the events' column only, and is there only while events are under the menu. */
+@media (min-width: 861px) {
+  .events-root #evx-chapters::before {
+    content: "";
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: calc(var(--site-header-h) + 8px);
+    margin: calc(-8px - var(--site-header-h)) -8px 0;
+    background: linear-gradient(var(--evx-ground) calc(100% - 14px), rgba(6, 5, 7, 0));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .events-root .evx[data-under] #evx-chapters::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-root .evx[data-fade] .evx-pin > :not(.evx-strip) { transition: none; }
+}

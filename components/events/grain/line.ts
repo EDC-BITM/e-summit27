@@ -23,6 +23,8 @@ export type Closing = {
   buttons: () => DOMRect;
   /** 0 to 1 as the last event is scrolled away: its object breaks up and is gone at 1. */
   leave: () => number;
+  /** With fades: the visitor has scrolled on from the last event, and the panel's text is going. */
+  gone: () => boolean;
   /** How far the closing section has come up: at 1 the grains spell the whole line. */
   goal: () => number;
   /** The visitor has scrolled on from the line of grains: the page's own text takes its place. */
@@ -53,6 +55,7 @@ export function readClosing(root: HTMLElement, height: number): Closing | null {
     },
     buttons: () => row.getBoundingClientRect(),
     leave: () => leftBehind(last),
+    gone: () => root.hasAttribute("data-left"),
     goal: () => Math.min(1, Math.max(0, (STARTS - section.getBoundingClientRect().top / height) / (STARTS - WHOLE))),
     said() {
       const top = section.getBoundingClientRect().top / height;

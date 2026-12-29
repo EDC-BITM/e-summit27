@@ -77,12 +77,64 @@ const ROLE = { body: 0, line: 2, key: 3 };
 /** Lets the page draw a frame in between. */
 const breathe = () => new Promise((next) => setTimeout(next, 12));
 
+/** Neighbours that face about the same way. */
+type Patch = { all: number; open: number; dark: number; at: Vector3; normal: Vector3; cell: { all: number; main: Patch | null } };
+/** Some grains in the files are wrong about themselves, and would show as dark dots in the middle of an open
+    surface: they take it for the bottom of a crease, or face another way than everything around them.
+    These lone ones do as their neighbours do. */
+function clearDots({ at, normal, open, count }: Points) {
+  const CELL = 0.035;
+  const cells = new Map<number, Patch["cell"]>();
+  const patches = new Map<number, Patch>();
+  const mine = new Array<Patch>(count);
+  const p = new Vector3();
+  const n = new Vector3();
+  for (let i = 0; i < count; i++) {
+    p.fromArray(at, i * 3);
+    n.fromArray(normal, i * 3);
+    const place = ((Math.floor(p.x / CELL) + 64) * 128 + Math.floor(p.y / CELL) + 64) * 128 + Math.floor(p.z / CELL) + 64;
+    const key = place * 8 + (n.x > 0 ? 4 : 0) + (n.y > 0 ? 2 : 0) + (n.z > 0 ? 1 : 0);
+    let patch = patches.get(key);
+    if (!patch) {
+      let cell = cells.get(place);
+      if (!cell) cells.set(place, (cell = { all: 0, main: null }));
+      patches.set(key, (patch = { all: 0, open: 0, dark: 0, at: new Vector3(), normal: new Vector3(), cell }));
+    }
+    patch.all++;
+    patch.open += open[i];
+    patch.at.add(p);
+    patch.normal.add(n);
+    patch.cell.all++;
+    mine[i] = patch;
+  }
+  patches.forEach((patch) => {
+    patch.open /= patch.all;
+    patch.at.divideScalar(patch.all);
+    patch.normal.normalize();
+    if (patch.all > (patch.cell.main?.all ?? 0)) patch.cell.main = patch;
+  });
+  const lone = (i: number) => open[i] < mine[i].open - 0.12;
+  for (let i = 0; i < count; i++) if (lone(i)) mine[i].dark++;
+  for (let i = 0; i < count; i++) {
+    const { cell, all, dark, open: usual } = mine[i];
+    const { main } = cell;
+    if (main && all < 0.2 * cell.all && n.fromArray(normal, i * 3).dot(main.normal) < 0.6 && Math.abs(p.fromArray(at, i * 3).sub(main.at).dot(main.normal)) < 0.007) {
+      main.normal.toArray(normal, i * 3);
+      open[i] = main.open;
+    } else if (lone(i) && dark < 0.25 * all) open[i] = usual;
+  }
+}
+
 /** Loads an object and seats every grain of the pool on it, `order` by order from its base up.
     Works in short pieces. `most` is false on phones, which need the first file only. */
 export async function loadShape(name: ShapeName, most: boolean, total: number, order: Uint32Array, random: () => number, signal: AbortSignal): Promise<Cloud> {
   const stance = stanceOf(name);
   const files: Points[] = await Promise.all((most ? ["first", "rest"] : ["first"]).map((kind) => readPoints(`${name}.${kind}.bin`, signal)));
   await breathe();
+  for (const file of files) {
+    clearDots(file);
+    await breathe();
+  }
   const seats = Math.min(total, files.reduce((sum, file) => sum + file.count, 0));
   const { parts, line = [] } = files[0];
   const at = new Float32Array(seats * 3);

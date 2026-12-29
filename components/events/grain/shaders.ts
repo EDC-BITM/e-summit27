@@ -84,6 +84,11 @@ const PLACE = /* glsl */ `
   uniform float uLineSize;
   uniform float uLineWide; // half the width of the line
   uniform vec3 uLineSlot;  // middle of the line, seen from the hero
+  // ---- Simple fades instead of flying grains (see transition.ts) ----
+  uniform float uFade;     // 1 with fades
+  uniform float uShown;    // how much of the ribbon or the object is seen
+  /** How much of this one grain is seen. */
+  float seen = 1.0;
 
   struct Grain {
     vec3 p, n;
@@ -178,9 +183,10 @@ const PLACE = /* glsl */ `
       } else if (part == 3) {
         // The stream: down to whatever has grown below it.
         float foot = min(top, -0.34);
-        float fall = fract((0.09 - g.p.y) / 0.52 + uFlap * 0.9);
+        float time = uBend.z > 0.5 ? uBend.y : uFlap;
+        float fall = fract((0.09 - g.p.y) / 0.52 + time * 0.9);
         g.p.y = 0.09 - fall * (0.09 - foot);
-        g.p.xz *= 0.8 + 0.5 * aRand.y + 0.3 * sin(fall * 40.0 + uFlap * 9.0) * aRand.z;
+        g.p.xz *= 0.8 + 0.5 * aRand.y + 0.3 * sin(fall * 40.0 + time * 9.0) * aRand.z;
       }
     } else if (uBends == 2) {
       if (part == 1) g.scale *= step(along, uBend.x);
@@ -252,7 +258,8 @@ const PLACE = /* glsl */ `
     g.n = unit(uShapeTurn * unit(n + g.n * 1e-4));
     g.p = uShapeTurn * g.p * uShapeSize + uHover;
     // One in four of the loose ones drifts off, close behind the object, all on the same wind. The rest stay on it.
-    if (face.w < 0.0 && aRand.w < 0.25) {
+    if (uFade > 0.5) g.scale *= step(0.0, face.w);
+    else if (face.w < 0.0 && aRand.w < 0.25) {
       float age = fract(aRand.x * 7.0 + uFlap * 0.09);
       float go = age * age;
       vec3 side = vec3(-uDust.y, uDust.x, 0.0);
@@ -450,8 +457,34 @@ const PLACE = /* glsl */ `
     return (c + vec3(0.0, cos(turn), sin(turn)) * v * w + vec3(0.0, -sin(turn), cos(turn)) * 0.018 * sin(v * 5.0 + u * 15.0 - uFlap * 0.8)) * uLineWide;
   }
 
+  /** The closing line comes together out of the dark around it, and is gone again before the page's own text comes. */
+  void settle(out Grain g) {
+    vec4 seat = texelFetch(uLineAt, cell(), 0);
+    vec4 face = texelFetch(uLineNormal, cell(), 0);
+    float b = clamp((uClose - 0.34 * fract(aRand.x * 57.0 + aRand.y * 13.0)) / 0.66, 0.0, 1.0);
+    float k = 1.0 - (1.0 - b) * (1.0 - b) * (1.0 - b);
+    vec3 r = (aRand.xyz - 0.5) * 2.0;
+    // From nearby and a little behind, so that no faint grain ever lies in front of a letter.
+    vec3 away = vec3(r.x * 0.20, r.y * 0.13 + 0.02 * sin(uFlap * 0.3 + aRand.x * TAU), -0.04 - 0.16 * aRand.z) * uLineWide;
+    g = Grain(uLineTurn * seat.xyz * uLineSize + away * (1.0 - k), unit(uLineTurn * face.xyz), 1.0, smoothstep(0.96, 1.0, k), 1.0, 0.0, 1.0, seat.w, smoothstep(0.8, 1.0, k), 0.0, 1.0);
+    seen = smoothstep(0.0, 0.7, b);
+    float d = clamp((uDrift - 0.30 * (0.5 + 0.5 * clamp(g.p.x / uLineWide, -1.0, 1.0)) - 0.10 * aRand.w) / 0.60, 0.0, 1.0);
+    g.p += vec3(0.05, 0.02 * r.y, 0.0) * d * d * min(uLineWide, 5.0);
+    seen *= 1.0 - smoothstep(0.0, 1.0, d);
+    g.scale = smoothstep(0.0, 0.3, seen);
+  }
+
   /** Off the last object, to the middle, out to both sides, and into the line. */
   void place(out Grain g) {
+    if (uFade > 0.5) {
+      if (uLeave > 0.5) settle(g);
+      else {
+        seen = uShown;
+        onStage(g);
+        g.scale *= step(0.004, seen);
+      }
+      return;
+    }
     float a = clamp((uLeave - 0.40 * aOrder - 0.06 * aRand.w) / 0.54, 0.0, 1.0);
     if (a <= 0.0) { onStage(g); return; }
     vec4 seat = texelFetch(uLineAt, cell(), 0);
@@ -609,6 +642,10 @@ export const GRAIN_VERTEX = /* glsl */ `
     day = clamp(day, 0.0, 1.0) * 2.0;
     return day < 1.0 ? mix(uRamp[from], uRamp[from + 1], day) : mix(uRamp[from + 1], uRamp[from + 2], day - 1.0);
   }
+  /** Between two colours as the eye sees them, so that a fade is even and keeps its hue. */
+  vec3 asSeen(vec3 c) { return pow((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), vec3(1.0 / 2.2)); }
+  vec3 fading(vec3 from, vec3 to, float much) { return toShow(pow(mix(asSeen(from), asSeen(to), much), vec3(2.2))); }
+
   /** No two grains are quite the same, but they never change. */
   float own() { return 0.92 + 0.16 * fract(aRand.z * 57.0); }
 
@@ -706,6 +743,12 @@ export const GRAIN_VERTEX = /* glsl */ `
     if (g.panel > 0.0 && g.line < 1.0) col += panelColour(g, V) * g.panel * (1.0 - g.line);
     if (g.line > 0.0) col += lineColour(g, V) * g.panel * g.line;
 
+    if (uFade > 0.5 && uFlow < 0.5 && uLeave < 0.5) {
+      // As the hero scrolls away, its ribbon still ends where it did in the hero, and does not reach down to the events.
+      float foot = smoothstep(uNarrow < 1.0 ? -0.6 : -0.88, uNarrow < 1.0 ? -0.16 : -0.4, at.y - uShift[0].y);
+      seen *= mix(1.0, foot, smoothstep(0.0, 0.12, uShift[0].y));
+    }
+
     vec3 there = textureLod(uAirMap, at * 0.5 + 0.5, 0.0).rgb;
     col = mix(col, there, (1.0 - exp(-pow(depth * uFog, 2.0))) * (1.0 - g.panel));
 
@@ -722,6 +765,7 @@ export const GRAIN_VERTEX = /* glsl */ `
     px = max(px, (g.line > 0.5 ? max(uLeast, 2.0) : uLeast) * scale * g.made * g.inWord);
     vCut = step(0.25, px);
     col = mix(there, col, clamp(px / least, 0.0, 1.0) * dim);
+    if (uFade > 0.5 && seen < 1.0) col = fading(there, col, seen);
     vColour = clamp(col, 0.0, 30.0);
     vPixels = max(px, least);
     gl_PointSize = vCut > 0.5 ? vPixels : 0.0;

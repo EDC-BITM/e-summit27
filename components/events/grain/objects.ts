@@ -38,11 +38,15 @@ export type Stance = {
   bright?: number;
   /** How much light its key detail needs before it turns bright: large ones more. */
   spare?: number;
+  /** Larger grains, for broad smooth surfaces, so that no gap between them shows as a dark dot. */
+  grain?: number;
   hover?: number;
   bends?: number;
   /** Everything has found its final place after this many seconds. */
   rests: number;
   move?: (now: Moment) => void;
+  /** The same, slower and smaller, for objects that fade in. It ends in the same place. */
+  quiet?: (now: Moment) => void;
   /** Parts that come flying in: they may start outside the free space. */
   flies?: string[];
 };
@@ -62,7 +66,16 @@ const steady = (from: number, to: number, t: number) => Math.min(1, Math.max(0, 
 /** Off fast, then slower and slower. */
 const thrown = (from: number, to: number, t: number) => 1 - (1 - steady(from, to, t)) ** 3;
 
+/** Starts and stops softly. */
+const slowly = (from: number, to: number, t: number) => {
+  const x = steady(from, to, t);
+  return x * x * (3 - 2 * x);
+};
+/** Up to full strength, and gone again for good. */
+const once = (from: number, to: number, t: number) => Math.sin(Math.PI * steady(from, to, t)) ** 2;
+
 const hourglass: Stance = {
+  grain: 1.2,
   bright: 1.5,
   angle: [20, 12],
   pink: (part) => (part === "product" ? "body" : "key"),
@@ -77,9 +90,17 @@ const hourglass: Stance = {
     // How high the product has grown.
     bend.set(-0.83 + 0.51 * run * (1.15 - 0.15 * run), 0, 0, 0);
   },
+  quiet({ t, part, bend }) {
+    // The last part of the hour. Then the sand stands still.
+    const run = 0.55 + 0.45 * slowly(0, 9, t);
+    part("sand_top", moved(new Vector3(0, 0.08, 0), [0, 0, 0], null, 1 - 0.2 * run));
+    const x = steady(0, 9, t);
+    bend.set(-0.83 + 0.51 * run * (1.15 - 0.15 * run), 5 * (x - x ** 4 / 4), 1, 0);
+  },
 };
 
 const pen: Stance = {
+  grain: 1.3,
   bright: 1.3,
   angle: [12, 24],
   pink: (part) => (part === "signature" ? "key" : "line"),
@@ -99,9 +120,22 @@ const pen: Stance = {
     part("body", moved(end, at.sub(end).toArray(), about(0.05 * lean, 0, 0.1 * lean + 0.035 * Math.sin(drawn * 38) * lean)));
     bend.set(drawn, 0, 0, 0);
   },
+  quiet({ t, part, bend, line }) {
+    // Most of the name is there already; the pen writes its end.
+    const drawn = 0.5 + 0.5 * slowly(0, 3.8, t);
+    const last = line.length - 1;
+    const x = drawn * last;
+    const i = Math.min(last - 1, Math.floor(x));
+    const at = new Vector3(...line[i]).lerp(new Vector3(...line[i + 1]), x - i);
+    const end = new Vector3(...line[last]);
+    const lean = 1 - slowly(2.6, 4.2, t);
+    part("body", moved(end, at.sub(end).toArray(), about(0.02 * lean, 0, 0.04 * lean)));
+    bend.set(drawn, 0, 0, 0);
+  },
 };
 
 const bull: Stance = {
+  grain: 1.5,
   bright: 1.35,
   angle: [30, 7],
   pink: (part, _x, y) => (part === "body" && y > 0.2 ? "key" : "line"),
@@ -113,6 +147,12 @@ const bull: Stance = {
     const low = ease(0.2, 1.1, t) * (1 - 0.45 * ease(2.2, 3.2, t));
     const paw = steady(0.8, 2.2, t);
     bend.set(0.2 * low, Math.sin(paw * Math.PI * 2) * Math.sin(paw * Math.PI), calm * Math.sin(t * 1.7), calm * Math.sin(t * 1.15));
+  },
+  quiet({ t, calm, bend }) {
+    // The head goes down, the hoof scrapes once, and the tail swings once.
+    const paw = steady(1.6, 4, t);
+    const still = calm * (1 - slowly(4, 6.5, t));
+    bend.set(0.11 * slowly(0, 2.4, t), 0.5 * Math.sin(paw * Math.PI * 2) * Math.sin(paw * Math.PI), still * 0.7 * Math.sin(t * 1.1), still * 0.6 * Math.sin(t * 0.8));
   },
 };
 
@@ -133,9 +173,16 @@ const crane: Stance = {
     // How far the load hangs below its place in the model: from right under the jib down to the columns.
     bend.set(-0.2 + 0.305 * ease(0.9, 3.3, t), 0, 0, 0);
   },
+  quiet({ t, part, bend }) {
+    const turn = moved(MAST, [0, 0, 0], about(0, 0.07 * (1 - slowly(0, 3, t)), 0));
+    part("crane", turn);
+    part("crane_load", turn);
+    bend.set(-0.02 + 0.125 * slowly(1.8, 4.8, t), 0, 0, 0);
+  },
 };
 
 const shark: Stance = {
+  grain: 1.3,
   bright: 0.98,
   angle: [42, 3],
   pink: (part, x) => (part === "body" && x > 0.42 && x < 0.86 ? "key" : "line"),
@@ -147,11 +194,15 @@ const shark: Stance = {
   move({ t, calm, bend }) {
     bend.set(t * 1.9, calm, 0, 0);
   },
+  quiet({ t, calm, bend }) {
+    bend.set(t * 1.05, calm * 0.6, 0, 0);
+  },
 };
 
 /** The middle of the screen, a little inside. */
 const SCREEN = new Vector3(-0.1, 0.22, 0.02);
 const computer: Stance = {
+  grain: 1.2,
   bright: 1.7,
   angle: [30, 14],
   pink: (part) => (part === "pointer" ? "key" : "line"),
@@ -170,11 +221,21 @@ const computer: Stance = {
     const tip = new Vector3(0.2, 0.26, 0.97);
     part("pointer", come > 0 ? moved(tip, [0.45 * (1 - come), -0.5 * (1 - come), 0.1 * (1 - come) - 0.05 * press], null, (0.4 + 0.6 * come) * (1 - 0.16 * press)) : HIDDEN);
   },
+  quiet({ t, part, middles }) {
+    // The windows are there from the start and come a little closer, one after the other.
+    ["window_1", "window_2", "window_3"].forEach((name, i) => {
+      const back = 0.13 * (1 - slowly(0.35 * i, 1.6 + 0.35 * i, t));
+      part(name, moved(middles[name], SCREEN.clone().sub(middles[name]).multiplyScalar(back).toArray()));
+    });
+    const away = 1 - slowly(1.2, 3, t);
+    part("pointer", moved(new Vector3(0.2, 0.26, 0.97), [0.17 * away, -0.19 * away, 0.03 * away - 0.03 * once(3.2, 3.9, t)]));
+  },
 };
 
 /** Middle of each reel in the model, and where the film wound round it begins. */
 const REELS: Record<string, Triple> = { reel_back: [-0.4056, 0.6971, 0.137], reel_front: [0.1091, 0.6468, 0.112] };
 const camera: Stance = {
+  grain: 1.2,
   bright: 1.45,
   spare: 0.27,
   angle: [30, 8],
@@ -186,6 +247,10 @@ const camera: Stance = {
     // A slow start; then for as long as it is there.
     const turned = -0.55 * (t - 0.6 * (1 - Math.exp(-t / 0.6))) * Math.min(1, calm * 9);
     for (const name of ["reel_back", "reel_front", "crank"]) part(name, moved(middles[name], [0, 0, 0], about(0, 0, name === "crank" ? turned * 1.6 : turned)));
+  },
+  quiet({ t, calm, part, middles }) {
+    const turned = -0.28 * (t - 1.2 * (1 - Math.exp(-t / 1.2))) * Math.min(1, calm * 9);
+    for (const name of ["reel_back", "reel_front", "crank"]) part(name, moved(middles[name], [0, 0, 0], about(0, 0, turned)));
   },
 };
 
@@ -201,6 +266,7 @@ const BAILS: Record<string, { along: Triple; x: number; spin: number }> = {
 };
 const HIT = 1.15;
 const stumps: Stance = {
+  grain: 1.2,
   bright: 1.55,
   spare: 0.5,
   angle: [18, 8],
@@ -229,6 +295,23 @@ const stumps: Stance = {
     const come = steady(HIT - 0.42, HIT, t);
     const spin = about(-5 * (1 - thrown(HIT - 0.42, HIT + 0.9, t)), 0, 0);
     part("ball", come > 0 ? moved(middles.ball, [0.75 * (1 - come), 0.42 * (1 - come) ** 2, 1.7 * (1 - come)], spin, Math.min(1, 0.2 + come * 1.6)) : HIDDEN);
+  },
+  quiet({ t, part, middles }) {
+    // The ball is on its way already. It hits, the stumps tilt, the bails come off.
+    const hit = 0.6;
+    const back = 1 - thrown(hit, hit + 1.7, t);
+    for (const [name, { at, up, x }] of Object.entries(STUMPS)) {
+      const upright = new Quaternion().setFromUnitVectors(new Vector3(...up).normalize(), new Vector3(0, 1, 0));
+      part(name, moved(new Vector3(...at), [(x - at[0]) * back, (0.045 - at[1]) * back, (-0.16 - at[2]) * back], new Quaternion().slerp(upright, back)));
+    }
+    const on = 1 - thrown(hit, hit + 2, t);
+    for (const [name, { along, x }] of Object.entries(BAILS)) {
+      const middle = middles[name];
+      const lying = new Quaternion().setFromUnitVectors(new Vector3(...along).normalize(), new Vector3(1, 0, 0));
+      part(name, moved(middle, [(x - middle.x) * on, (0.7 - middle.y) * on, (-0.16 - middle.z) * on], new Quaternion().slerp(lying, on)));
+    }
+    const far = 1 - steady(0, hit, t);
+    part("ball", moved(middles.ball, [0.34 * far, 0.12 * far, 0.7 * far], about(-1.2 * (1 - thrown(0, hit + 1.6, t)), 0, 0)));
   },
 };
 
