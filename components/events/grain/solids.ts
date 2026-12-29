@@ -59,7 +59,7 @@ export function plate(
   /** Rounded over like a ring, or a flat cut. */
   round: boolean,
   draw: (pen: CanvasRenderingContext2D) => void,
-  tones: { front: number; edge: number; wall: number }
+  tones: { front: number | ((x: number, y: number) => number); edge: number; wall: number }
 ) {
   const [left, bottom, right, top] = box;
   const pad = 6;
@@ -78,6 +78,9 @@ export function plate(
   const Y = (py: number) => top - (py - pad) * unit;
   const face = thick / 2;
   const cell = step / unit;
+  const front = tones.front;
+  // A drawing on the front needs straight rows.
+  const stray = typeof front === "number" ? 0.5 : 0.14;
   let again = false;
 
   for (let gy = 0; gy < h; gy += cell) {
@@ -85,8 +88,8 @@ export function plate(
       for (const side of [1, -1]) {
         // Where the surface turns away it is longer than it looks from the front, so it needs more grains.
         for (let left = 1; left > 0; left--) {
-          const px = gx + (random() - 0.5) * cell * 0.5;
-          const py = gy + (random() - 0.5) * cell * 0.5;
+          const px = gx + (random() - 0.5) * cell * stray;
+          const py = gy + (random() - 0.5) * cell * stray;
           const d = depth(px, py);
           if (d < (round ? step * 0.05 : step * 0.25)) continue;
           const onCut = d < cut;
@@ -98,7 +101,7 @@ export function plate(
             again = true;
           }
           const z = face - (round ? cut * (1 - up) : Math.max(0, cut - d));
-          put(X(px), Y(py), z * side, -ix * lean, iy * lean, up * side, onCut ? tones.edge : tones.front, onCut && !round ? 1 : 0);
+          put(X(px), Y(py), z * side, -ix * lean, iy * lean, up * side, onCut ? tones.edge : typeof front === "number" ? front : front(X(gx), Y(gy)), onCut && !round ? 1 : 0);
         }
         again = false;
       }

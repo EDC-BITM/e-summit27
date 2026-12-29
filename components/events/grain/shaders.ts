@@ -60,9 +60,9 @@ const PLACE = /* glsl */ `
   uniform mat3 uShapeTurn;
   uniform vec3 uHover;
   uniform float uShapeSize;
-  uniform int uMoves;      // how the object's parts move: 1 candles, 2 blueprint, 3 fin
+  uniform int uMoves;      // how the object's parts move: 1 candles, 2 blueprint, 3 fin, 4 phone, 5 billboard, 6 gavel
   uniform float uDone;     // how far its one-time act is
-  uniform vec2 uSwim;      // the fin: how far along, and how far it is turned
+  uniform vec2 uSwim;      // the fin: how far along, and how far it is turned; the gavel: how far up, and the age of the ring
 
   struct Grain {
     vec3 p, n;
@@ -70,7 +70,7 @@ const PLACE = /* glsl */ `
     float inWord;  // locked together with its neighbours
     float gone, solid;
     float panel;   // 0 in the hero, 1 in the panel
-    float tone;    // 0 white, 1 pink (up to 1.5 deeper), 2 wine, 2.5 shine, 3 to 4 along the flame
+    float tone;    // -3 to -2 a lamp, -1 to 0 a lit board, 0 white, 1 pink (up to 1.5 deeper), 2 wine, 2.5 shine, 3 to 4 along the flame
     float made;    // how much it belongs to an object
     float edge;
   };
@@ -189,6 +189,47 @@ const PLACE = /* glsl */ `
         g.p += free * vec3(0.05 * sin(uFlap * 0.5 + aRand.x * TAU), 0.10 * aRand.z * aRand.z, 0.05 * cos(uFlap * 0.4 + aRand.w * TAU));
         g.inWord = 1.0 - smoothstep(0.25, 0.6, free);
         g.scale = 1.0 - 0.55 * free;
+      }
+    } else if (uMoves == 4) {
+      // The outer layers slide into the middle one, until they touch.
+      vec3 apart = vec3(-0.92, 0.04, -0.30);
+      if (part == 1) g.p -= apart * uDone;
+      else if (part == 3) g.p += (apart + vec3(0.0, 0.0, 0.075)) * uDone;
+      // One phone is narrower than three layers, so it comes a little closer.
+      g.p = g.p * (1.0 + 0.16 * uDone) + vec3(0.0, 0.05 * uDone, 0.0);
+    } else if (uMoves == 5) {
+      // Five lamps, one after the other. Each lights its own part of the board; all of them light all of it.
+      if (part == 1) {
+        float i = floor(g.p.x / 0.46 + 2.5);
+        g.tone = -2.0 - smoothstep(0.0, 0.08, uDone - 0.04 - i * 0.16);
+      } else {
+        float all = 0.0;
+        for (int k = 0; k < 5; k++) {
+          float on = smoothstep(0.0, 0.10, uDone - 0.05 - float(k) * 0.16);
+          float x = (g.p.x - (float(k) - 2.0) * 0.46) / (0.16 + 0.30 * (0.70 - g.p.y));
+          all += on * exp(-x * x * 1.6) * (0.85 - 0.45 * (0.70 - g.p.y));
+        }
+        g.tone = -clamp(max(all, smoothstep(0.80, 1.0, uDone) * (0.80 + 0.20 * smoothstep(-0.25, 0.65, g.p.y))), 0.004, 1.0);
+      }
+    } else if (uMoves == 6) {
+      if (part == 1) {
+        // It is drawn at the top of its swing, 0.5 up.
+        float a = 0.5 - uSwim.x, c = cos(a), s = sin(a);
+        vec2 hand = vec2(1.12, -0.12);
+        g.p.xy = hand + mat2(c, s, -s, c) * (g.p.xy - hand);
+        g.n.xy = mat2(c, s, -s, c) * g.n.xy;
+      } else {
+        // The ring: out fast, slower and slower, a little up, and gone.
+        float age = uSwim.y;
+        float live = step(0.0, age) * step(age, 1.0);
+        age = clamp(age, 0.0, 1.0);
+        float out1 = 1.0 - pow(1.0 - age, 3.0);
+        vec2 way = normalize(g.p.xz - vec2(-0.42, 0.0));
+        float far = 0.62 + 0.22 * aRand.x * aRand.x;
+        g.p.xz += way * out1 * far;
+        g.p.y += out1 * (0.10 + 0.20 * aRand.z) - 0.30 * age * age;
+        g.scale = live * (1.0 - smoothstep(0.25 + 0.4 * aRand.y, 1.0, age)) * 1.3;
+        g.inWord = 0.0;
       }
     }
   }
@@ -412,7 +453,8 @@ export const CASTER_VERTEX = /* glsl */ `
     place(g);
     bool panel = g.panel > 0.5;
     vec3 at = ((panel ? uShadowMatrix[1] : uShadowMatrix[0]) * vec4(g.p, 1.0)).xyz;
-    bool casts = g.scale > 0.3 && g.tone < 2.9 && all(greaterThan(at.xy, vec2(0.01))) && all(lessThan(at.xy, vec2(0.99)));
+    // Loose grains near an object would only leave specks on it.
+    bool casts = (g.made < 0.5 || g.inWord > 0.5) && g.scale > 0.3 && g.tone < 2.9 && all(greaterThan(at.xy, vec2(0.01))) && all(lessThan(at.xy, vec2(0.99)));
     gl_Position = casts ? vec4(at.x - (panel ? 0.0 : 1.0), at.y * 2.0 - 1.0, at.z * 2.0 - 1.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = mix(uDot.x, uDot.y, g.panel * g.made);
   }
@@ -481,7 +523,7 @@ export const GRAIN_VERTEX = /* glsl */ `
   const vec3 DARK = vec3(0.060, 0.006, 0.026);
 
   float lit(vec3 p, vec3 n, float spin, bool panel) {
-    vec3 s = ((panel ? uShadowMatrix[1] : uShadowMatrix[0]) * vec4(p + n * (panel ? 0.03 : 0.05), 1.0)).xyz;
+    vec3 s = ((panel ? uShadowMatrix[1] : uShadowMatrix[0]) * vec4(p + n * (panel ? 0.03 + 0.05 * (1.0 - clamp(dot(n, uKey[1]) * 1.3, 0.0, 1.0)) : 0.05), 1.0)).xyz;
     if (any(lessThan(s.xy, vec2(0.01))) || any(greaterThan(s.xy, vec2(0.99)))) return 1.0;
     s.x = (s.x + (panel ? 1.0 : 0.0)) * 0.5;
     vec2 texel = 1.0 / vec2(textureSize(uShadow, 0));
@@ -571,6 +613,8 @@ export const GRAIN_VERTEX = /* glsl */ `
       vec3 fire = mix(mix(vec3(0.98, 0.86, 0.84), HOT, smoothstep(0.02, 0.36, age)), HOT * 0.35, smoothstep(0.45, 1.0, age));
       col = mix(col, fire * (0.75 + 0.35 * aRand.w), g.made);
     }
+    if (g.tone < -1.5) col = mix(col, mix(vec3(0.16, 0.03, 0.07) * (0.5 + day), mix(vec3(1.0, 0.30, 0.45), vec3(1.0, 0.92, 0.88), smoothstep(0.1, 0.75, dot(g.n, V))), -g.tone - 2.0), g.made);
+    else if (g.tone < 0.0) col = mix(col, HOT * mix(0.10 + 0.10 * day, 1.0, -g.tone), g.made);
     // Loose grains differ from each other; on an object only the edges glitter.
     col *= mix(0.82 + 0.36 * fract(aRand.z * 57.0) + 0.2 * dot(facet, uKey[1]), 0.97 + 0.04 * fract(aRand.z * 57.0) + 0.02 * dot(facet, uKey[1]), g.inWord);
     // Dim pink drifts to red; keep it pink. Full strength is exactly the page's pink.

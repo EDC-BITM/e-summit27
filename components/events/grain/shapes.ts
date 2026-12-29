@@ -2,7 +2,7 @@
    bed, and every cut edge gets its own crisp line. Units: an object is about 2 high. */
 
 import { DataTexture, DataUtils, Euler, FloatType, HalfFloatType, Matrix4, NearestFilter, RGBAFormat } from "three";
-import { candles, fin, key, plan, rocket } from "./objects";
+import { billboard, candles, fin, gavel, key, plan, rocket, screens } from "./objects";
 import { FIRE, type Put } from "./solids";
 
 export const SHAPE_TEXTURE_WIDTH = 400;
@@ -18,6 +18,9 @@ export const POSES: Record<ShapeName, { turn: Turn; arrive: number; hover: numbe
   candles: { turn: [0.16, -0.5, 0], arrive: 0, hover: 0, moves: 1 },
   plan: { turn: [0.5, -0.7, -0.05], arrive: 0, hover: 0, moves: 2 },
   fin: { turn: [0.4, -0.2, 0], arrive: 0, hover: 0, moves: 3 },
+  screens: { turn: [0.12, -0.42, -0.08], arrive: 0, hover: 0.02, moves: 4 },
+  billboard: { turn: [0.08, -0.55, 0], arrive: 0, hover: 0, moves: 5 },
+  gavel: { turn: [0.34, -0.32, 0], arrive: 0, hover: 0, moves: 6 },
 };
 /** The most an object leans towards the mouse. */
 export const LEAN = { x: 0.13, y: 0.1 };
@@ -42,7 +45,7 @@ const DRIFTER = 2;
 /** The engine's trail, for the size of the rocket. */
 const TRAIL_END = -1.2;
 
-const SHAPES = { rocket, key, candles, plan, fin };
+const SHAPES = { rocket, key, candles, plan, fin, screens, billboard, gavel };
 export type ShapeName = keyof typeof SHAPES;
 
 /** `step` is the distance between neighbouring grains. */

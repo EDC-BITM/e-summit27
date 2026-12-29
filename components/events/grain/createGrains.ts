@@ -33,8 +33,14 @@ import type { Panel } from "./panel";
 import { createGrainPicture } from "./picture";
 import { createQuality } from "./quality";
 import { CAPTURE_FRAGMENT, CAPTURE_VERTEX, CASTER_VERTEX, GRAIN_FRAGMENT, GRAIN_VERTEX, SPACE } from "./shaders";
+import { LIFT } from "./objects";
 import { buildShape, LEAN, POSES, SHAPE_TEXTURE_WIDTH, sorted, turned, type Cloud, type ShapeName } from "./shapes";
 import { ease, grainMoment, GUST_AT, TITLE_AT } from "./timeline";
+
+/** When each kind of object plays its one small act, in seconds after it is there. */
+const ACTS: [from: number, to: number][] = [[0, 1], [0.15, 0.85], [-0.1, 0.8], [0, 1], [0.55, 1.35], [0.2, 1.5], [0, 1]];
+/** The moment the gavel hits its block. */
+const STRIKE = 0.75;
 
 export type Box = { left: number; right: number; top: number; bottom: number };
 
@@ -387,10 +393,20 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     // Its own small act, once it is there: the last candle grows, the building rises, the fin starts to swim.
     const { moves } = POSES[subject];
     place.uMoves.value = moves;
-    place.uDone.value = still ? 1 : moves === 1 ? ease(0.15, 0.85, built) : ease(-0.1, 0.8, built);
+    const [from, to] = ACTS[moves];
+    place.uDone.value = still ? 1 : moves === 5 ? Math.min(1, Math.max(0, (built - from) / (to - from))) : ease(from, to, built);
     const along = built * 0.75;
     if (moves === 3) place.uSwim.value.set(-0.24 * Math.sin(along) * calm, 0.16 * Math.cos(along) * calm);
-    back = subject === "key" ? ease(1.0, 2.2, still ? 9 : built) : 0;
+    if (moves === 6) {
+      // Up, down hard, a small bounce, and back to rest above the block. Then the ring's age.
+      const rest = 0.52 * LIFT;
+      const drop = Math.min(1, Math.max(0, (built - 0.62) / 0.13));
+      const bounce = built > STRIKE ? 0.07 * Math.abs(Math.sin((built - STRIKE) * 13)) * Math.exp(-(built - STRIKE) * 7) : 0;
+      const up = built < STRIKE ? (rest + (LIFT - rest) * ease(0.1, 0.55, built)) * (1 - drop * drop) : bounce + rest * ease(STRIKE + 0.45, STRIKE + 1.25, built);
+      place.uSwim.value.set(still ? rest : up, still ? 9 : (built - STRIKE) / 1.1);
+    }
+    const lights = subject === "key" ? ease(1.0, 2.2, still ? 9 : built) : moves === 5 ? 1.2 * place.uDone.value : 0;
+    back = lights;
   };
   let back = 0;
 

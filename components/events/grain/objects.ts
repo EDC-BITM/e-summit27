@@ -1,5 +1,8 @@
 /* The objects of the pinned panel, one for each event. Units: an object is about 2 high. */
 
+/** How far the gavel is turned up at the top of its swing. */
+export const LIFT = 0.5;
+
 import { ball, box, BRIGHT, disc, lathe, part, PINK, placed, plate, rod, SHINE, WHITE, WINE, type Put, type Shape } from "./solids";
 
 const hull = (y: number) => {
@@ -243,3 +246,154 @@ function shore(x: number, z: number) {
   const t = Math.min(1, Math.max(0, (Math.hypot(x, z) / reach - 0.6) / 0.5));
   return t * t * (3 - 2 * t);
 }
+
+/** Where the phone's outer layers stand before they slide together. The shader takes the same way back. */
+const APART: [number, number, number] = [-0.92, 0.04, -0.3];
+
+const rounded = (w: number, h: number, r: number) => (pen: CanvasRenderingContext2D) => {
+  pen.beginPath();
+  pen.roundRect(-w, -h, w * 2, h * 2, r);
+  pen.fill();
+};
+
+/** One phone in three layers: wires (part 1), blocks (part 2), and the finished screen (part 3). */
+export const screens: Shape = {
+  fire: 0,
+  *cover(put, step, random) {
+    const [w, h, r] = [0.5, 0.93, 0.14];
+    const thick = 0.075;
+    const [ax, ay, az] = APART;
+    // The wires: an outline and what will be on it. In the end they lie inside the layer before them.
+    const wires = placed(part(put, 1), 0, ax, ay, az);
+    const wire = 0.026;
+    /** A closed wire with round corners, through points that lie evenly along it. */
+    const outline = (x: number, y: number, a: number, b: number, c: number) => {
+      const line: [number, number, number][] = [];
+      const to = (px: number, py: number) => {
+        const [fx, fy] = line.length ? line[line.length - 1] : [px, py];
+        const parts = Math.max(1, Math.round(Math.hypot(px - fx, py - fy) / 0.04));
+        for (let i = 1; i <= parts; i++) line.push([fx + ((px - fx) * i) / parts, fy + ((py - fy) * i) / parts, 0]);
+      };
+      const turns = Math.max(2, Math.round((c * 1.57) / 0.04));
+      for (const [k, [sx, sy]] of [[1, 1], [-1, 1], [-1, -1], [1, -1]].entries()) {
+        for (let i = 0; i <= turns; i++) {
+          const t = (k + i / turns) * (Math.PI / 2);
+          to(x + sx * (a - c) + Math.cos(t) * c, y + sy * (b - c) + Math.sin(t) * c);
+        }
+      }
+      to(line[0][0], line[0][1]);
+      rod(wires, step, random, line, wire, WHITE);
+    };
+    outline(0, 0, w - 0.02, h - 0.02, r);
+    outline(0, 0.42, 0.33, 0.3, 0.05);
+    rod(wires, step, random, [[-0.31, 0.14, 0], [0.31, 0.7, 0]], wire * 0.8, WHITE);
+    rod(wires, step, random, [[-0.31, 0.7, 0], [0.31, 0.14, 0]], wire * 0.8, WHITE);
+    outline(0, -0.12, 0.33, 0.1, 0.05);
+    outline(0, -0.58, 0.33, 0.13, 0.05);
+    yield;
+    // The blocks: a pink sheet with plain raised shapes on it.
+    const blocks = part(put, 2);
+    plate(blocks, step, random, [-w, -h, w, h], thick, 0.014, false, rounded(w, h, r), { front: PINK, edge: PINK, wall: PINK });
+    yield;
+    const raise = thick / 2 + 0.012;
+    box(blocks, step, random, [0, 0.42, raise], [0.33, 0.3, 0.03], 0.02, () => BRIGHT);
+    box(blocks, step, random, [-0.175, -0.13, raise], [0.155, 0.13, 0.03], 0.02, () => WINE);
+    box(blocks, step, random, [0.175, -0.13, raise], [0.155, 0.13, 0.03], 0.02, () => BRIGHT);
+    box(blocks, step, random, [0, -0.58, raise], [0.33, 0.13, 0.03], 0.02, () => WINE);
+    yield;
+    // The finished phone: a white body and a dark screen with one picture, two lines and a button.
+    const front = placed(part(put, 3), 0, -ax, -ay, -az);
+    const inside = (x: number, y: number, a: number, b: number, c: number) =>
+      Math.hypot(Math.max(Math.abs(x) - a + c, 0), Math.max(Math.abs(y) - b + c, 0)) < c;
+    const screen = (x: number, y: number) => {
+      if (!inside(x, y, w - 0.05, h - 0.05, r - 0.04)) return BRIGHT;
+      if (inside(x, y - 0.4, 0.34, 0.34, 0.07)) return Math.hypot(x, y - 0.4) < 0.17 ? BRIGHT : PINK;
+      if (inside(x + 0.04, y + 0.12, 0.3, 0.05, 0.05) || inside(x + 0.12, y + 0.29, 0.22, 0.05, 0.05)) return BRIGHT;
+      if (inside(x, y + 0.6, 0.34, 0.13, 0.13)) return PINK;
+      return WINE;
+    };
+    plate(front, step, random, [-w, -h, w, h], thick, 0.018, false, rounded(w, h, r), { front: screen, edge: WHITE, wall: WHITE });
+  },
+};
+
+/** A billboard on two posts. The lamps are part 1, the board's face is part 2. */
+export const billboard: Shape = {
+  fire: 0,
+  *cover(put, step, random) {
+    const [w, h, y] = [1.16, 0.52, 0.24];
+    for (const x of [-0.62, 0.62]) {
+      box(put, step, random, [x, -0.62, -0.06], [0.085, 0.38, 0.085], 0.02, () => BRIGHT);
+      box(put, step, random, [x, -0.97, -0.06], [0.2, 0.045, 0.17], 0.02, () => PINK);
+    }
+    yield;
+    // The frame stands a little before the face.
+    const rim = 0.07;
+    box(put, step, random, [0, y, -0.02], [w - 0.02, h - 0.02, 0.05], 0.015, () => WINE);
+    for (const side of [1, -1]) {
+      box(put, step, random, [0, y + side * (h - rim / 2), 0], [w, rim / 2 + 0.01, 0.1], 0.025, () => BRIGHT);
+      box(put, step, random, [side * (w - rim / 2), y, 0], [rim / 2 + 0.01, h, 0.1], 0.025, () => BRIGHT);
+    }
+    yield;
+    const face = part(put, 2);
+    const [fw, fh] = [w - rim, h - rim];
+    for (let px = -fw; px < fw; px += step) for (let py = -fh; py < fh; py += step) face(px, y + py, 0.036, 0, 0, 1, PINK);
+    yield;
+    const lamps = part(put, 1);
+    for (let i = 0; i < 5; i++) {
+      const x = (i - 2) * 0.46;
+      rod(put, step, random, [[x, y + h, 0], [x, y + h + 0.13, 0.04], [x, y + h + 0.16, 0.16]], 0.022, WHITE);
+      ball(lamps, step, x, y + h + 0.13, 0.2, 0.088, PINK);
+    }
+  },
+};
+
+/** The gavel's handle ends here; the shader swings the gavel (part 1) about this point. */
+const HAND: [number, number] = [1.12, -0.12];
+
+/** A gavel over its round block, drawn at the top of its swing. The ring of grains is part 2. */
+export const gavel: Shape = {
+  fire: 0,
+  *cover(put, step, random) {
+    const foot = -0.92;
+    const top = foot + 0.27;
+    const x = -0.42;
+    const block = placed(put, 0, x, 0, 0);
+    lathe(block, step, random, foot, foot + 0.12, (y) => 0.6 - 0.03 * Math.max(0, (y - foot - 0.09) / 0.03) ** 2, () => PINK);
+    disc(block, step, foot + 0.12, 0.44, 0.57, 1, PINK);
+    lathe(block, step, random, foot + 0.12, top, (y) => 0.46 - 0.03 * Math.max(0, (y - top + 0.03) / 0.03) ** 2, () => WHITE);
+    disc(block, step, top, 0, 0.43, 1, BRIGHT);
+    yield;
+    // Drawn as it is when it strikes, then turned up about the hand.
+    const c = Math.cos(-LIFT);
+    const s = Math.sin(-LIFT);
+    const swung = part(put, 1);
+    const swing: Put = (px, py, pz, nx, ny, nz, tone, edge) => {
+      const [dx, dy] = [px - HAND[0], py - HAND[1]];
+      swung(HAND[0] + dx * c - dy * s, HAND[1] + dx * s + dy * c, pz, nx * c - ny * s, nx * s + ny * c, nz, tone, edge);
+    };
+    const long = 0.47;
+    const head = placed(swing, 0, x, top + long, 0);
+    const shape = (y: number) => {
+      const a = Math.abs(y);
+      const end = Math.max(0, (a - long + 0.04) / 0.04);
+      if (a > long - 0.17) return 0.37 - 0.04 * end * end;
+      return a > long - 0.22 ? 0.3 : 0.325 - 0.02 * (a / long) ** 2;
+    };
+    lathe(head, step, random, -long, long, shape, (y) => (Math.abs(y) > long - 0.17 ? PINK : Math.abs(y) > long - 0.22 ? WINE : WHITE));
+    for (const side of [1, -1]) {
+      disc(head, step, side * long, 0, 0.33, side, PINK);
+      // The ledge where the thick end begins.
+      disc(head, step, side * (long - 0.17), 0.29, 0.37, -side, PINK);
+    }
+    yield;
+    const y = HAND[1];
+    rod(swing, step, random, [[x + 0.3, y, 0], [0.3, y, 0], [HAND[0], y, 0]], 0.085, WHITE);
+    rod(swing, step, random, [[HAND[0] - 0.2, y, 0], [HAND[0] + 0.04, y, 0]], 0.12, PINK);
+    yield;
+    const ring = part(put, 2);
+    for (let i = 0; i < 3600; i++) {
+      const a = i * 2.3999632;
+      ring(x + Math.cos(a) * 0.45, top - 0.02, Math.sin(a) * 0.45, Math.cos(a) * 0.3, 0.9, Math.sin(a) * 0.3, i % 5 < 3 ? PINK : WHITE);
+    }
+  },
+};
