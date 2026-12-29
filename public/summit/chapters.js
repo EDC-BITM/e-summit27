@@ -478,12 +478,86 @@ void main() {
   frame+=vec3(.045,.038,.046)*lip*(1.-seam);
   o=vec4(frame*uSize.z,1.);
 }`;
-    const HILL = `float hill(vec2 q) { float d = max(0.0, -q.y - 4.0), a = d * 0.040 + 0.0; vec2 p = q * 0.0125; float h = sin(p.x * 1.7 + p.y * 1.1) * 0.5 + sin(p.x * 0.7 - p.y * 2.3 + 2.1) * 0.6 + sin(p.x * 3.1 + p.y * 3.7 + 4.0) * 0.22; float side = min(pow(abs(q.x) / (60.0 + d * 0.55), 2.0), 1.6); return smoothstep(0.0, 160.0, d) * (h * (7.0 + 0.030 * d) + side * (12.0 + 0.05 * d) + d * 0.012); }`;
-    const TV = `layout(location=0) in vec2 aP; uniform float uSink; ${COMMON} ${HILL} out vec3 vP; void main() { float d = 6.0 + 1050.0 * pow(aP.y, 1.9); vec2 q = vec2(aP.x * (70.0 + d * 1.15), 4.0 - d); vP = vec3(q.x, hill(q) - 0.3 - uSink, q.y); gl_Position = uVP * vec4(vP, 1.0); }`;
-    const TF = `in vec3 vP; out vec4 o; ${COMMON} void main() { o = vec4(withAir(vec3(0.0008, 0.0002, 0.0005) + vec3(0.050, 0.0022, 0.0130) * uGold, vP), 1.0); }`;
-    const KF = `in vec2 vUv; in vec3 vP; out vec4 o; uniform vec4 uSize; ${COMMON} void main() { float y = max(vP.y, 0.0) / 1000.0, x = vP.x / 1000.0; vec3 c = WINE * (0.05 + 0.40 * exp(-y * 5.0)) + uGold * (vec3(0.62, 0.030, 0.150) * exp(-y * 19.0) * (0.30 + 0.70 * exp(-x * x * 6.0)) + vec3(0.150, 0.0048, 0.044) * exp(-y * 6.0) * (0.55 + 0.45 * exp(-x * x * 3.0)) + vec3(0.0100, 0.0005, 0.0040)); o = vec4(c, 1.0); }`;
-    const DV = `layout(location=0) in vec4 iA; ${COMMON} ${HILL} uniform float uR, uPx; uniform vec4 uWave; out vec3 vC; void main() { vec3 p = vec3(iA.x, hill(iA.xy) + 1.9 + 0.35 * iA.w, iA.y); float r = distance(p.xz, vec2(${P0[0]}, ${P0[1]})), k = smoothstep(0.0, 0.16 * r + 3.0, uR - r * (0.92 + 0.16 * iA.z)); vec4 q = uVP * vec4(p, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float w = 1.0 + uWave.y * exp(-pow((p.x / (0.6 * distance(p, uEye)) - uWave.x) * 2.6, 2.0));
-  float d = distance(p, uEye), f = exp(-d * uHaze * 0.42), size = 0.35 + 1.5 * pow(fract(iA.z * 7.7 + iA.w * 3.3), 5.0); vec3 c = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.74, 0.13), clamp(f * 1.7 - 0.12, 0.0, 1.0)); vC = c * k * w * size * (0.78 + 0.22 * sin(uT * (0.8 + iA.z) + iA.w * 40.0)) * min(s / 1.5, 1.0) * mix(1.1, 3.0, f); }`;
+    // The mountains. Their shape and shadows are worked out once, at load, into two textures (see LH and LS):
+    // height, the way the ground faces, and how much sun reaches it. Rows are close together near us and far apart far away.
+    const LANDMAP = `uniform sampler2D uLand;
+vec2 landAt(vec2 g) { float d = 6.0 + 1050.0 * pow(g.y, 1.9); return vec2(g.x * (70.0 + d * 1.15), 4.0 - d); }
+vec2 landUv(vec2 q) { float d = 4.0 - q.y; return vec2(q.x / (70.0 + d * 1.15) * 0.5 + 0.5, pow(clamp((d - 6.0) / 1050.0, 0.0, 1.0), 1.0 / 1.9)); }
+`;
+    const NOISE = `
+float hs(ivec2 p) { uint n = uint(p.x) * 374761393u + uint(p.y) * 668265263u; n = (n ^ (n >> 13)) * 1274126177u; return float((n ^ (n >> 16)) & 65535u) / 65535.0; }
+float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); ivec2 a = ivec2(i); return mix(mix(hs(a), hs(a + ivec2(1, 0)), f.x), mix(hs(a + ivec2(0, 1)), hs(a + 1), f.x), f.y); }
+float fbm(vec2 p, int n) { float a = 0.5, r = 0.0; for (int i = 0; i < n; i++) { r += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 17.3; a *= 0.5; } return r; }
+// sharp crests with gullies between them, each finer layer strongest on the crests of the last
+float crags(vec2 p, int n) { float a = 0.5, r = 0.0, w = 1.0; for (int i = 0; i < n; i++) { float v = 1.0 - abs(vn(p) * 2.0 - 1.0); v *= v * w; w = clamp(v * 1.8, 0.0, 1.0); r += a * v; p = mat2(1.6, 1.2, -1.2, 1.6) * p + 9.1; a *= 0.52; } return r; }
+`;
+    const LH = `in vec2 vUv; out vec4 o; ${LANDMAP}${NOISE}
+float ridge(float D, float at, float front, float back) { float t = (D - at) / (D < at ? front : back); return pow(max(1.0 - abs(t), 0.0), 1.15); }
+float ground(vec2 q) {
+  float D = 66.0 - q.y, a = q.x / D * ${tall ? "2.5" : "1.0"}; vec2 w = q + 26.0 * (vec2(fbm(q * 0.011, 3), fbm(q * 0.011 + 40.0, 3)) - 0.45);
+  float n = fbm(vec2(a * 5.0 + 3.0, D * 0.004), 4) - 0.45;
+  // a long shoulder falling from the left, a valley, and hills that step back on the right to the far range
+  float A = 50.0 * clamp((0.06 - a) / 0.60, 0.0, 1.25) * ridge(D + n * 90.0, 330.0, 205.0, 260.0);
+  float C = 54.0 * smoothstep(-0.02, 0.27, a) * (1.0 - 0.30 * smoothstep(0.30, 0.52, a)) * ridge(D + n * 160.0, 610.0, 240.0, 200.0);
+  float E = 38.0 * smoothstep(0.20, 0.62, a) * ridge(D + n * 70.0, 285.0, 165.0, 200.0);
+  float F = (54.0 + 90.0 * max(n, -0.3) + 52.0 * exp(-pow((a - 0.47) / 0.075, 2.0)) + 24.0 * exp(-pow((a - 0.20) / 0.05, 2.0))) * (0.45 + 0.55 * smoothstep(0.02, 0.16, abs(a - 0.03))) * ridge(D, 930.0, 210.0, 200.0);
+  float h = max(max(A, C), max(E, F)), k = crags(w * vec2(0.021, 0.0115), 7);
+  return h * (0.80 + 0.42 * k) + smoothstep(1.0, 14.0, h) * (crags(w * 0.075, 5) - 0.4) * 2.6 + smoothstep(0.0, 6.0, h) * fbm(q * 0.55, 3) * 0.5;
+}
+void main() {
+  vec2 q = landAt(vec2(vUv.x * 2.0 - 1.0, vUv.y)); float e = 0.45 + (66.0 - q.y) * 0.0012, h[3];
+  for (int i = 0; i < 3; i++) h[i] = ground(q + (i == 1 ? vec2(e, 0.0) : i == 2 ? vec2(0.0, e) : vec2(0.0)));
+  o = vec4(h[0], (h[0] - h[1]) / e, (h[0] - h[2]) / e, fbm(q * vec2(0.16, 0.05), 5));
+}`;
+    const SUNDIR = "normalize(vec3(0.66, 0.40, -0.42))";
+    const LS = `in vec2 vUv; out vec4 o; ${LANDMAP}
+void main() {
+  vec2 q = landAt(vec2(vUv.x * 2.0 - 1.0, vUv.y)); float h = textureLod(uLand, vUv, 0.0).r, lit = 1.0, sky = 0.0, s = 1.5; vec3 L = ${SUNDIR}; vec2 dir = L.xz / length(L.xz); float up = L.y / length(L.xz);
+  for (int i = 0; i < 40; i++) { float g = textureLod(uLand, landUv(q + dir * s), 0.0).r; lit = min(lit, 0.5 + 7.0 * (h + 0.3 + up * s - g) / s); s *= 1.12; s += 0.6; }
+  for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; vec2 v = vec2(cos(a), sin(a)); sky += clamp((textureLod(uLand, landUv(q + v * 5.0), 0.0).r - h) / 5.0, 0.0, 1.0) + clamp((textureLod(uLand, landUv(q + v * 16.0), 0.0).r - h) / 16.0, 0.0, 1.0); }
+  o = vec4(clamp(lit, 0.0, 1.0), clamp(1.0 - sky / 9.0, 0.0, 1.0), 0.0, 1.0);
+}`;
+    // Clouds, drawn once: how thick, and how much sun comes through from the upper right.
+    const LC = `in vec2 vUv; out vec4 o; ${NOISE}
+float puff(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; q.y *= q.y < 0.0 ? 1.9 : 1.0; return 1.0 - dot(q, q); }
+float thick(vec2 p) {
+  float m = max(max(puff(p, vec2(0.296, 0.094), vec2(0.062, 0.027)), puff(p, vec2(0.246, 0.084), vec2(0.036, 0.017))), max(puff(p, vec2(0.505, 0.150), vec2(0.026, 0.012)), max(puff(p, vec2(-0.415, 0.135), vec2(0.060, 0.021)), puff(p, vec2(-0.335, 0.122), vec2(0.040, 0.014)))));
+  return clamp(max(m, -1.0) * 0.75 + (fbm(p * vec2(34.0, 46.0), 6) - 0.52) * 2.1, 0.0, 1.0);
+}
+void main() { vec2 p = vec2(vUv.x * 1.6 - 0.8, vUv.y * 0.4); float d = thick(p), s = 0.0; for (int i = 1; i < 6; i++) s += thick(p + vec2(0.0042, 0.0036) * float(i)); o = vec4(smoothstep(0.0, 0.55, d), exp(-s * 0.75), 0.0, 1.0); }`;
+    // A black sky with a sun too bright to have an edge. skyAt is the rose haze that lies on the hills only.
+    const SUN = `uniform vec2 uSun;
+vec2 seen(vec3 p) { return (p.xy - uEye.xy) / max(uEye.z - p.z, 0.01); }
+vec2 sunAt() { return vec2(uSun.x, uSun.y - 0.16 * (1.0 - uGold)); }
+vec3 skyAt(vec2 t) { vec2 s = t - sunAt(); float b = max(t.y, 0.0); return vec3(0.290, 0.034, 0.096) * exp(-b * 13.5) * (0.14 + 0.86 * exp(-abs(s.x) * 2.4)) + vec3(0.040, 0.0030, 0.0150) * exp(-b * 6.0 - abs(s.x) * 1.7); }
+float ray(float x) { float i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
+vec3 glare(vec2 t, float least) {
+  vec2 s = t - sunAt(); float r = max(length(s), least), a = atan(s.x, -s.y), beam = ray(a * 4.0 + 20.0) * 0.65 + ray(a * 9.0 + 50.0) * 0.35;
+  beam = mix(1.0, 0.45 + 1.1 * beam, smoothstep(0.02, 0.12, r) * (0.5 + 0.5 * cos(a)));
+  return vec3(4.2, 2.9, 3.3) * exp(-pow(r / 0.021, 2.0)) + vec3(1.30, 0.62, 0.78) * exp(-r * 27.0) + vec3(0.40, 0.055, 0.150) * exp(-r * 15.0) * beam;
+}
+`;
+    const TV = `layout(location=0) in vec2 aP; ${COMMON} ${LANDMAP} out vec3 vP; out vec2 vQ; void main() { vec2 q = landAt(aP); vQ = vec2(aP.x * 0.5 + 0.5, aP.y); vP = vec3(q.x, textureLod(uLand, vQ, 0.0).r - 0.3, q.y); gl_Position = uVP * vec4(vP, 1.0); }`;
+    const TF = `in vec3 vP; in vec2 vQ; out vec4 o; uniform sampler2D uLand, uLit; ${COMMON} ${SUN} void main() {
+  vec4 m = texture(uLand, vQ); vec2 lit = texture(uLit, vQ).rg; vec3 N = normalize(vec3(m.y, 1.0, m.z)), V = normalize(uEye - vP), L = ${SUNDIR}; float d = distance(vP, uEye); vec2 t = seen(vP);
+  // turf on the easy ground, bare rock where it is steep
+  float rock = smoothstep(0.80, 0.55, N.y + (m.a - 0.45) * 0.5); vec3 tone = mix(vec3(0.105, 0.030, 0.050), vec3(0.230, 0.130, 0.145), rock) * (0.25 + 1.55 * m.a);
+  float sun = max(dot(N, L), 0.0) * lit.x, edge = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0) * lit.x;
+  vec3 c = tone * (vec3(1.0, 0.36, 0.47) * 5.2 * sun * sun * (0.55 + 0.45 * smoothstep(-0.75, 0.25, t.x)) + (vec3(0.034, 0.006, 0.020) + 0.24 * skyAt(vec2(t.x, 0.02))) * lit.y * lit.y * (0.55 + 0.45 * N.y)) + vec3(0.9, 0.24, 0.42) * edge * 0.10;
+  // each range is paler than the one in front of it
+  c = mix(c, skyAt(vec2(t.x, 0.015)) * 0.50, 1.0 - exp(-max(d - 260.0, 0.0) * 0.00150)); c += glare(t, 0.07) * 0.42 * smoothstep(0.35, 1.0, uGold);   // light spills over the hills, but the sun itself stays behind them
+  // the glow of the crowd itself, low down
+  c += vec3(0.12, 0.018, 0.028) * exp(-max(vP.y, 0.0) / 4.5) * exp(-d * 0.0026);
+  o = vec4(mix(withAir(vec3(0.0008, 0.0002, 0.0005), vP), c, uGold), 1.0); }`;
+    const KF = `in vec2 vUv; in vec3 vP; out vec4 o; uniform vec4 uSize; uniform sampler2D uCloud; ${COMMON} ${SUN} void main() {
+  vec3 c = WINE * (0.05 + 0.40 * exp(-max(vP.y, 0.0) * 0.005)) * (1.0 - uGold); vec2 t = seen(vP), s = t - sunAt(); float r = length(s);
+  vec3 k = vec3(0.0), g = glare(t, 0.0); vec2 q = vec2(t.x - uSun.x + 0.397, t.y); vec2 m = texture(uCloud, vec2((q.x + 0.8 + uT * 0.00012) / 1.6, q.y / 0.4)).rg * step(q.y, 0.395) * step(0.005, q.y);
+  // lit edges towards the sun, plum in the thick of it
+  vec3 cloud = mix(vec3(0.085, 0.012, 0.036), vec3(1.25, 0.52, 0.68), m.y) * (0.16 + 1.25 * exp(-r * 4.2));
+  k = mix(k + g, cloud + g * 0.55, m.x * ${tall ? "0.0" : "0.88"});   // upright, the title fills the sky, so it is left clear
+  o = vec4(c + uGold * k, 1.0); }`;
+    const DV = `layout(location=0) in vec4 iA; ${COMMON} ${LANDMAP} uniform float uR, uPx; uniform vec4 uWave; out vec3 vC; void main() { float ground = textureLod(uLand, landUv(iA.xy), 0.0).r; vec3 p = vec3(iA.x, ground + mix(1.9, 0.3, smoothstep(60.0, 220.0, -iA.y)) + 0.35 * iA.w, iA.y); float r = distance(p.xz, vec2(${P0[0]}, ${P0[1]})), k = smoothstep(0.0, 0.16 * r + 3.0, uR - r * (0.92 + 0.16 * iA.z)); vec4 q = uVP * vec4(p, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float w = 1.0 + uWave.y * exp(-pow((p.x / (0.6 * distance(p, uEye)) - uWave.x) * 2.6, 2.0));
+  float d = distance(p, uEye), f = exp(-d * uHaze * 0.42), size = 0.35 + 1.5 * pow(fract(iA.z * 7.7 + iA.w * 3.3), 5.0); vec3 c = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.74, 0.13), clamp(f * 1.7 - 0.12, 0.0, 1.0)); vC = c * k * w * size * (1.0 - smoothstep(2.0, 9.0, ground)) * (0.78 + 0.22 * sin(uT * (0.8 + iA.z) + iA.w * 40.0)) * min(s / 1.5, 1.0) * mix(1.1, 3.0, f); }`;
     const PTV = `layout(location=0) in vec4 iA; ${COMMON} uniform float uPx; out vec3 vC; void main() { vec4 q = uVP * vec4(iA.xyz, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float f = exp(-distance(iA.xyz, uEye) * uHaze * 0.42); vC = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.74, 0.13), clamp(f * 1.7 - 0.12, 0.0, 1.0)) * iA.w * mix(0.8, 3.0, f); }`;
     const DF = `in vec3 vC; out vec4 o; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float a = max(0.0, 1.0 - dot(q, q)); o = vec4(vC * a, 0.0); }`;
     const QV = `layout(location=0) in vec2 aP; out vec2 vUv; void main() { vUv = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`;
@@ -558,7 +632,7 @@ void main() {
 }`;
     const list = { mat: [QV, MT], slope: [QV, MS], floor: [OV, OF], body: [PV, PF], close: [`#define NEAR
 ${PV}`, `#define NEAR
-${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge: [SV, EF], plate: [SV, CF], land: [TV, TF], sky: [SV, KF], dots: [DV, DF], pts: [PTV, DF], down: [QV, DN], up: [QV, UP], fin: [QV, FN] };
+${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge: [SV, EF], plate: [SV, CF], land: [TV, TF], landH: [QV, LH], landS: [QV, LS], cloud: [QV, LC], sky: [SV, KF], dots: [DV, DF], pts: [PTV, DF], down: [QV, DN], up: [QV, UP], fin: [QV, FN] };
     const nap2 = (ms) => new Promise((r) => setTimeout(r, ms)), par = gl.getExtension("KHR_parallel_shader_compile"), P = {};
     for (const k in list) {
       const p = gl.createProgram();
@@ -863,18 +937,22 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       return { v, b };
     };
     const land = (() => {
-      const nx = small ? 120 : 200, nz = small ? 60 : 84, a = [], ix = [];
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) a.push(i / nx * 2 - 1, j / nz);
+      const nx = small ? 300 : 640, nz = small ? 130 : 210, a = new Float32Array((nx + 1) * (nz + 1) * 2), ix = new Uint32Array(nx * nz * 6);
+      let na = 0, ni = 0;
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+        a[na++] = i / nx * 2 - 1;
+        a[na++] = j / nz;
+      }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const q = j * (nx + 1) + i;
-        ix.push(q, q + 1, q + nx + 1, q + 1, q + nx + 2, q + nx + 1);
+        for (const k of [q, q + 1, q + nx + 1, q + 1, q + nx + 2, q + nx + 1]) ix[ni++] = k;
       }
       const v = gl.createVertexArray();
       gl.bindVertexArray(v);
-      buf(new Float32Array(a));
+      buf(a);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      buf(new Uint32Array(ix), gl.ELEMENT_ARRAY_BUFFER);
+      buf(ix, gl.ELEMENT_ARRAY_BUFFER);
       return { v, n: ix.length };
     })();
     gl.bindVertexArray(null);
@@ -988,6 +1066,43 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (ANI) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 2);
       return t;
     })();
+    await calm(40);
+    if (dead) return null;
+    // the mountains, the sunlight on them and the clouds, each drawn once
+    const bake = (o, f, w, h, from) => {
+      const t = gl.createTexture(), b = gl.createFramebuffer();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, f, w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      gl.viewport(0, 0, w, h);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(o.p);
+      if (from) {
+        gl.bindTexture(gl.TEXTURE_2D, from);
+        gl.uniform1i(o.u.uLand, 0);
+      }
+      gl.bindVertexArray(quad);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindVertexArray(null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(b);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      return t;
+    };
+    const LW = small ? 1024 : 2048, landT = bake(P.landH, gl.RGBA16F, LW, LW / 2);
+    await calm(40);
+    if (dead) return null;
+    const litT = bake(P.landS, gl.RGBA8, LW, LW / 2, landT);
+    await calm(40);
+    if (dead) return null;
+    const cloudT = bake(P.cloud, gl.RGBA8, LW, LW / 4);
     await calm(40);
     if (dead) return null;
     let pen = null;
@@ -1184,6 +1299,11 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (g.uOn) gl.uniform1f(g.uOn, U2.on);
       if (g.uGold) gl.uniform1f(g.uGold, U2.gold);
       if (g.uHaze) gl.uniform1f(g.uHaze, U2.haze);
+      for (const [k, i, t] of [["uLand", 4, landT], ["uLit", 5, litT], ["uCloud", 6, cloudT]]) if (g[k]) {
+        gl.uniform1i(g[k], i);
+        bind(i, t);
+      }
+      if (g.uSun) gl.uniform2f(g.uSun, TAN * W / H * (tall ? 0.63 : 0.72), tall ? 0.318 : 0.168);
       if (g.uMat) {
         gl.uniform1i(g.uMat, 3);
         bind(3, matT, gl.TEXTURE_2D_ARRAY);
@@ -1299,7 +1419,6 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
           g = use(P.sky);
           panel2(g, 0, 480, -1080, 0, 1500, 520, 1);
           g = use(P.land);
-          gl.uniform1f(g.uSink, 0);
           gl.bindVertexArray(land.v);
           gl.drawElements(gl.TRIANGLES, land.n, gl.UNSIGNED_INT, 0);
         }

@@ -273,3 +273,8 @@ html.gl .stage{will-change:opacity}
 .depth .mast:not(.open):not(:focus-within){opacity:var(--nav-alpha,1)}
 .depth .mast.in-reveal:not(.open):not(:focus-within){pointer-events:none}
 .depth #hero.leaving :is(.hero-cta,.hero-tools),.depth #hero.leaving .hero-cta a{pointer-events:none}
+
+/* On upright screens these links lie over the rose-lit hills. */
+@media (max-aspect-ratio: 95/100) {
+  html.gl:not(.unlit) .say__sub .link { color: var(--t1); }
+}
