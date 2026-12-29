@@ -211,20 +211,78 @@
   }
 }
 
-/* ---------- Opening panels (recoloured only; Phase 2 replaces them) ---------- */
-.events-root .evx > .evx-intro.evx-intro:not(.is-out) {
-  background: var(--evx-ground);
+/* ---------- Paper storm: behind the hero, out of the page's flow ---------- */
+.events-root .evx > .evx-storm.evx-storm,
+.events-root > .evx-storm {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 100vh;
+  pointer-events: none;
 }
 
-.events-root .evx-intro-slide {
-  background: var(--evx-ground);
-  border-color: var(--evx-line);
+.events-root .evx-storm canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.events-root .evx-intro-num {
-  font-family: var(--evx-sans);
-  font-weight: 700;
-  letter-spacing: -0.05em;
+/* Hidden while it compiles, then in at once: the haze below it is the same light. */
+.events-root .evx .evx-storm canvas {
+  opacity: 0;
+  transition: opacity 0.1s linear;
+}
+
+.events-root .evx .evx-storm[data-ready] canvas {
+  opacity: 1;
+}
+
+.events-root .evx .evx-storm::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(26% 40% at 58% 46%, rgba(226, 44, 150, 0.9), rgba(200, 30, 120, 0) 100%),
+    radial-gradient(60% 74% at 56% 46%, #7d0f48, rgba(60, 6, 32, 0.6) 55%, rgba(6, 5, 7, 0) 100%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.events-root .evx .evx-storm[data-haze]::before {
+  opacity: 1;
+  transition: none;
+}
+
+/* ---------- The title comes up whole as the gust starts; the rest follows close behind ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .events-root .evx.is-open .evx-h1 {
+    animation: evx-title-up 0.62s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .events-root .evx.is-open .evx-hero .evx-eyebrow {
+    animation: evx-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .events-root .evx.is-open .evx-quote,
+  .events-root .evx.is-open .evx-hero-row,
+  .events-root .evx.is-open .evx-heading,
+  .events-root .evx.is-open .evx-pin,
+  .events-root .evx.is-open #evx-chapters {
+    animation-duration: 0.7s;
+  }
+
+  .events-root .evx.is-open .evx-quote { animation-delay: 0.22s; }
+  .events-root .evx.is-open .evx-hero-row { animation-delay: 0.29s; }
+  .events-root .evx.is-open .evx-heading { animation-delay: 0.36s; }
+  .events-root .evx.is-open .evx-pin { animation-delay: 0.42s; }
+  .events-root .evx.is-open #evx-chapters { animation-delay: 0.48s; }
+}
+
+/* The clip moves against the slide, so the title rises out of a fixed line. */
+@keyframes evx-title-up {
+  from { transform: translateY(112%); clip-path: inset(-12% -6% 108% -6%); }
+  to { transform: none; clip-path: inset(-12% -6% -4% -6%); }
 }
 
 /* ---------- Phones ---------- */

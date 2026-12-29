@@ -3,8 +3,7 @@
 import React, { useCallback, useEffect, useRef } from "react";
 import "@/app_styles/subpages.css";
 import "@/app_styles/events.css";
-import { EventsIntro } from "@/components/EventsIntro";
-import { destroyTypewriter, initTypewriter } from "@/lib/typewriter";
+import { EventsStorm } from "@/components/events/EventsStorm";
 import { initEventsStory } from "@/lib/events-story";
 
 export function EventsExperience() {
@@ -14,7 +13,6 @@ export function EventsExperience() {
     const rootEl = rootRef.current;
     if (!rootEl || rootEl.classList.contains("is-open")) return;
     rootEl.classList.add("is-open");
-    initTypewriter(rootEl);
   }, []);
 
   useEffect(() => {
@@ -23,22 +21,19 @@ export function EventsExperience() {
 
     return () => {
       destroyStory();
-      if (rootEl) {
-        destroyTypewriter(rootEl);
-        rootEl.classList.remove("is-open");
-      }
+      rootEl?.classList.remove("is-open");
     };
   }, []);
 
   return (
     <main id="evx-root" ref={rootRef} className="evx">
-      <EventsIntro onOpen={openPage} />
+      <EventsStorm onOpen={openPage} />
       <div id="evx-glow" className="evx-glow" aria-hidden="true" />
 
       <section id="evx-top" className="evx-hero">
         <div className="evx-hero-inner">
           <div className="evx-eyebrow">E-Summit 2027</div>
-          <h1 className="evx-h1" data-typewriter="">
+          <h1 className="evx-h1">
             Events<span className="evx-dot">.</span>
           </h1>
           <p className="evx-quote">
