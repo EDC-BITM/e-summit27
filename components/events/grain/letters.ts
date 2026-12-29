@@ -14,28 +14,42 @@ export type Letters = {
   normal: Float32Array;
   /** 0 front, 1 outline, 2 wall */
   face: Float32Array;
+  /** The distance between neighbouring grains. */
+  step: number;
 };
 
-export function placeLetters(word: string, family: string, width: number, total: number, random: () => number): Letters {
+/** How a text is set: the size it is drawn at, the space between letters and below the last baseline, and the
+    distance between lines. All but the first in shares of the letter size. */
+type Setting = { px: number; gap: number; foot: number; tall: number; leading: number };
+const ONE_WORD: Setting = { px: FONT_PX, gap: 0.06, foot: 0.015, tall: 0.76, leading: 0 };
+/** Lower-case lines, set like the page's own text with a line height of one. */
+export const LINES: Setting = { px: 150, gap: 0, foot: 0.236, tall: 1.2, leading: 1 };
+
+/** `width` is the width of the longest line. Lines are centred. */
+export function placeLetters(text: string | string[], family: string, width: number, total: number, random: () => number, set = ONE_WORD): Letters {
+  const lines = typeof text === "string" ? [text] : text;
   const at = new Float32Array(total * 3);
   const normal = new Float32Array(total * 3);
   const face = new Float32Array(total);
   const canvas = document.createElement("canvas");
   const pen = canvas.getContext("2d", { willReadFrequently: true });
-  if (!pen) return { at, normal, face };
-  const font = `900 ${FONT_PX}px ${family}`;
+  if (!pen) return { at, normal, face, step: 0.01 };
+  const font = `900 ${set.px}px ${family}`;
   pen.font = font;
-  const gap = FONT_PX * 0.06;
-  const widths = [...word].map((c) => pen.measureText(c).width);
-  const w = Math.ceil(widths.reduce((a, b) => a + b, 0) + gap * (word.length - 1)) + PAD * 2;
-  const h = Math.ceil(FONT_PX * 0.76) + PAD * 2;
+  const gap = set.px * set.gap;
+  const widths = lines.map((line) => [...line].map((c) => pen.measureText(c).width));
+  const long = widths.map((line) => line.reduce((a, b) => a + b, 0) + gap * (line.length - 1));
+  const w = Math.ceil(Math.max(...long)) + PAD * 2;
+  const h = Math.ceil(set.px * (set.tall + set.leading * (lines.length - 1))) + PAD * 2;
   canvas.width = w;
   canvas.height = h;
   pen.font = font;
-  let pos = PAD;
-  [...word].forEach((c, i) => {
-    pen.fillText(c, pos, h - PAD - FONT_PX * 0.015);
-    pos += widths[i] + gap;
+  lines.forEach((line, row) => {
+    let pos = PAD + (Math.max(...long) - long[row]) / 2;
+    [...line].forEach((c, i) => {
+      pen.fillText(c, pos, h - PAD - set.px * (set.foot + set.leading * (lines.length - 1 - row)));
+      pos += widths[row][i] + gap;
+    });
   });
   const unit = width / (w - PAD * 2);
   const { depth, inward, rim, area } = readCutout(pen, w, h, unit);
@@ -96,5 +110,5 @@ export function placeLetters(word: string, family: string, width: number, total:
     face[n] = face[k];
     n++;
   }
-  return { at, normal, face };
+  return { at, normal, face, step: step * unit };
 }

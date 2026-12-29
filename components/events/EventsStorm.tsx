@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { Storm } from "./grain/createGrains";
+import { readClosing } from "./grain/line";
 import { readPanel } from "./grain/panel";
 import type { ShapeName } from "./grain/shapes";
 import { textBoxes } from "./grain/textBoxes";
@@ -71,6 +72,11 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
     let active = 1;
     let atStory = false;
     const idle: number[] = [];
+    const strip = document.createElement("canvas");
+    strip.className = "evx-strip";
+    strip.hidden = true;
+    root.querySelector(".evx-pin")?.prepend(strip);
+    const heading = root.querySelector<HTMLElement>(".evx-close-line");
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -124,6 +130,13 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       resizeFrame = requestAnimationFrame(() => storm?.layout());
     };
     const sizes = new ResizeObserver(measure);
+    // A phone's browser bar comes and goes all the time; neither the canvas nor the strip change with it.
+    let width = window.innerWidth;
+    const onResize = () => {
+      if (window.innerWidth === width && !strip.hidden) return;
+      width = window.innerWidth;
+      measure();
+    };
 
     const begin = async () => {
       const uncovered = curtainOpening(() => stopped).then(() => {
@@ -134,6 +147,12 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       const made = await createGrains(host, {
         textBoxes: (withPin) => textBoxes(root, withPin),
         panel: () => readPanel(root),
+        closing: (height) => readClosing(root, height),
+        strip,
+        onLine: (seen, grains) => {
+          if (heading) heading.style.opacity = String(seen);
+          host.toggleAttribute("data-line", grains);
+        },
         onTitle: open,
       });
       if (stopped) {
@@ -162,7 +181,7 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       sight.observe(host);
       sizes.observe(host);
       // The window can get lower without the page changing, when the browser shows a toolbar.
-      window.addEventListener("resize", measure);
+      window.addEventListener("resize", onResize);
       const pin = root.querySelector(".evx-pin");
       if (pin) sizes.observe(pin);
       const line = root.querySelector(".evx-story");
@@ -171,6 +190,7 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       (Object.values(OBJECTS) as ShapeName[]).forEach((name, i) => {
         idle.push(window.setTimeout(() => storm?.prepare(name), (playing ? 2700 : 300) + i * 250));
       });
+      idle.push(window.setTimeout(() => storm?.prepareLine(), playing ? 5200 : 2800));
     };
 
     if (reduced || window.location.hash || seenBefore()) open();
@@ -185,6 +205,10 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       // No WebGL: the page works without the storm.
       storm = undefined;
       host.replaceChildren();
+      host.dataset.plain = "";
+      host.removeAttribute("data-line");
+      strip.hidden = true;
+      if (heading) heading.style.opacity = "";
       open();
     });
 
@@ -196,7 +220,9 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       sizes.disconnect();
       story.disconnect();
       window.removeEventListener("pointermove", onMouse);
-      window.removeEventListener("resize", measure);
+      window.removeEventListener("resize", onResize);
+      strip.remove();
+      if (heading) heading.style.opacity = "";
       idle.forEach((id) => window.clearTimeout(id));
       SKIP_ON.forEach((type) => window.removeEventListener(type, skip));
       document.removeEventListener("visibilitychange", runOrPause);
@@ -205,6 +231,8 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       delete host.dataset.quality;
       delete host.dataset.ready;
       delete host.dataset.haze;
+      delete host.dataset.plain;
+      delete host.dataset.line;
       delete host.dataset.at;
     };
   }, []);

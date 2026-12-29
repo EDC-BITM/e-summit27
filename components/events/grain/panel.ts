@@ -24,11 +24,44 @@ export type Panel = {
   chapters: Box;
   /** The gap between the two columns, with the page at the top: the way down from the hero. */
   gutter: { x: number; width: number; top: number; bottom: number };
+  /** From the bottom of the page's main part up to where a canvas must end, so that it lets go exactly when the panel does. */
+  end?: number;
+  /** Phones: the panel is a strip across the window, this high. Undefined where it is a column. */
+  strip?: number;
   /** How far the panel is from where it sticks, in the window. */
   offset: () => number;
 };
 
-/** The space for an object in the pinned panel, or null where there is none (phones, low windows). */
+/** Phones: the strip needs this much window, and the object gets this much of its width. */
+const LEAST_WINDOW = 480;
+const SHARE = 0.4;
+
+/** The strip under the site's header, with the object on its right. */
+function readStrip(root: HTMLElement, pin: HTMLElement, list: DOMRect): Panel | null {
+  const { left, width, height, top } = pin.getBoundingClientRect();
+  const header = parseFloat(getComputedStyle(pin).paddingTop) || 0;
+  if (window.innerHeight < LEAST_WINDOW || getComputedStyle(pin).display !== "grid") return null;
+  const page = root.getBoundingClientRect().top;
+  const story = pin.parentElement!.getBoundingClientRect().top - page;
+  const from = left + width * (1 - SHARE) - 8;
+  const free = { left: from, right: left + width - 18, top: header + 7, bottom: height - 11 };
+  const x = (free.left + free.right) / 2;
+  return {
+    top: story,
+    x,
+    y: (free.top + free.bottom) / 2,
+    width: free.right - free.left,
+    height: free.bottom - free.top,
+    free,
+    pin: { left: 0, right: from - 4, top: 0, bottom: height - 2 },
+    chapters: { left: 0, right: window.innerWidth, top: list.top - page, bottom: list.bottom - page - 44 },
+    gutter: { x, width: 90, top: story - 90, bottom: story + header * 0.6 },
+    strip: height,
+    offset: () => (pin.isConnected ? pin.getBoundingClientRect().top : top),
+  };
+}
+
+/** The space for an object in the pinned panel, or null where there is none (low windows). */
 export function readPanel(root: HTMLElement): Panel | null {
   const pin = root.querySelector<HTMLElement>(".evx-pin");
   const story = pin?.parentElement;
@@ -36,7 +69,7 @@ export function readPanel(root: HTMLElement): Panel | null {
   if (!pin || !story || !chapters) return null;
   const list = chapters.getBoundingClientRect();
   const { left, width } = pin.getBoundingClientRect();
-  if (list.left < left + width) return null;
+  if (list.left < left + width) return readStrip(root, pin, list);
   const stuck = parseFloat(getComputedStyle(pin).top) || 0;
   const from = stuck + pin.offsetHeight + GAP;
   const room = window.innerHeight - from - GAP;
@@ -49,6 +82,7 @@ export function readPanel(root: HTMLElement): Panel | null {
   const start = story.getBoundingClientRect().top - page;
   return {
     top: start - stuck,
+    end: root.getBoundingClientRect().bottom - story.getBoundingClientRect().bottom - (window.innerHeight - stuck - pin.offsetHeight),
     x: left + width / 2,
     y: from + height / 2,
     width,

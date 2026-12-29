@@ -29,6 +29,7 @@ import {
 } from "three";
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { placeLetters } from "./letters";
+import { buildLine, LETTER, type Closing, type Line } from "./line";
 import type { Panel } from "./panel";
 import { createGrainPicture } from "./picture";
 import { createQuality } from "./quality";
@@ -72,6 +73,11 @@ const HURRY = 3.6;
 /** Back up it goes faster, and it sets off early: the hero must not wait for its ribbon. */
 const HURRY_HOME = 9;
 const FORESIGHT = 0.12;
+/** The same between the last object and the closing line, and how it stands: turned a little, so that its depth shows. */
+const HURRY_CLOSE = 1.9;
+const LINE_TURN = { x: 0.2, y: -0.08, rise: 0.5 };
+/** The line waits here in the window until the page brings its place up to it. */
+const LINE_WAITS = 0.6;
 /** Size of a grain on an object, compared with the distance to its neighbours. */
 const SHAPE_GRAIN = 1.8;
 const EYE = 13;
@@ -98,7 +104,17 @@ function ranks(values: Float32Array) {
   return out;
 }
 
-export async function createGrains(host: HTMLElement, options: { textBoxes: (withPin: boolean) => Box[]; panel?: () => Panel | null; onTitle?: () => void }) {
+export async function createGrains(host: HTMLElement, options: {
+  textBoxes: (withPin: boolean) => Box[];
+  panel?: () => Panel | null;
+  /** The end of the page, for a picture this high. */
+  closing?: (height: number) => Closing | null;
+  /** Phones: where the strip shows its part of the picture. */
+  strip?: HTMLCanvasElement;
+  onTitle?: () => void;
+  /** How much of the real closing line should be seen: all of it whenever the grains do not spell it. */
+  onLine?: (seen: number, grains: boolean) => void;
+}) {
   const phone = host.clientWidth <= PHONE_WIDTH;
   const device = phone ? DEVICE.phone : DEVICE.desktop;
   const total = device.grains;
@@ -162,7 +178,7 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     new WebGLRenderTarget(SHAPE_TEXTURE_WIDTH, Math.ceil(total / SHAPE_TEXTURE_WIDTH), {
       count: 3, type: HalfFloatType, minFilter: NearestFilter, magFilter: NearestFilter, depthBuffer: false,
     });
-  const notes = phone ? [] : [notebook(), notebook()];
+  const notes = [notebook(), notebook()];
   const airMap = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, depthBuffer: false });
 
   const air = {
@@ -204,10 +220,18 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     uMoves: { value: 0 },
     uDone: { value: 1 },
     uSwim: { value: new Vector2() },
+    uClose: { value: 0 },
+    uDrift: { value: 0 },
+    uLineAt: { value: null as Texture | null },
+    uLineNormal: { value: null as Texture | null },
+    uLineTurn: { value: new Matrix3() },
+    uLineSize: { value: 1 },
+    uLineWide: { value: 1 },
+    uLineSlot: { value: new Vector3() },
   };
   const look = {
-    uSize: { value: new Vector2(device.size, 1) },
-    uShift: { value: [new Vector2(), new Vector2()] },
+    uSize: { value: new Vector3(device.size, 1, 1) },
+    uShift: { value: [new Vector2(), new Vector2(), new Vector2()] },
     uBack: { value: 0 },
     uPixels: { value: 1 },
     uKeep: { value: 1 },
@@ -312,6 +336,38 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     shapes.set(name, step.value);
     building.delete(name);
   };
+  // ---- The closing line ----
+  let closing: Closing | null = null;
+  let line: Line | null = null;
+  let lineWork: ReturnType<typeof buildLine> | null = null;
+  let close = 0;
+  let drift = 0;
+  let shown = -1;
+  const lineKey = () => closing?.lines.join("|") ?? "";
+  /** One more step of the line, like an object. */
+  const lineMore = () => {
+    if (!closing || line?.key === lineKey()) return;
+    lineWork ??= buildLine(closing.lines, family, total, order, random);
+    const next = lineWork.next();
+    quality.settle();
+    if (!next.done) return;
+    lineWork = null;
+    line?.at.dispose();
+    line?.normal.dispose();
+    line = next.value;
+    renderer.initTexture(line.at);
+    renderer.initTexture(line.normal);
+    place.uLineAt.value = line.at;
+    place.uLineNormal.value = line.normal;
+    fitLine();
+  };
+  const lineReady = () => !!panel && !still && !!closing && line?.key === lineKey();
+  const fitLine = () => {
+    if (!closing || !line) return;
+    place.uLineSize.value = (closing.letter / LETTER) * ((2 * TALL) / height);
+    place.uLineWide.value = line.reach * place.uLineSize.value;
+    look.uSize.value.z = SHAPE_GRAIN * line.step * place.uLineSize.value;
+  };
   let move = MOVE;
   /** Seconds since the current object was finished. */
   let built = 0;
@@ -413,8 +469,10 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
   /** Where the canvas starts and whether it sticks. The page itself never moves. */
   const putCanvas = () => {
     if (panel && !still) host.dataset.at = "page";
+    else if (panel?.strip) delete host.dataset.at;
     else if (panel && held === 1) {
       host.style.setProperty("--evx-panel-top", `${panel.top}px`);
+      host.style.setProperty("--evx-panel-end", `${panel.end ?? 0}px`);
       host.dataset.at = "panel";
     } else delete host.dataset.at;
   };
@@ -429,8 +487,10 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
       ((b.left - gap) / width) * 2 - 1
     );
   /** Text to keep clear of, where it is with the page at the top (or with the panel stuck). */
-  type Keep = { box: Vector4; with: "page" | "pin" | "edge"; on: "early" | "late" | "flow" };
+  type Keep = { box: Vector4; with: "page" | "pin" | "edge" | "close"; on: "early" | "late" | "flow" };
   let keep: Keep[] = [];
+  /** Phones: below this the events are seen, above it the strip is. */
+  let stripFoot = 9;
   const layout = () => {
     const { clientWidth, clientHeight } = renderer.domElement;
     setRatio(Math.min(limit, Math.sqrt(MOST_PIXELS / (clientWidth * clientHeight))));
@@ -447,6 +507,16 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     air.uQuiet.value.set(phone ? -1 : 0.25, phone ? 1.6 : 0.68, 0.1, 0);
 
     panel = options.panel?.() ?? null;
+    closing = panel ? (options.closing?.(height) ?? null) : null;
+    if (!panel) flow = close = drift = 0;
+    stripFoot = panel?.strip ? 1 - (panel.strip / height) * 2 : 9;
+    if (options.strip) {
+      const { strip } = options;
+      strip.hidden = !panel?.strip;
+      strip.width = Math.round(width * ratio);
+      strip.height = Math.round((panel?.strip ?? 0) * ratio);
+    }
+    fitLine();
 
     const top = host.parentElement?.getBoundingClientRect().top ?? 0;
     const gap = phone ? 3 : 12;
@@ -468,7 +538,12 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
       at(gutter.x, gutter.bottom, place.uGates.value[1]);
       place.uGateWide.value = ((gutter.width * 0.27) / width) * 2 * wide;
     }
-    keep = keep.slice(0, MAX_CLEAR);
+    if (closing) {
+      // The buttons under the line. The box is moved to where they are, so only its size counts here.
+      const { left, right, top: a, bottom: b } = closing.buttons();
+      keep.push({ box: clip({ left, right, top: 0, bottom: b - a }, 6), with: "close", on: "flow" });
+    }
+    keep = keep.slice(-MAX_CLEAR);
     look.uClearCount.value = keep.length;
     fit();
     putCanvas();
@@ -531,14 +606,22 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
       const [hero, slot] = look.uShift.value;
       place.uSlot.value.set((slot.x - hero.x) * TALL * camera.aspect, (slot.y - hero.y) * TALL, 0);
     }
+    if (closing) {
+      const { x, y } = closing.middle();
+      const at = look.uShift.value[2].set((x / width) * 2 - 1, 1 - up(Math.min(y - canvas, height * LINE_WAITS)));
+      const [hero] = look.uShift.value;
+      place.uLineSlot.value.set((at.x - hero.x) * TALL * camera.aspect, (at.y - hero.y) * TALL, 0);
+    }
+    const buttons = closing ? -up(closing.buttons().top - canvas) : 0;
     keep.forEach(({ box, with: held, on }, i) => {
-      const by = !panel || held === "edge" ? 0 : held === "pin" ? -up(pinned) : up(soon);
+      const by = held === "close" ? buttons : !panel || held === "edge" ? 0 : held === "pin" ? -up(pinned) : up(soon);
       // On a fast scroll the text moves on before this picture is shown: clear the way ahead of it too.
       const ahead = Math.max(-0.6, Math.min(0.6, (by - (movedBy[i] ?? by)) * 1.2));
       nowBy[i] = by;
       look.uClear.value[i].set(box.x, box.y + by + Math.max(0, ahead), box.z + by + Math.min(0, ahead), box.w);
       const more = Math.abs(ahead);
-      look.uClearSoft.value[i].set((on === "flow" ? 0.34 : 0.07) + more, on === "flow" ? 0.012 : 0.07 + more);
+      if (held === "page" && on === "flow") look.uClear.value[i].y = Math.min(look.uClear.value[i].y, stripFoot);
+      look.uClearSoft.value[i].set((on === "flow" ? (stripFoot < 9 ? 0.06 : 0.34) : 0.07) + more, on === "flow" ? 0.012 : 0.07 + more);
       // Objects move with the text and keep their distance by themselves; only loose grains need the extra room.
       look.uClearAhead.value[i] = on === "flow" ? ahead : 0;
     });
@@ -561,6 +644,11 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     air.uFirst.value = 1 - ease(0.1, 0.95, flow);
     if (panel) {
       air.uSecond.value.set(slotShift.x * 0.5 + 0.5, slotShift.y * 0.5 + 0.5, (0.36 * panel.height) / height, ease(0.25, 1, flow));
+      if (close > 0 && closing) {
+        const k = ease(0.1, 0.8, close);
+        const at = look.uShift.value[2];
+        air.uSecond.value.lerp(new Vector4(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, phone ? 0.2 : 0.36, 1.35 - 0.6 * drift), k);
+      }
       air.uBehind.value = look.uBack.value = back;
     }
     air.uTime.value = flap;
@@ -594,7 +682,7 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
 
     const f = picture.finish;
     const mix = (a: number, b: number) => a + (b - a) * flow;
-    f.uBloom.value = mix(mood.bloom, 0.05) * glow;
+    f.uBloom.value = mix(mood.bloom, 0.05 - 0.022 * close) * glow;
     f.uTrue.value = flow;
     f.uExposure.value = mood.exposure;
     f.uEdges.value = mix(mood.edges, 1);
@@ -606,13 +694,53 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     if (panel && ending > 0) f.uFloor.value.set(0.8 + 0.25 * (1 - ending), 1 + 0.25 * (1 - ending));
   };
 
+  /** The strip is a window onto the picture behind it, so an object can never slip out of it. */
+  const showStrip = (from: number) => {
+    const out = panel?.strip && options.strip?.getContext("2d");
+    if (!out) return;
+    const { width: w, height: h } = out.canvas;
+    out.fillStyle = "#060507";
+    out.fillRect(0, 0, w, h);
+    const top = Math.round(from * ratio);
+    if (top < size.y && top > -h) out.drawImage(renderer.domElement, 0, top, w, h, 0, 0, w, h);
+  };
   const draw = () => {
     foresee();
+    if (still && panel?.strip) {
+      // Nothing moves, so the strip gets its picture once, and then the hero gets its own.
+      finish();
+      const offset = panel.offset;
+      panel.offset = () => renderer.domElement.getBoundingClientRect().top;
+      paint(1);
+      showStrip(0);
+      panel.offset = offset;
+      paint(0);
+      return;
+    }
+    paint(held);
+    if (panel?.strip) showStrip(panel.offset() - renderer.domElement.getBoundingClientRect().top);
+  };
+  const paint = (held: number | null) => {
     const goal = follow();
     movedBy = [...nowBy];
     if (held !== null) flow = held;
     else if (jump) flow = goal;
+    if (jump && lineReady()) {
+      close = closing!.goal();
+      drift = closing!.leaving();
+    }
     jump = false;
+    place.uClose.value = still ? 0 : close;
+    place.uDrift.value = drift;
+    if (close > 0 && closing) {
+      const settle = ease(0.35, 1, close);
+      const m = new Matrix4().makeRotationX(LINE_TURN.x + LINE_TURN.rise * (1 - settle) + lean.y * LEAN.y * 0.6);
+      m.multiply(new Matrix4().makeRotationY(LINE_TURN.y + lean.x * LEAN.x * 0.5));
+      place.uLineTurn.value.setFromMatrix4(m);
+    }
+    // The real line stands in whenever the grains do not spell it.
+    const seen = Math.round((lineReady() ? ease(0.12, 0.7, drift) : 1) * 100) / 100;
+    if (seen !== shown) options.onLine?.((shown = seen), lineReady());
     place.uFlow.value = flow;
     pose();
     compose(goal);
@@ -656,6 +784,17 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     const by = (Math.max(0, goal + speed * FORESIGHT * home) - flow) * (1 - Math.exp(-dt * (14 + 16 * home)));
     flow += Math.min(dt * HURRY, Math.max(-dt * HURRY_HOME, by));
     if (Math.abs(goal - flow) < 0.0005 && home < 0.01) flow = goal;
+    if (closing) {
+      const wants = closing.goal();
+      if (wants > 0 && !lineReady()) lineMore();
+      const to = lineReady() ? wants : 0;
+      const step = (to - close) * (1 - Math.exp(-dt * 13));
+      close += Math.min(dt * HURRY_CLOSE, Math.max(-dt * HURRY_CLOSE * 1.6, step));
+      if (Math.abs(to - close) < 0.0005) close = to;
+      const leaves = lineReady() ? closing.leaving() : 0;
+      drift += (leaves - drift) * (1 - Math.exp(-dt * 7));
+      if (Math.abs(leaves - drift) < 0.0005) drift = leaves;
+    }
     move = Math.min(MOVE, move + dt);
     if (move > 0.72 && (held ?? flow) > 0.9) built += dt;
     lean.lerp(leanTo, 1 - Math.exp(-dt * 5));
@@ -739,6 +878,15 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
       };
       more();
     },
+    /** The closing line, ahead of time as well. */
+    prepareLine() {
+      const more = () => {
+        if (disposed || still || !closing || lineReady()) return;
+        lineMore();
+        setTimeout(more, 24);
+      };
+      more();
+    },
     /** What the panel should show now. */
     show(next: Subject) {
       wanted = panel ? next : "ribbon";
@@ -750,7 +898,7 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
     hold(at: number, quiet = true) {
       still = quiet;
       if (quiet) move = MOVE;
-      held = panel ? at : 0;
+      held = panel && !panel.strip ? at : 0;
       if (held) finish();
       putCanvas();
       draw();
@@ -796,6 +944,8 @@ export async function createGrains(host: HTMLElement, options: { textBoxes: (wit
         cloud.at.dispose();
         cloud.normal.dispose();
       });
+      line?.at.dispose();
+      line?.normal.dispose();
       notes.forEach((page) => page.dispose());
       writer.dispose();
       crystal.dispose();

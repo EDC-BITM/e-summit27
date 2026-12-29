@@ -269,7 +269,7 @@
 /* Reduced motion: it starts where the panel does and sticks along with it, so nothing has to be redrawn. */
 .events-root .evx > .evx-storm.evx-storm[data-at="panel"] {
   top: var(--evx-panel-top);
-  bottom: 0;
+  bottom: var(--evx-panel-end, 0);
   height: auto;
 }
 
@@ -337,11 +337,195 @@
 }
 
 /* ---------- Phones ---------- */
+.events-root .evx-strip {
+  display: none;
+  pointer-events: none;
+}
+
 @media (max-width: 860px) {
   .events-root .evx-pin {
+    --strip-h: 48px;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px 24px;
+    height: calc(var(--site-header-h) + var(--strip-h));
+    box-sizing: border-box;
+    padding: var(--site-header-h) 20px 0;
     background: var(--evx-ground);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
-    border-bottom-color: var(--evx-line);
+    border-bottom: 0;
   }
+
+  .events-root .evx-pin-cat { font-size: 11px; gap: 8px; white-space: nowrap; }
+  .events-root .evx-pin-dot { width: 6px; height: 6px; }
+  .events-root .evx-pin-foot { margin: 0; flex-wrap: nowrap; align-items: center; font-size: 12px; white-space: nowrap; }
+  .events-root .evx-pin-jumps { flex: none; flex-wrap: nowrap; gap: 0 14px; font-size: 11px; letter-spacing: 0; }
+  .events-root .evx-pin-jumps a { display: inline-flex; align-items: center; min-height: 44px; }
+
+  .events-root .evx-prog {
+    position: absolute;
+    inset: auto 0 0;
+    margin: 0;
+    height: 2px;
+  }
+
+  /* An event starts right below the strip. */
+  .events-root .evx-group,
+  .events-root .evx-ch {
+    scroll-margin-top: calc(var(--site-header-h) + var(--below, 48px) + 16px);
+    scroll-snap-align: start;
+  }
+
+  .events-root .evx-ch-photo-wrap { margin-top: 16px; }
+  .events-root .evx-ch-desc { margin-top: 14px; }
+}
+
+/* The compact strip: number on the left, object on the right. A phone on its side is too low for it.
+   svh does not change when the browser's bar comes and goes. */
+@media (max-width: 860px) and (min-height: 480px) {
+  .events-root .evx-story { --below: clamp(142px, 21svh, 196px); }
+
+  .events-root .evx-pin {
+    --strip-h: var(--below);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    gap: 0;
+    padding: calc(var(--site-header-h)) 40% 0 20px;
+  }
+
+  /* The photo gives way on small phones, so that an event and its button fit below the strip. */
+  .events-root .evx-ch .evx-ch-photo { max-height: max(140px, calc(100svh - var(--site-header-h) - var(--below) - 364px)); }
+
+  .events-root .evx-pin > * { position: relative; }
+  .events-root .evx-pin-cat { margin-top: 8px; line-height: 14px; }
+  .events-root .evx-pin-num { display: flex; margin-top: 4px; gap: 8px; }
+  .events-root .evx-odo { font-size: clamp(50px, 7.4svh, 68px); }
+  .events-root .evx-pin-of { font-size: 12px; }
+  .events-root .evx-pin-foot { display: block; align-self: end; }
+  .events-root .evx-pin-foot > span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
+  .events-root .evx-pin-jumps { display: flex; gap: 0 clamp(8px, 2.6vw, 14px); }
+
+  .events-root .evx-pin > .evx-prog { position: absolute; }
+
+  .events-root .evx-pin > .evx-strip:not([hidden]) {
+    position: absolute;
+    display: block;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* ---------- Dummy Register buttons look exactly like the links ---------- */
+.events-root .evx button.evx-cta {
+  appearance: none;
+  border: 0;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+/* ---------- The closing line: about one screen, and a little more so that the line can rest ---------- */
+.events-root .evx-close {
+  height: 104svh;
+  min-height: 420px;
+}
+
+.events-root .evx-close-in {
+  position: sticky;
+  top: 0;
+  height: 88svh;
+  min-height: 380px;
+  box-sizing: border-box;
+  padding: var(--site-header-h) 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* The same light without the grains: for reduced motion, low windows and browsers without WebGL. */
+.events-root .evx-close-in::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(min(62vw, 80svh) 46svh at 50% 46%, #5c0b34, rgba(48, 6, 26, 0.55) 48%, rgba(6, 5, 7, 0) 100%);
+  transition: opacity 0.4s ease;
+}
+
+.events-root .evx-storm[data-line] ~ .evx-close .evx-close-in::before {
+  opacity: 0;
+}
+
+.events-root .evx .evx-storm[data-plain]::before {
+  background: radial-gradient(56% 62% at 84% 44%, #6a0c3d, rgba(52, 6, 28, 0.55) 50%, rgba(6, 5, 7, 0) 100%);
+  opacity: 1;
+}
+
+.events-root .evx-close-line {
+  margin: 0;
+  font-size: min(6.2vw, 136px);
+  font-weight: 900;
+  font-kerning: none;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--evx-text);
+}
+
+.events-root .evx-close-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: clamp(36px, 7svh, 72px);
+}
+
+.events-root .evx-close .evx-cta {
+  margin-top: 0;
+}
+
+.events-root .evx-close .evx-cta--main {
+  background: var(--evx-text);
+  color: var(--evx-ground);
+  box-shadow: none;
+}
+
+.events-root .evx-close .evx-cta--main:hover {
+  background: var(--evx-pink);
+  color: var(--evx-ground);
+  box-shadow: none;
+}
+
+/* Phones: two lines, and buttons as wide as a thumb likes them. */
+@media (max-width: 860px) {
+  .events-root .evx-close-line { font-size: min(12vw, 100px); }
+  .events-root .evx-close-line span { display: block; }
+  .events-root .evx-close-row { width: min(100%, 340px); }
+  .events-root .evx-close-row .evx-cta { flex: 1 1 100%; }
+}
+
+/* A phone on its side: no objects, and everything a size smaller, so that an event can still be read. */
+@media (max-height: 479px) {
+  .events-root .evx-ch { scroll-snap-align: start; }
+  .events-root .evx-ch .evx-ch-photo { max-height: 42svh; }
+  .events-root .evx-close-line { font-size: min(6.2vw, 15svh); }
+  .events-root .evx-close-line span { display: inline; }
+  .events-root .evx-close-row { width: auto; margin-top: 28px; }
+  .events-root .evx-close-row .evx-cta { flex: none; }
+}
+
+@media (min-width: 861px) and (max-height: 479px) {
+  .events-root .evx-ch { scroll-margin-top: calc(var(--site-header-h) + 14px); }
+}
+
+/* Without motion the last object is still there when the line comes up: keep them apart. */
+@media (prefers-reduced-motion: reduce) {
+  .events-root .evx-close { margin-top: 16svh; }
 }

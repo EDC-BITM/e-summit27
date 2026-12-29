@@ -4,7 +4,17 @@ import React, { useCallback, useEffect, useRef } from "react";
 import "@/app_styles/subpages.css";
 import "@/app_styles/events.css";
 import { EventsStorm } from "@/components/events/EventsStorm";
-import { initEventsStory } from "@/lib/events-story";
+import { initEventsStory, REGISTER_LINKS } from "@/lib/events-story";
+
+/** Scrolls to the first event, to the same place where it snaps, without touching the address. */
+function backToLineUp() {
+  const first = document.getElementById("evx-ch-1");
+  if (!first) return;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const block = getComputedStyle(first).scrollSnapAlign === "start" ? "start" : "center";
+  first.scrollIntoView({ behavior: calm ? "auto" : "smooth", block });
+  first.querySelector<HTMLElement>(".evx-cta")?.focus({ preventScroll: true });
+}
 
 export function EventsExperience() {
   const rootRef = useRef<HTMLElement>(null);
@@ -159,6 +169,29 @@ export function EventsExperience() {
             </aside>
 
             <div id="evx-chapters" />
+          </div>
+        </div>
+      </section>
+
+      <section className="evx-close" aria-labelledby="evx-close-line">
+        <div className="evx-close-in">
+          {/* The grains build this line right over the real one. */}
+          <h2 id="evx-close-line" className="evx-close-line">
+            <span>Eight events.</span> <span>One weekend.</span>
+          </h2>
+          <div className="evx-close-row">
+            {REGISTER_LINKS.all ? (
+              <a href={REGISTER_LINKS.all} className="evx-cta evx-cta--main">
+                Register
+              </a>
+            ) : (
+              <button type="button" className="evx-cta evx-cta--main">
+                Register
+              </button>
+            )}
+            <button type="button" className="evx-cta" onClick={backToLineUp}>
+              Back to the line-up
+            </button>
           </div>
         </div>
       </section>

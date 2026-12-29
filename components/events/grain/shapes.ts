@@ -53,6 +53,29 @@ export type Cloud = { at: DataTexture; normal: DataTexture; step: number; bounds
 /** How far the standing object reaches, whatever the mouse does. */
 export type Bounds = { left: number; right: number; top: number; bottom: number };
 
+/** The two textures the shader reads a grain's seat from. `fill` puts every grain i somewhere. */
+export function seatTextures(
+  total: number,
+  fill: (i: number, put: (grain: number, x: number, y: number, z: number, nx: number, ny: number, nz: number, tone: number, edge: number) => void) => void
+) {
+  const height = Math.ceil(total / SHAPE_TEXTURE_WIDTH);
+  const at = new Float32Array(SHAPE_TEXTURE_WIDTH * height * 4);
+  const normal = new Uint16Array(SHAPE_TEXTURE_WIDTH * height * 4);
+  const half = DataUtils.toHalfFloat;
+  for (let i = 0; i < total; i++) {
+    fill(i, (grain, x, y, z, nx, ny, nz, tone, edge) => {
+      at.set([x, y, z, tone], grain * 4);
+      normal.set([half(nx), half(ny), half(nz), half(edge)], grain * 4);
+    });
+  }
+  return { at: seatMap(at, FloatType), normal: seatMap(normal, HalfFloatType) };
+}
+const seatMap = (data: Float32Array | Uint16Array, type: typeof FloatType | typeof HalfFloatType) => {
+  const map = new DataTexture(data, SHAPE_TEXTURE_WIDTH, data.length / 4 / SHAPE_TEXTURE_WIDTH, RGBAFormat, type, undefined, undefined, undefined, NearestFilter, NearestFilter);
+  map.needsUpdate = true;
+  return map;
+};
+
 /** Seats every grain of the pool on the object, `order` by order from its base up. Pauses at every `yield`, so it can be spread over frames. */
 export function* buildShape(name: ShapeName, total: number, order: Uint32Array, random: () => number): Generator<void, Cloud> {
   const shape = SHAPES[name];
@@ -126,10 +149,5 @@ export function* buildShape(name: ShapeName, total: number, order: Uint32Array, 
     if (burning) reach(0, TRAIL_END, 0);
     yield;
   }
-  const texture = (data: Float32Array | Uint16Array, type: typeof FloatType | typeof HalfFloatType) => {
-    const map = new DataTexture(data, SHAPE_TEXTURE_WIDTH, height, RGBAFormat, type, undefined, undefined, undefined, NearestFilter, NearestFilter);
-    map.needsUpdate = true;
-    return map;
-  };
-  return { at: texture(at, FloatType), normal: texture(normal, HalfFloatType), step, bounds };
+  return { at: seatMap(at, FloatType), normal: seatMap(normal, HalfFloatType), step, bounds };
 }

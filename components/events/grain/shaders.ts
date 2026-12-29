@@ -62,6 +62,15 @@ const PLACE = /* glsl */ `
   uniform float uShapeSize;
   uniform int uMoves;      // how the object's parts move: 1 candles, 2 blueprint, 3 fin, 4 phone, 5 billboard, 6 gavel
   uniform float uDone;     // how far its one-time act is
+  // ---- The closing line ----
+  uniform float uClose;    // 0 all still with the last object, 1 all on the line; follows the scroll
+  uniform float uDrift;    // 0 to 1 as they leave the line again
+  uniform highp sampler2D uLineAt;
+  uniform highp sampler2D uLineNormal;
+  uniform mat3 uLineTurn;
+  uniform float uLineSize;
+  uniform float uLineWide; // half the width of the line
+  uniform vec3 uLineSlot;  // middle of the line, seen from the hero
   uniform vec2 uSwim;      // the fin: how far along, and how far it is turned; the gavel: how far up, and the age of the ring
 
   struct Grain {
@@ -73,6 +82,7 @@ const PLACE = /* glsl */ `
     float tone;    // -3 to -2 a lamp, -1 to 0 a lit board, 0 white, 1 pink (up to 1.5 deeper), 2 wine, 2.5 shine, 3 to 4 along the flame
     float made;    // how much it belongs to an object
     float edge;
+    float line;    // 1 with the closing line
   };
 
   const float TAU = 6.2831853;
@@ -293,7 +303,7 @@ const PLACE = /* glsl */ `
 
   /** The panel, t seconds after the grains were sent on their way. */
   void inPanel(float t, out Grain g) {
-    g.gone = 1.0; g.solid = 0.0; g.panel = 1.0; g.edge = 0.0;
+    g.gone = 1.0; g.solid = 0.0; g.panel = 1.0; g.edge = 0.0; g.line = 0.0;
     float v = combed(aRand.x, aOrder);
     vec3 r = (aRand.xyz - 0.5) * 2.0;
     float loose = pow(aRand.w, 7.0);
@@ -404,10 +414,11 @@ const PLACE = /* glsl */ `
     }
     // The end of a sheet frays instead of stopping.
     scale *= mix(1.0, step(aRand.y, 1.4 - 1.1 * smoothstep(0.8, 1.0, abs(aSeat.y * 2.0 - 1.0))), 1.0 - inWord);
-    o = Grain(p, n, scale, inWord, gone, solid, 0.0, 0.0, 0.0, 0.0);
+    o = Grain(p, n, scale, inWord, gone, solid, 0.0, 0.0, 0.0, 0.0, 0.0);
   }
 
-  void place(out Grain g) {
+  /** Hero, panel, and everything between them. */
+  void onStage(out Grain g) {
     if (uFlow >= 1.0) { inPanel(uMove, g); return; }
     inHero(g);
     if (uFlow <= 0.0) return;
@@ -448,6 +459,66 @@ const PLACE = /* glsl */ `
       g = to;
     }
   }
+
+  /** The sheet that spreads out across the window, before it closes up into letters. */
+  vec3 wide(float u, float v) {
+    float t = uFlap * 0.22;
+    float turn = 0.7 + 0.9 * sin(u * 3.6 + 0.6 + t);
+    vec3 c = vec3(u * 1.05, 0.13 * sin(u * 3.4 + 0.8 + t), 0.16 * cos(u * 4.1 + t));
+    float w = 0.06 + 0.10 * (1.0 - u * u * 0.8);
+    return (c + vec3(0.0, cos(turn), sin(turn)) * v * w + vec3(0.0, -sin(turn), cos(turn)) * 0.018 * sin(v * 5.0 + u * 15.0 - uFlap * 0.8)) * uLineWide;
+  }
+
+  /** From wherever the last object left them, to the middle, out to both sides, and into the line. */
+  void place(out Grain g) {
+    float q = clamp((uClose - 0.01 - 0.36 * aOrder - 0.05 * aRand.w) / 0.58, 0.0, 1.0);
+    if (q <= 0.0) { onStage(g); return; }
+    vec4 seat = texelFetch(uLineAt, cell(), 0);
+    vec4 face = texelFetch(uLineNormal, cell(), 0);
+    Grain to = Grain(uLineTurn * seat.xyz * uLineSize, unit(uLineTurn * face.xyz), 1.0, 1.0, 1.0, 0.0, 1.0, seat.w, 1.0, face.w, 1.0);
+    if (q >= 1.0) g = to;
+    else {
+      onStage(g);
+      vec3 apart = uSlot * g.panel - uLineSlot;
+      float k = soft(q / 0.64);
+      float u = clamp(to.p.x / uLineWide, -1.0, 1.0);
+      float v = combed(aRand.x, aOrder);
+      vec3 r = (aRand.xyz - 0.5) * 2.0;
+      vec3 s = wide(u, v);
+      vec3 sn = unit(cross(wide(u + 0.01, v) - s, wide(u, v + 0.05) - s));
+      s += (sn * r.z * 0.006 + r * 0.10 * pow(aRand.w, 6.0)) * uLineWide;
+      // Falls off the object, sweeps in to the middle, and leaves it towards its own side.
+      float x = min(q / 0.70, 1.0);
+      x = x * x * (3.0 - 2.0 * x) * 0.4 + x * 0.6;
+      vec3 p = arc(g.p + apart, vec3(-0.12, -0.55, 0.5) * uLineWide, s, vec3(s.x * 1.7, 0.0, -0.3 * uLineWide), x);
+      p += (0.03 + 0.03 * r) * sin(3.14159 * x) * sin(aOrder * 19.0 + x * 5.0) * uLineWide;
+      float land = soft((q - 0.56) / 0.44);
+      vec3 off = p - to.p;
+      float curl = 1.1 * land;
+      off.yz = mat2(cos(curl), sin(curl), -sin(curl), cos(curl)) * off.yz;
+      p = to.p + off * (1.0 - land);
+      to.p = p - apart * (1.0 - k);
+      to.n = unit(mix(mix(g.n, sn, smoothstep(0.0, 0.4, x)), to.n, smoothstep(0.4, 1.0, land)) + vec3(0.0, 0.0, 1e-3));
+      to.scale = mix(mix(g.scale, 1.0, smoothstep(0.0, 0.2, q)), 1.0, land);
+      float was = g.made * (1.0 - smoothstep(0.0, 0.16, q));
+      float is = smoothstep(0.80, 1.0, land);
+      if (was > is) { to.tone = g.tone; to.edge = 0.0; }
+      to.made = max(was, is);
+      to.inWord = max(g.inWord * step(g.tone, 2.9) * (1.0 - smoothstep(0.0, 0.03, q)), smoothstep(0.96, 1.0, land));
+      to.panel = g.panel;
+      to.line = k;
+      g = to;
+    }
+    if (uDrift > 0.0) {
+      // Letter by letter they come loose, rise a little on the same wind, and thin out.
+      float d = clamp((uDrift - 0.30 * aRand.x - 0.22 * (0.5 + 0.5 * wave3(g.p * 1.4))) / 0.48, 0.0, 1.0);
+      float go = d * d * (3.0 - 2.0 * d);
+      g.p += vec3(0.16 * go, 0.05 * sin(g.p.x * 2.4 + uFlap * 0.5) * d + 0.13 * go * (0.4 + aRand.y), 0.14 * go * aRand.z) * min(uLineWide, 5.0);
+      g.scale *= 1.0 - smoothstep(0.25, 1.0, d);
+      g.inWord *= 1.0 - smoothstep(0.0, 0.08, d);
+      g.made *= 1.0 - smoothstep(0.0, 0.5, d);
+    }
+  }
 `;
 
 /** Shadows: the hero's grains fill the left half of the map, the panel's the right half. */
@@ -461,7 +532,7 @@ export const CASTER_VERTEX = /* glsl */ `
     bool panel = g.panel > 0.5;
     vec3 at = ((panel ? uShadowMatrix[1] : uShadowMatrix[0]) * vec4(g.p, 1.0)).xyz;
     // Loose grains near an object would only leave specks on it.
-    bool casts = (g.made < 0.5 || g.inWord > 0.5) && g.scale > 0.3 && g.tone < 2.9 && all(greaterThan(at.xy, vec2(0.01))) && all(lessThan(at.xy, vec2(0.99)));
+    bool casts = g.line < 0.5 && (g.made < 0.5 || g.inWord > 0.5) && g.scale > 0.3 && g.tone < 2.9 && all(greaterThan(at.xy, vec2(0.01))) && all(lessThan(at.xy, vec2(0.99)));
     gl_Position = casts ? vec4(at.x - (panel ? 0.0 : 1.0), at.y * 2.0 - 1.0, at.z * 2.0 - 1.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = mix(uDot.x, uDot.y, g.panel * g.made);
   }
@@ -497,7 +568,7 @@ export const CAPTURE_FRAGMENT = /* glsl */ `
 
 export const GRAIN_VERTEX = /* glsl */ `
   ${PLACE}
-  uniform vec2 uSize;        // size of a grain in the hero, and on the object
+  uniform vec3 uSize;        // size of a grain in the hero, on the object, and on the closing line
   uniform float uPixels;     // pixels per unit at distance one
   uniform float uKeep;
   uniform vec4 uClear[14];   // text: right edge, top, bottom, left edge (clip space)
@@ -507,7 +578,7 @@ export const GRAIN_VERTEX = /* glsl */ `
   uniform int uClearCount;
   uniform float uSlide;      // how far below its place the text may still be, on its way up (not the title)
   // From here on, the first of each pair is for the hero and the second for the panel.
-  uniform vec2 uShift[2];    // how far the picture is slid, so that both are seen straight on
+  uniform vec2 uShift[3];    // (the third is the closing line's) how far the picture is slid, so that both are seen straight on
   uniform mat4 uShadowMatrix[2];
   uniform sampler2D uShadow;
   uniform vec3 uKey[2];
@@ -599,12 +670,14 @@ export const GRAIN_VERTEX = /* glsl */ `
     vec3 silk = (pick < 0.46 ? vec3(0.95, 0.84, 0.80) : pick < 0.62 ? vec3(0.95, 0.50, 0.64) : pick < 0.87 ? HOT : DARK * 1.6) * (0.75 + 0.4 * aRand.w);
     vec3 tint = mix(silk, toneOf(g.tone), g.made);
     if (g.tone > 0.3 && g.tone < 0.5) tint = mix(tint, vec3(1.0, 0.10, 0.30), 0.8 * g.made * (g.tone - 0.3) / 0.19);
-    float shade = lit(g.p, g.n, aRand.x * TAU * (1.0 - g.inWord), true);
+    float shade = g.line > 0.5 ? 1.0 : lit(g.p, g.n, aRand.x * TAU * (1.0 - g.inWord), true);
     float face = dot(g.n, uKey[1]);
     float day = smoothstep(-0.25, 1.0, face) * mix(0.10, 1.0, shade);
     // White is close to full strength everywhere, so it needs a steeper fall into the shade to look round.
     if (g.tone < 0.1) day = mix(day, pow(day, 1.65) * 1.08, g.made);
     else if (g.tone < 0.5) day = mix(day, min(1.0, day * 1.45), g.made);
+    // The fronts of the closing line are read, not admired: one even warm white, a little pinker at the foot.
+    if (g.line > 0.5 && g.tone < 0.5) day = mix(day, 1.0 + 0.12 * g.n.y + 0.10 * aRand.w - 0.05, g.made);
     float dark = g.tone > 1.5 ? 1.0 : 0.0;
     // Shade is never grey: it is the magenta of the space around.
     vec3 col = tint * mix(vec3(0.21, 0.055, 0.115), vec3(1.0), day);
@@ -645,7 +718,9 @@ export const GRAIN_VERTEX = /* glsl */ `
     place(g);
     vec4 view = viewMatrix * vec4(g.p, 1.0);
     gl_Position = projectionMatrix * view;
-    gl_Position.xy += mix(uShift[0], uShift[1], g.panel) * gl_Position.w;
+    gl_Position.xy += mix(mix(uShift[0], uShift[1], g.panel), uShift[2], g.line) * gl_Position.w;
+    // The closing line has the panel's light and finish.
+    g.panel = max(g.panel, g.line);
     float depth = -view.z;
     float scale = g.scale;
 
@@ -693,13 +768,13 @@ export const GRAIN_VERTEX = /* glsl */ `
     size = mix(size, 1.0, g.panel * g.inWord);
     float word = 1.0 + 0.75 * step(g.gone, 0.0) * (1.0 - g.inWord);
     float loose = mix(word, aSeat.w > 0.5 ? 1.25 : 1.45, g.solid);
-    size *= mix(uSize.x * loose, uSize.y, g.panel * g.made) * step(lot(), uKeep) / sqrt(uKeep);
+    size *= mix(uSize.x * loose, mix(uSize.y, uSize.z, step(0.5, g.line)), g.panel * g.made) * step(lot(), uKeep) / sqrt(uKeep);
     float px = size * scale * uPixels / depth;
     px = min(px, uPixels * 0.0032) * smoothstep(0.7, 2.2, depth);
     // Smaller than a pixel: keep the pixel, lose the light.
     float least = 1.25;
     // On a small object the grains still have to close up.
-    px = max(px, 3.8 * scale * g.made * g.inWord);
+    px = max(px, (g.line > 0.5 ? 2.4 : 3.8) * scale * g.made * g.inWord);
     vCut = step(0.25, px);
     col = mix(there, col, clamp(px / least, 0.0, 1.0));
     vWhole = g.inWord * (1.0 - star * (1.0 - g.panel));

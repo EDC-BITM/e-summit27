@@ -9,12 +9,26 @@ interface EventItem {
   day: string;
   time: string;
   venue: string;
-  /** Internal page, registration link, or null while the page is not ready. */
-  url: string | null;
+  /** The event's own page on this site. Events without one get a Register button instead. */
+  page?: string;
   photo: string;
   photoPosition: string;
   description: string;
 }
+
+/**
+ * Every registration link of the events page, by event number; `all` is the button at the end of the page.
+ * TODO: put the real links here. While a link is null its button is there but does nothing.
+ */
+export const REGISTER_LINKS: Record<3 | 4 | 5 | 6 | 7 | 8 | "all", string | null> = {
+  3: null, // Intelligent Investor
+  4: null, // B-Plan
+  5: null, // Reverse Shark Tank
+  6: null, // UI/UX Arena
+  7: null, // Ad-Venture
+  8: null, // IPL Auction
+  all: null,
+};
 
 const KINDS: Record<EventKind, { label: string; colour: string }> = {
   flagship: { label: "Flagship", colour: "#F7F5F1" },
@@ -25,7 +39,6 @@ const KINDS: Record<EventKind, { label: string; colour: string }> = {
 
 // Keep events of the same kind together: a heading is added wherever the kind changes.
 // TODO: days, times and venues are tentative.
-// TODO: replace every `url: "#register"` with the real registration link.
 const EVENTS: EventItem[] = [
   {
     id: 1,
@@ -34,7 +47,7 @@ const EVENTS: EventItem[] = [
     day: "Day 1–3",
     time: "5 Mar, 8:00 PM – 7 Mar, 8:00 AM",
     venue: "Venue TBA",
-    url: "/buildathon",
+    page: "/buildathon",
     photo: "/assets/images/events/buildathon.webp",
     photoPosition: "50% 61%",
     description:
@@ -47,7 +60,7 @@ const EVENTS: EventItem[] = [
     day: "Day 2",
     time: "6 Mar, 10:00 AM",
     venue: "Seminar Hall 1",
-    url: "/investor-summit",
+    page: "/investor-summit",
     photo: "/assets/images/events/investors-summit.webp",
     photoPosition: "50% 46%",
     description:
@@ -60,7 +73,6 @@ const EVENTS: EventItem[] = [
     day: "Day 3",
     time: "7 Mar, 2:00 PM",
     venue: "LH1",
-    url: "#register",
     photo: "/assets/images/events/intelligent-investor.webp",
     photoPosition: "50% 33%",
     description:
@@ -73,7 +85,6 @@ const EVENTS: EventItem[] = [
     day: "Day 3",
     time: "7 Mar, 10:00 AM",
     venue: "Seminar Hall 1",
-    url: "#register",
     photo: "/assets/images/events/b-plan.webp",
     photoPosition: "50% 72%",
     description:
@@ -86,7 +97,6 @@ const EVENTS: EventItem[] = [
     day: "Day 3",
     time: "7 Mar, 10:00 AM",
     venue: "LH1",
-    url: "#register",
     photo: "/assets/images/events/reverse-shark-tank.webp",
     photoPosition: "50% 87%",
     description:
@@ -99,7 +109,6 @@ const EVENTS: EventItem[] = [
     day: "Day 3",
     time: "7 Mar, 2:00 PM",
     venue: "Classroom",
-    url: "#register",
     photo: "/assets/images/events/ui-ux-arena.webp",
     photoPosition: "50% 83%",
     description:
@@ -112,7 +121,6 @@ const EVENTS: EventItem[] = [
     day: "Day 2",
     time: "6 Mar, 3:00 PM",
     venue: "LH2",
-    url: "#register",
     photo: "/assets/images/events/ad-venture.webp",
     photoPosition: "50% 36%",
     description:
@@ -125,7 +133,6 @@ const EVENTS: EventItem[] = [
     day: "Day 2",
     time: "6 Mar, 2:00 PM",
     venue: "LH1",
-    url: "#register",
     photo: "/assets/images/events/ipl-auction.webp",
     photoPosition: "50% 72%",
     description:
@@ -180,7 +187,7 @@ function buildChapters(container: HTMLElement): HTMLElement[] {
 
     const article = createEl("article", "evx-ch evx-ch--" + ev.kind + (idx === 0 ? " is-on" : ""));
     article.id = "evx-ch-" + ev.id;
-    const page = ev.url && ev.url.charAt(0) === "/" ? ev.url : null;
+    const { page } = ev;
 
     const meta = createEl("div", "evx-ch-meta");
     meta.appendChild(createEl("span", "evx-ch-num", pad(ev.id)));
@@ -216,24 +223,22 @@ function buildChapters(container: HTMLElement): HTMLElement[] {
 
     const desc = createEl("p", "evx-ch-desc", ev.description);
 
-    let cta: HTMLElement;
-    if (ev.url) {
-      const link = createEl("a", "evx-cta");
-      link.href = ev.url;
-      if (/^https?:/.test(ev.url)) {
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
+    const register = REGISTER_LINKS[ev.id as keyof typeof REGISTER_LINKS] ?? null;
+    const target = page ?? register;
+    const cta = createEl(target ? "a" : "button", "evx-cta");
+    if (cta instanceof HTMLAnchorElement && target) {
+      cta.href = target;
+      if (/^https?:/.test(target)) {
+        cta.target = "_blank";
+        cta.rel = "noopener noreferrer";
       }
-      link.appendChild(
-        document.createTextNode((page ? "View " : "Register for ") + ev.title + " ")
-      );
-      const arrow = createEl("span", "", page ? "→" : "↗");
-      arrow.setAttribute("aria-hidden", "true");
-      link.appendChild(arrow);
-      cta = link;
-    } else {
-      cta = createEl("span", "evx-cta evx-cta--soon", "Details coming soon");
+    } else if (cta instanceof HTMLButtonElement) {
+      cta.type = "button";
     }
+    cta.appendChild(document.createTextNode((page ? "View " : "Register for ") + ev.title + " "));
+    const arrow = createEl("span", "", page ? "→" : "↗");
+    arrow.setAttribute("aria-hidden", "true");
+    cta.appendChild(arrow);
 
     article.appendChild(meta);
     article.appendChild(title);
@@ -278,6 +283,7 @@ function init() {
 
   const chapterEls = buildChapters(chaptersHost);
 
+  const pinEl = root.querySelector<HTMLElement>(".evx-pin");
   const pinCat = document.getElementById("evx-pin-cat");
   const pinDot = document.getElementById("evx-pin-dot");
   const pinCatText = document.getElementById("evx-pin-cat-text");
@@ -334,7 +340,10 @@ function init() {
   function updateScroll() {
     rafId = 0;
     const vh = window.innerHeight;
-    const mid = vh / 2;
+    // On phones the panel is a strip above the events: only what is below it counts as seen.
+    const strip = pinEl && pinEl.offsetWidth > root!.clientWidth * 0.9 ? pinEl.getBoundingClientRect().bottom : 0;
+    const from = Math.max(vh * 0.1, Math.min(strip, vh * 0.5));
+    const mid = strip ? (from + vh) / 2 : vh / 2;
 
     const centres: number[] = [];
     let best = active || 1;
@@ -344,7 +353,7 @@ function init() {
       const r = el.getBoundingClientRect();
       centres.push(r.top + r.height / 2);
       const vis =
-        Math.max(0, Math.min(r.bottom, vh * 0.9) - Math.max(r.top, vh * 0.1)) +
+        Math.max(0, Math.min(r.bottom, vh * 0.9) - Math.max(r.top, from)) +
         (i + 1 === active ? 40 : 0);
       if (vis > bestVis) {
         bestVis = vis;
@@ -352,6 +361,9 @@ function init() {
       }
     });
 
+    // A jump past the events lands on the nearest one.
+    if (chapterEls[0].getBoundingClientRect().top > vh * 0.9) best = 1;
+    else if (chapterEls[chapterEls.length - 1].getBoundingClientRect().bottom < from) best = chapterEls.length;
     if (bestVis > 0) setActive(best);
 
     let progress = 0;
