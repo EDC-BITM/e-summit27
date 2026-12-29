@@ -2,8 +2,9 @@ import type { Box } from "./createGrains";
 
 /** Room an object needs under the panel's text, in pixels. */
 const LEAST = 190;
-/** Clear space around an object, and the most it may be high. */
-const CLEAR = 29;
+/** Clear space around an object, more of it above the window's edge, and the most it may be high. */
+const CLEAR = 34;
+const CLEAR_BELOW = 46;
 const TALLEST = 540;
 const MOST = 500;
 const GAP = 14;
@@ -35,6 +36,9 @@ export type Panel = {
 /** Phones: the strip needs this much window, and the object gets this much of its width. */
 const LEAST_WINDOW = 480;
 const SHARE = 0.4;
+/** Clear space around an object there, and where the longest line of text beside it ends. */
+const STRIP_CLEAR = 27;
+const TEXT_END = 200;
 
 /** The strip under the site's header, with the object on its right. */
 function readStrip(root: HTMLElement, pin: HTMLElement, list: DOMRect): Panel | null {
@@ -44,7 +48,7 @@ function readStrip(root: HTMLElement, pin: HTMLElement, list: DOMRect): Panel | 
   const page = root.getBoundingClientRect().top;
   const story = pin.parentElement!.getBoundingClientRect().top - page;
   const from = left + width * (1 - SHARE) - 8;
-  const free = { left: from, right: left + width - 18, top: header + 7, bottom: height - 11 };
+  const free = { left: Math.max(from, left + TEXT_END + STRIP_CLEAR), right: left + width - STRIP_CLEAR, top: header + 7, bottom: height - STRIP_CLEAR };
   const x = (free.left + free.right) / 2;
   return {
     top: story,
@@ -77,7 +81,7 @@ export function readPanel(root: HTMLElement): Panel | null {
   const height = Math.min(room, MOST);
   const page = root.getBoundingClientRect().top;
   const under = stuck + pin.offsetHeight + CLEAR;
-  const foot = window.innerHeight - CLEAR;
+  const foot = window.innerHeight - CLEAR_BELOW;
   const spare = Math.max(0, foot - under - TALLEST) / 2;
   const start = story.getBoundingClientRect().top - page;
   return {

@@ -32,6 +32,12 @@ export type Stance = {
   /** Where the light comes from, and the way loose grains drift off. */
   light: Triple;
   dust: Triple;
+  /** What the pink places of the model are: the one bright key detail, a quiet darker line, or like the body. */
+  pink: (part: string, x: number, y: number) => "key" | "line" | "body";
+  /** Evens out how bright the objects look next to each other. */
+  bright?: number;
+  /** How much light its key detail needs before it turns bright: large ones more. */
+  spare?: number;
   hover?: number;
   bends?: number;
   /** Everything has found its final place after this many seconds. */
@@ -41,7 +47,8 @@ export type Stance = {
   flies?: string[];
 };
 
-const LEFT_ABOVE: Triple = [-0.56, 0.60, 0.60];
+/** One light for all of them. */
+const LEFT_ABOVE: Triple = [-0.68, 0.70, 0.22];
 
 /** Turned by `turn` and grown by `size` about `about`, then moved by `by`. */
 function moved(about: Vector3, by: Triple = [0, 0, 0], turn?: Quaternion | null, size = 1) {
@@ -56,7 +63,9 @@ const steady = (from: number, to: number, t: number) => Math.min(1, Math.max(0, 
 const thrown = (from: number, to: number, t: number) => 1 - (1 - steady(from, to, t)) ** 3;
 
 const hourglass: Stance = {
+  bright: 1.5,
   angle: [20, 12],
+  pink: (part) => (part === "product" ? "body" : "key"),
   light: LEFT_ABOVE,
   dust: [0.75, 0.42, -0.2],
   bends: BENDS.hourglass,
@@ -71,7 +80,9 @@ const hourglass: Stance = {
 };
 
 const pen: Stance = {
+  bright: 1.3,
   angle: [12, 24],
+  pink: (part) => (part === "signature" ? "key" : "line"),
   light: LEFT_ABOVE,
   dust: [0.8, 0.35, -0.2],
   bends: BENDS.pen,
@@ -91,9 +102,10 @@ const pen: Stance = {
 };
 
 const bull: Stance = {
+  bright: 1.35,
   angle: [30, 7],
-  // More from the side, so that the muscles show.
-  light: [-0.78, 0.58, 0.24],
+  pink: (part, _x, y) => (part === "body" && y > 0.2 ? "key" : "line"),
+  light: LEFT_ABOVE,
   dust: [-0.75, 0.3, -0.2],
   bends: BENDS.bull,
   rests: 3.2,
@@ -107,7 +119,9 @@ const bull: Stance = {
 /** The mast stands here. */
 const MAST = new Vector3(0.484, 0, -0.04);
 const crane: Stance = {
+  bright: 1.5,
   angle: [-32, 20],
+  pink: (part) => (part.startsWith("crane") ? "key" : "line"),
   light: LEFT_ABOVE,
   dust: [0.75, 0.35, -0.2],
   bends: BENDS.crane,
@@ -122,7 +136,9 @@ const crane: Stance = {
 };
 
 const shark: Stance = {
+  bright: 0.98,
   angle: [42, 3],
+  pink: (part, x) => (part === "body" && x > 0.42 && x < 0.86 ? "key" : "line"),
   light: LEFT_ABOVE,
   dust: [-0.75, 0.2, -0.2],
   hover: 0.02,
@@ -136,7 +152,9 @@ const shark: Stance = {
 /** The middle of the screen, a little inside. */
 const SCREEN = new Vector3(-0.1, 0.22, 0.02);
 const computer: Stance = {
+  bright: 1.7,
   angle: [30, 14],
+  pink: (part) => (part === "pointer" ? "key" : "line"),
   light: LEFT_ABOVE,
   dust: [0.7, 0.45, -0.25],
   rests: 3.9,
@@ -154,8 +172,13 @@ const computer: Stance = {
   },
 };
 
+/** Middle of each reel in the model, and where the film wound round it begins. */
+const REELS: Record<string, Triple> = { reel_back: [-0.4056, 0.6971, 0.137], reel_front: [0.1091, 0.6468, 0.112] };
 const camera: Stance = {
+  bright: 1.45,
+  spare: 0.27,
   angle: [30, 8],
+  pink: (part, x, y) => (part in REELS && Math.hypot(x - REELS[part][0], y - REELS[part][1]) > REELS[part][2] ? "key" : "line"),
   light: LEFT_ABOVE,
   dust: [-0.7, 0.4, -0.25],
   rests: 0,
@@ -178,7 +201,10 @@ const BAILS: Record<string, { along: Triple; x: number; spin: number }> = {
 };
 const HIT = 1.15;
 const stumps: Stance = {
+  bright: 1.55,
+  spare: 0.5,
   angle: [18, 8],
+  pink: (part) => (part === "ball" ? "key" : part.startsWith("bail") ? "body" : "line"),
   light: LEFT_ABOVE,
   dust: [0.75, 0.3, -0.2],
   rests: 2.6,

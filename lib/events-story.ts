@@ -33,10 +33,10 @@ export const REGISTER_LINKS: Record<3 | 4 | 5 | 6 | 7 | 8 | "all", string | null
 };
 
 const KINDS: Record<EventKind, { label: string; colour: string }> = {
-  flagship: { label: "Flagship", colour: "#F7F5F1" },
-  formal: { label: "Formal", colour: "#FF397B" },
-  semi: { label: "Semi-formal", colour: "#FF397B" },
-  informal: { label: "Informal", colour: "#BDB9BF" },
+  flagship: { label: "Flagship", colour: "var(--evx-text)" },
+  formal: { label: "Formal", colour: "var(--evx-rose)" },
+  semi: { label: "Semi-formal", colour: "var(--evx-rose)" },
+  informal: { label: "Informal", colour: "var(--evx-muted)" },
 };
 
 // Keep events of the same kind together: a heading is added wherever the kind changes.

@@ -3,31 +3,57 @@
    Every rule starts with ".events-root" so it wins whatever order the files load in.
    Avoid adding sizes, margins or scroll-* properties here: they would move the snap points. */
 
+/* ---------- Every colour of the page, also those of the grains (read by components/events/grain/palette.ts) ---------- */
+.events-root,
+.events-root .evx {
+  /* The page */
+  --evx-ground: #060507;
+  --evx-text: #f7f5f1;
+  --evx-muted: #bdb9bf;
+  --evx-line: rgba(247, 245, 241, 0.16);
+  --evx-wine: #4a0626;
+  /* Small accents only: the full stop, the progress bar, the active link and hover */
+  --evx-pink: #ff397b;
+  /* Labels of the formal events */
+  --evx-rose: #cf93ab;
+
+  /* The objects: in shadow, in the middle, where lit */
+  --evx-object-shade: #2c0618;
+  --evx-object-mid: #871947;
+  --evx-object-lit: #d6437f;
+  /* The one key detail of each */
+  --evx-grain-key: #ff397b;
+  /* The ribbons */
+  --evx-ribbon-shade: #240613;
+  --evx-ribbon-mid: #882148;
+  --evx-ribbon-lit: #cb4076;
+  /* The opening word and the closing line: a little lighter, to be read */
+  --evx-word-shade: #3a0a1e;
+  --evx-word-mid: #b03667;
+  --evx-word-lit: #d57f9d;
+  /* The light in the background */
+  --evx-glow: #4a0626;
+}
+
 .subpage-root.events-root {
-  background: #060507;
+  background: var(--evx-ground);
 }
 
 .events-root .evx {
-  --evx-ground: #060507;
-  --evx-pink: #ff397b;
-  --evx-wine: #2a0717;
-  --evx-line: rgba(247, 245, 241, 0.16);
   --evx-sans: var(--font-inter), "Inter", system-ui, sans-serif;
   --evx-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
 
   /* Tokens that events.css already reads */
-  --evx-crimson: #ff397b;
-  --evx-magenta-red: #ff397b;
-  --evx-coral: #ff397b;
-  --evx-vibrant: #ff397b;
-  --evx-magenta: #ff397b;
-  --evx-plum: rgba(247, 245, 241, 0.16);
-  --evx-dark-crimson: #2a0717;
-  --evx-dusty-rose: #2a0717;
-  --evx-silver: #f7f5f1;
-  --evx-olive: #bdb9bf;
-  --evx-text: #f7f5f1;
-  --evx-muted: #bdb9bf;
+  --evx-crimson: var(--evx-pink);
+  --evx-magenta-red: var(--evx-rose);
+  --evx-coral: var(--evx-rose);
+  --evx-vibrant: var(--evx-pink);
+  --evx-magenta: var(--evx-pink);
+  --evx-plum: var(--evx-line);
+  --evx-dark-crimson: var(--evx-wine);
+  --evx-dusty-rose: var(--evx-wine);
+  --evx-silver: var(--evx-text);
+  --evx-olive: var(--evx-muted);
 
   font-family: var(--evx-sans);
 }
@@ -101,7 +127,7 @@
 
 /* ---------- Cursor light: a trace of wine instead of a red glow ---------- */
 .events-root .evx-glow {
-  background: radial-gradient(circle, rgba(255, 57, 123, 0.06), rgba(255, 57, 123, 0) 65%);
+  background: radial-gradient(circle, rgba(168, 58, 112, 0.05), rgba(168, 58, 112, 0) 65%);
 }
 
 /* ---------- Links ----------
@@ -208,7 +234,12 @@
 }
 
 .events-root .evx-ch.is-on .evx-ch-img {
-  filter: saturate(0.66) brightness(0.95);
+  filter: saturate(0.66) brightness(1.1);
+}
+
+/* This photo is much darker than the others, and an object must not outshine its photo. */
+.events-root #evx-ch-3.is-on .evx-ch-img {
+  filter: saturate(0.66) brightness(1.7);
 }
 
 .events-root .evx-ch-photo::after {
@@ -294,8 +325,7 @@
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(26% 40% at 58% 46%, rgba(226, 44, 150, 0.9), rgba(200, 30, 120, 0) 100%),
-    radial-gradient(60% 74% at 56% 46%, #7d0f48, rgba(60, 6, 32, 0.6) 55%, rgba(6, 5, 7, 0) 100%);
+    radial-gradient(70% 86% at 56% 46%, rgba(74, 6, 38, 0.8), rgba(74, 6, 38, 0.34) 45%, rgba(74, 6, 38, 0.08) 78%, rgba(74, 6, 38, 0) 100%);
   opacity: 0;
   transition: opacity 0.4s ease;
 }
@@ -467,7 +497,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(min(62vw, 80svh) 46svh at 50% 46%, #5c0b34, rgba(48, 6, 26, 0.55) 48%, rgba(6, 5, 7, 0) 100%);
+  background: radial-gradient(min(78vw, 110svh) 54svh at 50% 46%, rgba(74, 6, 38, 0.6), rgba(74, 6, 38, 0.24) 48%, rgba(74, 6, 38, 0.05) 80%, rgba(74, 6, 38, 0) 100%);
   transition: opacity 0.4s ease;
 }
 
@@ -476,7 +506,7 @@
 }
 
 .events-root .evx .evx-storm[data-plain]::before {
-  background: radial-gradient(56% 62% at 84% 44%, #6a0c3d, rgba(52, 6, 28, 0.55) 50%, rgba(6, 5, 7, 0) 100%);
+  background: radial-gradient(70% 76% at 84% 44%, rgba(74, 6, 38, 0.55), rgba(74, 6, 38, 0.22) 50%, rgba(74, 6, 38, 0.05) 80%, rgba(74, 6, 38, 0) 100%);
   opacity: 1;
 }
 

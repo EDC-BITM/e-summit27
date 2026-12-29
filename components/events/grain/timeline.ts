@@ -38,28 +38,19 @@ const HERO_SHOT: Shot = { at: 0, eye: [0, 0, 13], look: [0, 0, 0], fov: 30 };
 
 const SWEEP = {
   light: [2.0, 0.8, -7] as Triple,
-  power: 1.3,
   key: [-0.45, 0.85, 0.35] as Triple,
-  keyColour: [2.5, 2.15, 2.1] as Triple,
-  ambient: [0.11, 0.034, 0.08] as Triple,
   /** Core strength, haze strength, core size, haze size. */
   air: [0.05, 0.42, 0.26, 0.62] as [number, number, number, number],
   wide: 1.7,
   fog: 0.036,
   reach: 11,
-  bloom: 0.15,
-  exposure: 1.0,
   edges: 0.3,
 };
 export type GrainMood = typeof SWEEP;
 const WORD: GrainMood = {
   ...SWEEP,
   light: [0, 0.2, -3],
-  power: 1.6,
   key: [-0.5, 0.80, 0.40],
-  keyColour: [1.8, 1.46, 1.46],
-  bloom: 0.08,
-  ambient: [0.2, 0.08, 0.15],
   air: [0.17, 0.50, 0.30, 0.52],
   wide: 2.4,
   fog: 0.028,
@@ -69,9 +60,7 @@ const WORD: GrainMood = {
 const HERO: GrainMood = {
   ...SWEEP,
   light: [4.2, 0.4, -3],
-  power: 0.9,
   key: [-0.62, 0.7, 0.35],
-  keyColour: [2.6, 2.2, 2.16],
   air: [0.08, 0.50, 0.22, 0.44],
   wide: 1.1,
   fog: 0.030,

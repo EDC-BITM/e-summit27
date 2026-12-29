@@ -71,6 +71,9 @@ const seatMap = (data: Float32Array | Uint16Array, type: typeof FloatType | type
   return map;
 };
 
+/** As the shader reads it. */
+const ROLE = { body: 0, line: 2, key: 3 };
+
 /** Lets the page draw a frame in between. */
 const breathe = () => new Promise((next) => setTimeout(next, 12));
 
@@ -84,7 +87,7 @@ export async function loadShape(name: ShapeName, most: boolean, total: number, o
   const { parts, line = [] } = files[0];
   const at = new Float32Array(seats * 3);
   const normal = new Float32Array(seats * 3);
-  /** What a grain is: its part, its colour, and how open its place is (or where it lies on the drawn line). */
+  /** What a grain is: its part, whether it belongs to the body, a detail or the key detail, and how open its place is (or where it lies on the drawn line). */
   const kind = new Float32Array(seats);
   const fine = new Float32Array(seats);
   let n = 0;
@@ -95,7 +98,7 @@ export async function loadShape(name: ShapeName, most: boolean, total: number, o
     for (const group of file.groups) {
       const drawn = group.part === files[0].drawn;
       for (let k = 0; k < group.count && n < seats; k++, i++, n++) {
-        kind[n] = parts.indexOf(group.part) * 4 + (group.pink ? 2 : 0) + 0.998 * (drawn ? k / group.count : file.open[i]);
+        kind[n] = parts.indexOf(group.part) * 4 + (group.pink ? ROLE[stance.pink(group.part, at[n * 3], at[n * 3 + 1])] : 0) + 0.998 * (drawn ? k / group.count : file.open[i]);
         fine[n] = group.fine;
       }
     }

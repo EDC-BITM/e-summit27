@@ -1,10 +1,9 @@
-/* The grain storm: fine crystal dust that spells the word and then rests as a ribbon. One set of
+/* The grain storm: fine matte powder that spells the word and then rests as a ribbon. One set of
    GPU points; all movement and light is worked out in the vertex shader. */
 
 import {
   BufferAttribute,
   BufferGeometry,
-  Color,
   DepthTexture,
   GLSL3,
   HalfFloatType,
@@ -30,6 +29,7 @@ import {
 import { FullScreenQuad } from "three/examples/jsm/postprocessing/Pass.js";
 import { placeLetters } from "./letters";
 import { buildLine, LETTER, type Closing, type Line } from "./line";
+import { readPalette } from "./palette";
 import type { Panel } from "./panel";
 import { createGrainPicture } from "./picture";
 import { createQuality } from "./quality";
@@ -87,8 +87,6 @@ const TALL = EYE * Math.tan((15 * Math.PI) / 180);
 
 export type Subject = ShapeName | "ribbon";
 
-const TINTS = ["#fff1e6", "#ffc2d6", "#ff397b", "#4d1030"];
-
 function randomFrom(seed: number) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -123,6 +121,7 @@ export async function createGrains(host: HTMLElement, options: {
   const device = phone ? DEVICE.phone : DEVICE.desktop;
   const total = device.grains;
   const random = randomFrom(27);
+  const palette = readPalette(host);
 
   const family = getComputedStyle(host).getPropertyValue("--font-inter") || "Inter, sans-serif";
   await document.fonts.load(`900 40px ${family}`, "EVENTS");
@@ -195,6 +194,7 @@ export async function createGrains(host: HTMLElement, options: {
     uFirst: { value: 1 },
     uSecond: { value: new Vector4(0, 0, 1, 0) },
     uBehind: { value: 0 },
+    uGlow: { value: palette.glow },
   };
   const place = {
     uClock: { value: 0 },
@@ -253,15 +253,14 @@ export async function createGrains(host: HTMLElement, options: {
     uShadowMatrix: { value: [new Matrix4(), new Matrix4()] },
     uShadow: { value: shadow.depthTexture },
     uKey: { value: [key, new Vector3(-0.68, 0.62, 0.40).normalize()] },
-    uKeyColour: { value: new Vector3() },
-    uAmbient: { value: new Vector3() },
-    uLight: { value: light },
-    uLightPower: { value: 1 },
     uFog: { value: 0 },
     uAirMap: { value: airMap.texture },
-    uTints: { value: TINTS.map((c) => new Color(c)) },
+    uRamp: { value: palette.ramps },
+    uHot: { value: palette.hot },
+    uBright: { value: 1 },
+    uSpare: { value: 0 },
   };
-  const crystal = new ShaderMaterial({
+  const powder = new ShaderMaterial({
     uniforms: { ...place, ...look },
     vertexShader: GRAIN_VERTEX,
     fragmentShader: GRAIN_FRAGMENT,
@@ -293,7 +292,7 @@ export async function createGrains(host: HTMLElement, options: {
       depthWrite: false,
     })
   );
-  const picture = createGrainPicture(renderer);
+  const picture = createGrainPicture(renderer, palette.ground);
   const sky = new Mesh(
     new PlaneGeometry(2, 2),
     new ShaderMaterial({
@@ -306,7 +305,7 @@ export async function createGrains(host: HTMLElement, options: {
   );
   sky.frustumCulled = false;
   sky.renderOrder = -1;
-  const grains = new Points(dust, crystal);
+  const grains = new Points(dust, powder);
   grains.frustumCulled = false;
   const scene = new Scene();
   scene.add(sky, grains);
@@ -486,6 +485,9 @@ export async function createGrains(host: HTMLElement, options: {
     stance.move?.({ t, calm, bend: place.uBend.value, middles, line, part: (name, matrix) => place.uPart.value[parts.indexOf(name)]?.copy(matrix) });
     // The light swings round to where this object wants it.
     look.uKey.value[1].lerp(new Vector3(...stance.light).normalize(), still ? 1 : ease(0.2, 0.9, move)).normalize();
+    const near = still ? 1 : ease(0.2, 0.9, move);
+    look.uBright.value += ((stance.bright ?? 1) - look.uBright.value) * near;
+    look.uSpare.value += ((stance.spare ?? 0) - look.uSpare.value) * near;
   };
 
   /** Where the canvas starts and whether it sticks. The page itself never moves. */
@@ -594,8 +596,6 @@ export async function createGrains(host: HTMLElement, options: {
   /** For a visitor who goes straight to the resting ribbon: seconds since it came up. */
   let restingFor = -1;
   let titled = false;
-  let glow = 1;
-  let wantGlow = 1;
   let wantGrains = 1;
 
   /** Where the text was in the last picture, and where it is now. */
@@ -671,7 +671,7 @@ export async function createGrains(host: HTMLElement, options: {
       if (leave > 0 && closing) {
         const k = ease(0, 1, leave);
         const at = look.uShift.value[2];
-        air.uSecond.value.lerp(new Vector4(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, phone ? 0.24 : 0.42, 0.7 + 1.5 * close - 1.2 * drift), k);
+        air.uSecond.value.lerp(new Vector4(at.x * 0.5 + 0.5, at.y * 0.5 + 0.5, phone ? 0.24 : 0.42, 0.7 + 0.5 * close - 0.4 * drift), k);
       }
       air.uBehind.value = 0.55 * place.uSolid.value * (1 - leave);
     }
@@ -695,9 +695,6 @@ export async function createGrains(host: HTMLElement, options: {
     });
     look.uMarkOn.value = phone ? ease(0, 0.5, gust) : 0;
     look.uSlide.value = gust < 0 ? 0 : ((SLIDE * 2) / height) * (1 - ease(0.35, 0.95, gust));
-    look.uLightPower.value = mood.power;
-    look.uKeyColour.value.set(...mood.keyColour);
-    look.uAmbient.value.set(...mood.ambient);
     look.uFog.value = mood.fog;
 
     key.set(...mood.key).normalize();
@@ -707,9 +704,6 @@ export async function createGrains(host: HTMLElement, options: {
 
     const f = picture.finish;
     const mix = (a: number, b: number) => a + (b - a) * flow;
-    f.uBloom.value = mix(mood.bloom, 0.05 + 0.02 * close * (1 - drift)) * glow;
-    f.uTrue.value = flow;
-    f.uExposure.value = mood.exposure;
     f.uEdges.value = mix(mood.edges, 1);
     f.uFade.value = restingFor >= 0 ? ease(0, 0.9, restingFor) : 1;
     f.uFloor.value.set(...(phone ? [2 - 1.42 * hero, 3 - 2.2 * hero] : [2 - 1.3 * hero, 3 - 2.06 * hero]));
@@ -720,11 +714,12 @@ export async function createGrains(host: HTMLElement, options: {
   };
 
   /** The strip is a window onto the picture behind it, so an object can never slip out of it. */
+  const ground = `#${palette.ground.getHexString()}`;
   const showStrip = (from: number) => {
     const out = panel?.strip && options.strip?.getContext("2d");
     if (!out) return;
     const { width: w, height: h } = out.canvas;
-    out.fillStyle = "#060507";
+    out.fillStyle = ground;
     out.fillRect(0, 0, w, h);
     const top = Math.round(from * ratio);
     if (top < size.y && top > -h) out.drawImage(renderer.domElement, 0, top, w, h, 0, 0, w, h);
@@ -773,7 +768,6 @@ export async function createGrains(host: HTMLElement, options: {
     place.uFlow.value = flow;
     pose();
     compose(goal);
-    picture.glowing = glow > 0.001;
 
     renderer.setRenderTarget(airMap);
     haze.render(renderer);
@@ -783,7 +777,7 @@ export async function createGrains(host: HTMLElement, options: {
     renderer.clear();
     renderer.render(scene, sun);
     sky.visible = true;
-    grains.material = crystal;
+    grains.material = powder;
     renderer.setRenderTarget(picture.scene);
     renderer.clear();
     renderer.render(scene, camera);
@@ -850,7 +844,6 @@ export async function createGrains(host: HTMLElement, options: {
       titled = true;
       options.onTitle?.();
     }
-    glow += Math.sign(wantGlow - glow) * Math.min(Math.abs(wantGlow - glow), dt * 2.5);
     const missing = wantGrains - look.uKeep.value;
     look.uKeep.value += Math.sign(missing) * Math.min(Math.abs(missing), dt * 0.8);
   };
@@ -861,7 +854,6 @@ export async function createGrains(host: HTMLElement, options: {
     const { clientWidth, clientHeight } = renderer.domElement;
     const to = Math.min(limit, Math.sqrt(MOST_PIXELS / (clientWidth * clientHeight)));
     if (to !== ratio) setRatio(to);
-    wantGlow = next.glow;
     wantGrains = next.grains;
     host.dataset.quality = String(quality.level);
   });
@@ -976,7 +968,7 @@ export async function createGrains(host: HTMLElement, options: {
       line?.normal.dispose();
       notes.forEach((page) => page.dispose());
       writer.dispose();
-      crystal.dispose();
+      powder.dispose();
       caster.dispose();
       sky.geometry.dispose();
       sky.material.dispose();

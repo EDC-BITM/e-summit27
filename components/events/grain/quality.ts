@@ -1,8 +1,8 @@
 /* Watches the frame rate. When frames stay slow for about a second, it gives something up:
-   first pixel ratio, then glow, then grains. After five smooth seconds it takes one step back up,
+   first pixel ratio, then grains. After five smooth seconds it takes one step back up,
    once at most, so the picture can never go back and forth. */
 
-export type Quality = { ratio: number; glow: number; grains: number };
+export type Quality = { ratio: number; grains: number };
 
 /** Slower than 50 frames a second is slow; close to 60 is smooth. */
 const SLOW_MS = 1000 / 50;
@@ -16,14 +16,13 @@ const GRACE_MS = 350;
 
 export function createQuality(top: number, apply: (quality: Quality) => void) {
   const steps: Quality[] = [
-    { ratio: top, glow: 1, grains: 1 },
+    { ratio: top, grains: 1 },
     ...[
-      { ratio: 1.25, glow: 1, grains: 1 },
-      { ratio: 1, glow: 1, grains: 1 },
-      { ratio: 1, glow: 0, grains: 1 },
-      { ratio: 1, glow: 0, grains: 0.65 },
-      { ratio: 0.8, glow: 0, grains: 0.4 },
-    ].filter((s) => s.ratio < top || s.glow < 1),
+      { ratio: 1.25, grains: 1 },
+      { ratio: 1, grains: 1 },
+      { ratio: 1, grains: 0.65 },
+      { ratio: 0.8, grains: 0.4 },
+    ].filter((s) => s.ratio < top || s.grains < 1),
   ];
   let level = 0;
   let climbed = false;
