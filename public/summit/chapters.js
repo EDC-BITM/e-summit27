@@ -90,7 +90,7 @@
     gl.getExtension("OES_texture_float_linear");
     const ANI = gl.getExtension("EXT_texture_filter_anisotropic");
     let dead = false;
-    const TAN = tall ? TAN_TALL : TAN_WIDE, [SW, SH] = tall ? SCREEN_TALL : SCREEN_WIDE, SY = 3.4 + SH / 2, coverAt = (A) => coverFor(A, tall);
+    const TAN = tall ? TAN_TALL : TAN_WIDE, [SW, SH] = tall ? SCREEN_TALL : SCREEN_WIDE, SY = 3.4 + SH / 2;
     const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 `;
@@ -1219,12 +1219,6 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (fw !== FW || fh !== FH) {
         FW = cv.width = fw;
         FH = cv.height = fh;
-        if (RT.p) {
-          gl.deleteTexture(RT.pt);
-          gl.deleteFramebuffer(RT.p);
-        }
-        RT.pt = tex(FW, FH);
-        RT.p = fbo(RT.pt);
       }
       if (RT.ms) {
         gl.deleteFramebuffer(RT.ms);
@@ -1264,16 +1258,16 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
     let w2 = 0, h2 = 0;
     const cam = { x: 0, y: 0, z: 0, h: 0 }, vp = new Float32Array(16);
     function look(p, t, lean) {
-      const A = W / H, cover = coverAt(A), D1 = tall ? Math.min(78, Math.max(51, SW * 1.1 / (2 * TAN * A))) : Math.max(60, SW * 1.12 / (2 * TAN * A)), k = sm5(p, ...B.pull), cr = sm5(p, ...B.crane), up = sm5(p, 8, 9.9), dn = sm(p, 6.6, 7.35), few = sm5(p, 7.75, 8.6), last2 = sm5(p, 11.2, 12.6), push = sm5(p, 3.75, 4.3) * (1 - sm5(p, 4.75, 5.45));
-      let z = mix(cover, D1, k) - push * (tall ? 3 : 6) + cr * (tall ? 3 : 7), y2 = mix(SY, 1.8, k) + cr * 2.1, h = mix(0.5, tall ? 0.3 : 0.235, k) - push * 0.02 + cr * 0.035, x = tall ? 0 : Math.sin(lin(p, 1.6, 5.6) * Math.PI * 2) * 2.2 * k * (1 - cr);
+      const A = W / H, D1 = tall ? Math.min(78, Math.max(51, SW * 1.1 / (2 * TAN * A))) : Math.max(60, SW * 1.12 / (2 * TAN * A)), cr = sm5(p, ...B.crane), up = sm5(p, 8, 9.9), dn = sm(p, 6.6, 7.35), few = sm5(p, 7.75, 8.6), last2 = sm5(p, 11.2, 12.6), push = sm5(p, 3.75, 4.3) * (1 - sm5(p, 4.75, 5.45));
+      let z = D1 - push * (tall ? 3 : 6) + cr * (tall ? 3 : 7), y2 = 1.8 + cr * 2.1, h = (tall ? 0.3 : 0.235) - push * 0.02 + cr * 0.035, x = tall ? 0 : Math.sin(lin(p, 1.6, 5.6) * Math.PI * 2) * 2.2 * (1 - cr);
       z = mix(z, tall ? 55.4 : 54.9, dn) + up * 9 + few * 2.2;
       y2 = mix(y2, 1.8, dn) + up * 2.2 + few * 0.5 + last2 * 1.2;
       h = mix(mix(h, 0.4, dn), tall ? 0.42 : 0.385, up) - last2 * 0.02;
       x = mix(x, tall ? 0.5 : 0.25, dn);
       // Frame the speaker at the right of the photo, then center the whole screen.
       const room = Math.max(0,SW*.5-z*TAN*A);
-      cam.x = Math.min(room*.98,SW*(tall?.37:.25)) + x + (Math.sin(t * 0.21) * 0.1 + lean * mix(1.2, 0.35, dn)) * k;
-      cam.y = y2 + Math.sin(t * 0.17 + 1) * 0.04 * k;
+      cam.x = Math.min(room*.98,SW*(tall?.37:.25)) + x + (Math.sin(t * 0.21) * 0.1 + lean * mix(1.2, 0.35, dn));
+      cam.y = y2 + Math.sin(t * 0.17 + 1) * 0.04;
       cam.z = z;
       cam.h = h;
       const n = 0.25, f = 1400, fy = 1 / TAN, fx = fy / A, s = 2 * h - 1;
@@ -1330,7 +1324,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       let i = 0;
       while (i < S2.length && p > S2[i] + dissolveTail) i++;
       const a = Math.min(i, MAIN.length - 1), b = Math.min(i + 1, MAIN.length - 1), wipe = i < S2.length ? sm(p, S2[i] - dissolveLead, S2[i] + dissolveTail) : 0, drift = lin(p, i ? S2[i - 1] : 0, i < S2.length ? S2[i] : S2[i - 1] + 1.5);
-      const off = sm(p, ...B.black), on = (1 - off) * sm(p, 0.35, 1), rad = p < B.spread[0] ? 0 : 0.9 * Math.exp(lin(p, ...B.spread) * 6.9);
+      const off = sm(p, ...B.black), on = 1 - off, rad = p < B.spread[0] ? 0 : 0.9 * Math.exp(lin(p, ...B.spread) * 6.9);
       for (let k = 0; k < 15; k++) U2.L[k] = mix(lights2[a][k], lights2[b][k], wipe);
       U2.t = t;
       U2.on = on;
@@ -1348,7 +1342,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         gl.uniform1i(u.uB, 1);
         gl.uniform1f(u.uBloom, bloom2);
         gl.uniform3f(u.uSrc, sw, sh, sw < FW ? 1 : 0);
-        gl.uniform1f(u.uFilm, sm(p, 0.1, 0.8));
+        gl.uniform1f(u.uFilm, 1);
         gl.uniform1f(u.uFoot, foot);
         gl.uniform1f(u.uShade, box ? sm(p, 5.7, 6) * (1 - sm(p, 6.6, 6.85)) : 0);
         if (box) gl.uniform4fv(u.uBox, box);
@@ -1356,20 +1350,6 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         bind(1, soft);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       };
-      if (p < 0.35) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, RT.p);
-        gl.viewport(0, 0, FW, FH);
-        gl.disable(gl.DEPTH_TEST);
-        gl.disable(gl.BLEND);
-        g = use(P.screen);
-        gl.uniform1i(g.uM, 0);
-        bind(0, mainT, gl.TEXTURE_2D_ARRAY);
-        gl.uniform4f(g.uSlide, a, b, wipe, drift * sm(p, 0.2, 1));
-        panel2(g, 0, SY, 0, 0, SW / 2, SH / 2, 1);
-        finish(RT.pt, FW, FH, 0, chain[0].t);
-        info = { n: 0, tris: 0, W, H, level };
-        return;
-      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ms);
       gl.viewport(0, 0, W, H);
       gl.clearColor(12e-4, 2e-4, 6e-4, 1);
@@ -1384,16 +1364,14 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         gl.bindVertexArray(quad);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         if (off < 1) {
-          if (p > 0.34) {
-            g = use(P.back);
-            panel2(g, 0, 24, -19, 0, 130, 40, 1);
-          }
+          g = use(P.back);
+          panel2(g, 0, 24, -19, 0, 130, 40, 1);
           g = use(P.screen);
           gl.uniform1i(g.uM, 0);
           bind(0, mainT, gl.TEXTURE_2D_ARRAY);
           gl.uniform4f(g.uSlide, a, b, wipe, drift * sm(p, 0.2, 1));
-          panel2(g, 0, SY, 0, 0, SW / 2, SH / 2, 1 - off, -sm(p,.4,1.55));
-          const so = sm(p, 1.05, 1.5) * (1 - off);
+          panel2(g, 0, SY, 0, 0, SW / 2, SH / 2, 1 - off, -1);
+          const so = 1 - off;
           if (sideT && so > 0) {
             bind(0, sideT, gl.TEXTURE_2D_ARRAY);
             for (const s of [-1, 1]) {
@@ -1428,7 +1406,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       count.fill(0);
       wCount.fill(0);
       const gAt = 0, hAt = GEMS * 8;
-      if (p > 0.55) {
+      {
         const cx = c.x, cz = c.z, aisle = p > 7, toward = (P0[0] - cx) / dF, dim = p > B.black[1] ? 0.6 : 1;
         let stars = 0, most = 64 * level * level;
         for (let j = 0; j < CX.length && n < MAX2; j++) {
@@ -1774,7 +1752,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
       };
-      B = { pull: [0.35, 1.75], show: [1.5, 2.35, 3.75, 4.6, 5.45], crane: [5.5, 7], black: [6.95, 7.2], one: 7.35, spread: [7.75, 9.7], sat: 9.75, sun: 10.25 };
+      B = { show: [1.5, 2.35, 3.75, 4.6, 5.45], crane: [5.5, 7], black: [6.95, 7.2], one: 7.35, spread: [7.75, 9.7], sat: 9.75, sun: 10.25 };
       P0 = [0.55, 50.4];
       LIGHTS = {
         wide: [[1.4787, 0.4893, 0.7111, 0.1777, 0.0305, 0.0728, 1.1884, 0.3955, 0.5262, 0.417, 0.1285, 0.2664, 1.458, 0.4436, 0.5557], [0.134, 0.0195, 0.1004, 0.3283, 0.1176, 0.3512, 0.1214, 0.012, 0.0643, 0.999, 0.3671, 0.8245, 1.2689, 0.5467, 0.9809], [1.1165, 0.1187, 0.4071, 0.8348, 0.0874, 0.3041, 0.6655, 0.0685, 0.2405, 0.299, 0.028, 0.1065, 0.1763, 0.0144, 0.061], [0.1447, 0.0235, 0.0595, 0.1182, 0.0142, 0.0429, 0.3145, 0.0927, 0.1468, 0.1154, 0.0104, 0.0425, 0.1132, 88e-4, 0.0434], [0.3266, 0.0513, 0.1151, 2.1081, 0.6383, 1.0415, 0.1889, 0.0302, 0.0809, 0.4087, 0.0694, 0.1407, 0.7656, 0.1693, 0.298], [0.1725, 0.0148, 0.0609, 1.0412, 0.3495, 0.6181, 0.1449, 0.0115, 0.0532, 3.7547, 1.4789, 2.3635, 0.2225, 0.0203, 0.0704]],
@@ -5096,8 +5074,8 @@ ${view[0]} x ${view[1]}`;
       }
       const r = el.getBoundingClientRect();
       H = pin.offsetHeight;
-      top = r.top + scrollY + 1.55*H;
-      unit = Math.max(1, (r.height - 2.55*H) / LAST);
+      top = r.top + scrollY + 1.1*H;
+      unit = Math.max(1, (r.height - 2.1*H) / LAST);
       if (shape2 && scene) turned2(scene);
     }
     function turned2(old) {
@@ -5240,7 +5218,7 @@ ${view[0]} x ${view[1]}`;
           begin = null;
         }
         if (waiting.length && (still > 60 || t - waiting[0].at > waiting[0].wait || y2 > top - 2 * H)) waiting.shift().r();
-        const at = (y2 - top) / unit, inside = y2 >= top - 1.07*H && y2 < top + unit * LAST + H;
+        const at = (y2 - top) / unit, inside = y2 >= top - .62*H && y2 < top + unit * LAST + H;
         const goal = clamp2(at, 0, LAST), far = Math.abs(goal - p) > 1.2 || !on;
         p = far ? goal : p + (goal - p) * (1 - Math.exp(-Math.min(dt, 60) / 70));
         if (Math.abs(goal - p) < 5e-4) p = goal;
@@ -5301,7 +5279,7 @@ function fallback(error){
  if(stopped)return;
  stopped=true;
  root.classList.remove('gl','live','told');
- crowd.style.opacity='';crowd.style.removeProperty('--rose');say.removeAttribute('style');canvas.style.display='none';
+ crowd.style.opacity='';say.removeAttribute('style');canvas.style.display='none';
  night?.lose();stage?.lose();
  if(error)console.warn('Static chapters enabled',error);
 }
@@ -5334,10 +5312,8 @@ function tick(t){
  canvas.style.opacity=opacity;
  const progress=y/Math.max(1,stage.P.hero.h);
  const forming=!root.classList.contains('unlit');
- const photoMix=forming?ease((progress-.72)/.62):1;
+ const photoMix=forming?ease((progress-.6)/.5):1;
  crowd.style.opacity=photoMix*(1-dissolve);
- const rose=forming?1-ease((progress-1.08)/.53):0;
- crowd.style.setProperty('--rose',rose);
 
  night?.frame(t,dt,y);
  stage.veil(opacity<.001);

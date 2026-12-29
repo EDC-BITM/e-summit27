@@ -74,7 +74,7 @@ export function Concert() {
                   decoding="async"
                 />
               </div>
-              <figcaption className="night__credit wrap" data-beat="1.35 5.5">
+              <figcaption className="night__credit wrap" data-beat="0.3 5.5">
                 <span>
                   E-Summit ’26 and Innovate-a-thon 3.0, photographed by the
                   Photographic Society, BIT&nbsp;Mesra

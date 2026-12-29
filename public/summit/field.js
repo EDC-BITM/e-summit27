@@ -46,7 +46,7 @@
       }else local.speaker(img,aspect);
       dirty=true;request();
     };
-    img.src='/summit/assets/night/m-d2298'+(aspect<.95?'-tall':'')+'.webp';
+    img.src='/summit/assets/night/hall'+(aspect<.95?'-tall':'')+'.webp';
   }
   function sample(){
     if(!photo.naturalWidth||!photo.complete)return;
