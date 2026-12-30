@@ -109,6 +109,7 @@ export function Concert() {
             </div>
           </div>
         </section>
+        <canvas aria-hidden="true" className="five" data-five=""></canvas>
         <section
           className="days"
           id="dates"

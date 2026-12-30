@@ -332,16 +332,16 @@ void main() {
     // A hand-sized quartz point. The cut is worked out in the stone's own space, so light can be followed through it.
     const GV = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB;
 ${COMMON}
-out vec3 vCut, vN; flat out vec3 vEye, vSc; flat out vec4 vTurn; out float vLit; flat out float vSeed;
+out vec3 vCut, vN; flat out vec3 vEye, vSc; flat out vec4 vTurn; out float vLit; flat out float vSeed, vRose, vFly;
 void main() {
-  float a = iB.y + 0.35 * sin(uT * 0.55 + iB.x * 40.0), t = 0.10 + 0.16 * fract(iB.x * 13.7); vTurn = vec4(cos(a), sin(a), cos(t), sin(t));
+  float code = floor(iB.y / 8.0), a = iB.y - code * 8.0 + 0.35 * sin(uT * 0.55 + iB.x * 40.0), t = 0.10 + 0.16 * fract(iB.x * 13.7) + (code > 0.0 ? code / 400.0 - 3.2 : 0.0); vFly = min(iB.w, 1.0); vRose = max(iB.w - 1.0, 0.0); vTurn = vec4(cos(a), sin(a), cos(t), sin(t));
   vSc = vec3(0.88 + 0.30 * fract(iB.x * 5.3), 0.90 + 0.26 * fract(iB.x * 9.1), 0.88 + 0.30 * fract(iB.x * 7.9));
   mat2 A = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x), B = mat2(vTurn.z, vTurn.w, -vTurn.w, vTurn.z);
   vCut = aP * vSc; vN = aN / vSc; vec3 p = vCut, e = (uEye - iA.xyz) / iA.w;
   p.xz = A * p.xz; p.xy = B * p.xy; e.xy = e.xy * B; e.xz = e.xz * A;
   vEye = e; vLit = iB.z; vSeed = iB.x; gl_Position = uVP * vec4(p * iA.w + iA.xyz, 1.0);
 }`;
-    const GF = `in vec3 vCut, vN; flat in vec3 vEye, vSc; flat in vec4 vTurn; in float vLit; flat in float vSeed; out vec4 o; uniform vec4 uCut[${CUT.length}];
+    const GF = `in vec3 vCut, vN; flat in vec3 vEye, vSc; flat in vec4 vTurn; in float vLit; flat in float vSeed, vRose, vFly; out vec4 o; uniform int uTurns; uniform vec4 uCut[${CUT.length}];
 ${SURF}${COMMON}
 vec3 world(vec3 v) { v.xz = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x) * v.xz; v.xy = mat2(vTurn.z, vTurn.w, -vTurn.w, vTurn.z) * v.xy; return v; }
 // what a facet sees: a dark hall, a band of small gold lights at eye level, one soft lamp and the sun
@@ -349,7 +349,7 @@ vec3 around(vec3 d) {
   float band = exp(-d.y * d.y * 9.0), az = atan(d.x, -d.z), dots = pow(0.5 + 0.5 * sin(az * 23.0 + 3.0 * sin(d.y * 19.0)), 3.0);
   vec3 c = vec3(0.030, 0.007, 0.012) + vec3(1.0, 0.56, 0.17) * band * (0.10 + 0.55 * dots) * (0.55 + 0.45 * uGold);
   c += vec3(1.0, 0.90, 0.74) * (2.6 * smoothstep(0.90, 0.985, dot(d, vec3(-0.349, 0.549, 0.759))) + 1.1 * smoothstep(0.93, 0.99, dot(d, vec3(0.806, 0.322, -0.496))));
-  return c + vec3(1.0, 0.42, 0.52) * uGold * 1.2 * smoothstep(0.88, 1.0, dot(d, vec3(0.30, 0.20, -0.93)));
+  return c + vec3(1.0, 0.42, 0.52) * uGold * 1.2 * (1.0 - vFly) * smoothstep(0.88, 1.0, dot(d, vec3(0.30, 0.20, -0.93)));
 }
 void main() {
   vec3 N = normalize(vN), V = normalize(vEye - vCut), side = N; float gap = 1e3, px = length(fwidth(vCut));
@@ -360,22 +360,25 @@ void main() {
   N.y += close * (0.030 * sin(vCut.y * 95.0 + 5.0 * skin.b + vSeed * 50.0) * smoothstep(0.75, 0.35, abs(N.y)) + 0.10 * (skin.g - 0.5));
   N = normalize(mix(N, side, 0.5 * worn)); N = normalize(N + max(0.02 - dot(N, V), 0.0) * V);
   float f = 0.045 + 0.955 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
-  vec3 c = around(world(reflect(-V, N))) * f * vec3(1.6, 1.25, 0.80), thr = vec3(1.0 - f) * vec3(1.0, 0.86, 0.56), d = refract(-V, N, 0.648), at = vCut;
-  c += vec3(1.0, 0.68, 0.27) * worn * 0.26;
-  for (int b = 0; b < 3; b++) {
+  vec3 c = around(world(reflect(-V, N))) * f * vec3(1.6, 1.25, 0.80), thr = vec3(1.0 - f) * vec3(1.0, 0.86, 0.56), d = refract(-V, N, 0.648), at = vCut, glow = vec3(0.0);
+  c += vec3(1.0, 0.68, 0.27) * worn * mix(0.26, 0.09, vFly);
+  for (int b = 0; b < uTurns; b++) {
     float t = 1e3; vec3 n = N;
     for (int i = 0; i < ${CUT.length}; i++) { vec3 m = uCut[i].xyz / vSc; float k = dot(m, d); if (k > 1e-4) { float h = (uCut[i].w - dot(m, at)) / k; if (h < t) { t = h; n = m; } } }
     t = clamp(t, 0.0, 2.0); n = normalize(n);
     // the light sits low in the stone; clouds and healed cracks catch it on the way through
     vec3 seat = vec3(0.0, -0.12, 0.0), q = at + d * clamp(dot(seat - at, d), 0.0, t) - seat, mid = at + d * t * 0.45;
     float veil = texture(uMat, vec3(mid.xy * 0.55 + mid.z * vec2(0.31, 0.47) + vSeed * 3.0, 9.0)).a, cloud = smoothstep(0.44, 0.60, veil) * smoothstep(0.62, -0.25, mid.y);
-    c += thr * mix(vec3(1.0, 0.36, 0.030), vec3(1.0, 0.62, 0.13), exp(-dot(q, q) * 26.0)) * t * (2.7 * exp(-dot(q, q) * 9.0) + 0.95 * cloud + 0.20);
+    glow += thr * mix(vec3(1.0, 0.36, 0.030), vec3(1.0, 0.62, 0.13), exp(-dot(q, q) * 26.0)) * t * (2.7 * exp(-dot(q, q) * 9.0) + 0.95 * cloud + 0.20);
     thr *= exp(-vec3(0.12, 1.25, 4.60) * t); at += d * t;
     vec3 out_ = refract(d, -n, 1.543); float g = 1.0;
     if (dot(out_, out_) > 0.0) { g = 0.045 + 0.955 * pow(1.0 - clamp(dot(out_, n), 0.0, 1.0), 5.0); c += thr * (1.0 - g) * around(world(out_)); }
     thr *= g; d = reflect(d, n); at += d * 1e-3;
   }
-  o = vec4(c * vLit + WINE, 1.0);
+c = mix(c, c * c * vec3(2.3, 1.62, 0.95), 0.72 * vFly); c = c * mix(vLit, 0.95 * sqrt(vLit), vFly) + glow * vLit;
+  c *= 1.0 + vec3(2.6, 3.1, 2.9) * uGold * (1.0 - vFly);   // held up under the sun they are at their brightest
+  float l = dot(c, vec3(0.45, 0.45, 0.10)); c = mix(c, vec3(1.0, 0.012, 0.26) * l * 1.5 + vec3(1.0, 0.75, 0.88) * max(l - 0.75, 0.0) * 0.8, vRose);
+  o = vec4(c + WINE * (1.0 - vFly), 1.0);
 }`;
     const HV = `layout(location=0) in vec2 aP; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB;
 ${COMMON}
@@ -593,8 +596,8 @@ vec3 glare(vec2 t, float least) {
   vec3 cloud = mix(vec3(0.085, 0.012, 0.036), vec3(1.25, 0.52, 0.68), m.y) * (0.16 + 1.25 * exp(-r * 4.2));
   k = mix(k + g, cloud + g * 0.55, m.x * ${tall ? "0.0" : "0.88"});   // upright, the title fills the sky, so it is left clear
   o = vec4(c + uGold * k, 1.0); }`;
-    const DV = `layout(location=0) in vec4 iA; ${COMMON} ${LANDMAP} uniform float uR, uPx; uniform vec4 uWave; out vec3 vC; void main() { float ground = textureLod(uLand, landUv(iA.xy), 0.0).r; vec3 p = vec3(iA.x, ground + mix(1.9, 0.3, smoothstep(60.0, 220.0, -iA.y)) + 0.35 * iA.w, iA.y); float r = distance(p.xz, vec2(${P0[0]}, ${P0[1]})), k = smoothstep(0.0, 0.16 * r + 3.0, uR - r * (0.92 + 0.16 * iA.z)); vec4 q = uVP * vec4(p, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float w = 1.0 + uWave.y * exp(-pow((p.x / (0.6 * distance(p, uEye)) - uWave.x) * 2.6, 2.0));
-  float d = distance(p, uEye), f = exp(-d * uHaze * 0.42), size = 0.35 + 1.5 * pow(fract(iA.z * 7.7 + iA.w * 3.3), 5.0); vec3 c = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.58, 0.12), clamp(f * 1.7 - 0.12, 0.0, 1.0)); vC = c * k * w * size * (1.0 - smoothstep(2.0, 9.0, ground)) * (0.78 + 0.22 * sin(uT * (0.8 + iA.z) + iA.w * 40.0)) * min(s / 1.5, 1.0) * mix(1.1, 3.0, f); }`;
+    const DV = `layout(location=0) in vec4 iA; ${COMMON} ${LANDMAP} uniform float uR, uPx; uniform vec4 uWave; out vec3 vC; void main() { float ground = textureLod(uLand, landUv(iA.xy), 0.0).r; vec3 p = vec3(iA.x, ground + mix(1.9, 0.3, smoothstep(60.0, 220.0, -iA.y)) + 0.35 * iA.w, iA.y); p.y += uWave.z * uWave.z * (0.12 + 1.1 * iA.z) * distance(p.xz, uEye.xz); float r = distance(p.xz, vec2(${P0[0]}, ${P0[1]})), k = smoothstep(0.0, 0.16 * r + 3.0, uR - r * (0.92 + 0.16 * iA.z)); vec4 q = uVP * vec4(p, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float w = 1.0 + uWave.y * exp(-pow((p.x / (0.6 * distance(p, uEye)) - uWave.x) * 2.6, 2.0));
+  float d = distance(p, uEye), f = exp(-d * uHaze * 0.42), size = 0.35 + 1.5 * pow(fract(iA.z * 7.7 + iA.w * 3.3), 5.0); vec3 c = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.58, 0.12), clamp(f * 1.7 - 0.12, 0.0, 1.0)); vC = c * k * w * size * (1.0 - smoothstep(2.0, 9.0, ground)) * (0.78 + 0.22 * sin(uT * (0.8 + iA.z) + iA.w * 40.0)) * min(s / 1.5, 1.0) * mix(1.1, 3.0, f) * (1.0 - smoothstep(0.50, 0.95, uWave.z)); }`;
     // Further back a stone is a few pixels: still upright, pointed, and lighter on one side.
     const PTV = `layout(location=0) in vec4 iA; ${COMMON} uniform float uPx; out vec3 vC; flat out vec2 vK; void main() { vec4 q = uVP * vec4(iA.xyz, 1.0); gl_Position = q; float s = clamp(uPx * 0.185 / q.w, 1.5, 16.0); gl_PointSize = s; vK = vec2(s, fract(iA.x * 7.31 + iA.z * 3.17)); float f = exp(-distance(iA.xyz, uEye) * uHaze * 0.42); vC = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.50, 0.105), clamp(f * 1.7 - 0.12, 0.0, 1.0)) * iA.w * mix(0.8, 1.25, f); }`;
     const PTF = `in vec3 vC; flat in vec2 vK; out vec4 o; void main() {
@@ -1310,7 +1313,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       let z = D1 - push * (tall ? 3 : 6) + cr * (tall ? 3 : 7), y2 = 1.8 + cr * 2.1, h = (tall ? 0.3 : 0.235) - push * 0.02 + cr * 0.035, x = tall ? 0 : Math.sin(lin(p, 1.6, 5.6) * Math.PI * 2) * 2.2 * (1 - cr);
       z = mix(z, tall ? 55.4 : 54.9, dn) + up * 9 + few * 2.2;
       y2 = mix(y2, 1.8, dn) + up * 2.2 + few * 0.5 + last2 * 1.2;
-      h = mix(mix(h, 0.4, dn), tall ? 0.42 : 0.385, up) - last2 * 0.02;
+      h = mix(mix(h, 0.4, dn), tall ? 0.42 : 0.385, up) - last2 * 0.02 - 1.12 * sm5(p, ...B.tilt);
       x = mix(x, tall ? 0.5 : 0.25, dn);
       // Frame the speaker at the right of the photo, then center the whole screen.
       const room = Math.max(0,SW*.5-z*TAN*A);
@@ -1364,10 +1367,54 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
     };
     const slot = new Uint8Array(MAX2), vis = new Uint16Array(MAX2), count = new Uint32Array(64), at = new Uint32Array(65), put = new Uint32Array(64), WN = KINDS.length * 6, wCount = new Uint32Array(WN), wAt = new Uint32Array(WN + 1), wPut = new Uint32Array(WN);
     let info = {};
-    function draw(p, t, lean = 0, foot = 0, box = null) {
+    // The stones that make the first date. Each has a place on the numeral, seen through the camera
+    // of the dates scene. They are the number for the whole first day, and the camera then flies in between them.
+    const role = new Int16Array(CX.length);
+    let spots = null, places = null, placedFor = 0;
+    const flights = new Float32Array(64 * 32 * 4);
+    function castFive(A, k) {
+      if (placedFor !== A) {
+        placedFor = A;
+        const half = TAN * A, pick = [], r = rng(515), across = (j) => (CX[j] - cam.x) / (cam.z - CZ[j]);
+        for (let j = 0; j < CX.length; j++) {
+          const d = cam.z - CZ[j];
+          if (d < 3.2 || d > 48 || Math.abs(across(j)) > half * 0.92) continue;
+          if (j !== FIRST && d < cam.z - P0[1] && Math.abs(CX[j] - cam.x - (P0[0] - cam.x) / (cam.z - P0[1]) * d) < 1.5) continue;
+          pick.push(j);
+        }
+        pick.sort((a, b) => a === FIRST ? -1 : b === FIRST ? 1 : crowd[a].s - crowd[b].s);
+        pick.length = Math.min(pick.length, small ? 900 : 1880);
+        pick.sort((a, b) => across(a) - across(b));
+        // as many places as there are hands in sight: the fewer the stones, the larger they are
+        spots = fivePoints(pick.length, r).sort((a, b) => a[0] - b[0]).map((v) => [...v, r() - 0.5, r() - 0.5, r()]);
+        places = spots.map((v) => [0, 0, 1, 0, 0, v[4]]);
+        role.fill(-1);
+        spots.forEach((v, i) => role[pick[i]] = i);
+      }
+      const m = dayCamera(Math.max(0, k), A, small).VP, burst = sm(k, 0.225, 0.29), dive = sm(k, 0.198, 0.246), v = window.summitFive.pose(cw, ch);
+      spots.forEach(([x0, y0, z0, size, , glowed, ex, ey, ez], i) => {
+        // they open out round the camera as it comes through
+        const x = x0 + ex * 0.22 * burst, y = y0 + ey * 0.22 * burst, z = z0 + ez * 0.20 * burst, behind2 = m[3] * x + m[7] * y + m[11] * z + m[15], w = Math.max(0.05, behind2), T = places[i];
+        // first as the numeral stands, then on into the flight through it
+        const a = x0 * 5.71, b = y0 * 5.71, c = z0 * 5.71 + 4.4, on = v.at(a, b, c), D = 10 - 0.3 * (c - 4.4);
+        T[0] = mix(on[0], (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, dive);
+        T[1] = mix(on[1], (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, dive);
+        T[2] = mix(D, w * 5.5, dive);
+        T[3] = mix(size * 5.71 * v.unit * on[2] * 2 * TAN * D, size * 5.5 * clamp3((behind2 - 0.06) / 0.12), dive);
+        T[4] = glowed;
+      });
+    }
+    const wrap1 = (v) => v - Math.floor(v);
+    function draw(p, t, lean = 0, foot = 0, box = null, day2 = -1) {
       size();
       if (!W) return;
       look(p, t, lean);
+      if (p > B.rise) castFive(W / H, day2);
+      const assembling = p > 15 && p < 16.9 && window.summitFive.ready;
+      if (assembling) {
+        flights.fill(0);
+        window.summitFive.track(spots, flights);
+      }
       const c = cam, A = W / H, S2 = B.show, dissolveLead = 0.14, dissolveTail = 0.54;
       let i = 0;
       while (i < S2.length && p > S2[i] + dissolveTail) i++;
@@ -1453,7 +1500,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       let n = 0, nG = 0, nP = 0, nM = 0;
       count.fill(0);
       wCount.fill(0);
-      const gAt = 0, hAt = GEMS * 8;
+      const gAt = 0, hAt = GEMS * 8, up = 2 * c.h - 1, below = up < -1.1, rose = 0.85 * sm(day2, 0.205, 0.264);
       {
         const cx = c.x, cz = c.z, aisle = p > 7, toward = (P0[0] - cx) / dF, dim = p > B.black[1] ? 0.6 : 1;
         let stars = 0, most = 64 * level * level;
@@ -1525,7 +1572,9 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
           people[o + 2] = q.cs;
           people[o + 3] = q.ss;
           people[o + 4] = q.s;
-          people[o + 5] = bend ? -bend : li;
+          // The stone leaves the hand, nearest first, and takes its light with it.
+          const J = vis[i2], home = p > B.rise ? role[J] : -1, u = p > B.rise && lit > 0.01 ? clamp3((p - B.rise - (q.first ? 0 : 0.1 + 0.55 * clamp3(d / 45) + 0.5 * q.t)) / 2.65) : 0, away = u > 0 ? sm(u, 0, 0.55) : 0;
+          people[o + 5] = bend ? -bend : li * (1 - away);
           people[o + 6] = sway;
           people[o + 7] = q.dress;
           people[o + 8] = ca;
@@ -1546,13 +1595,57 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
             people[o + 12] = hx;
             people[o + 13] = hy;
             people[o + 14] = hz;
-            if (lit > 0.01) {
+            if (u > 0) {
+              const r1 = wrap1(q.s * 7.13 + q.t), r2 = wrap1(q.s * 3.71 + q.t * 5.3), r3 = wrap1(q.t * 9.7 + q.s), d0 = Math.max(0.5, c.z - hz), join = home < 0 ? 0 : sm5(u, 0.40, 1), a2 = away * away;
+              let sx = (hx - c.x) / (d0 * TAN * A), sy = (hy - c.y) / (d0 * TAN) + up;
+              sx = mix(sx, sx * 0.6 + (r1 - 0.5) * 1.0, a2);
+              sy = mix(sy, home < 0 ? -0.9 + 2.3 * r2 : -0.25 + 1.05 * r2, away);
+              let D = Math.exp(mix(Math.log(d0), Math.log(home < 0 ? 14 + 26 * r3 : 8 + 13 * r3), away));
+              if (home >= 0) {
+                const T = places[home], turn = Math.sin(Math.PI * join) * 0.16, ph = r3 * 6.28 + join * 4;
+                sx = mix(sx, T[0], join) + turn * Math.cos(ph) / A;
+                sy = mix(sy, T[1], join) + turn * Math.sin(ph);
+                D = mix(D, T[2], join);
+              }
+              const X3 = c.x + sx * D * TAN * A, Y3 = c.y + (sy - up) * D * TAN, Z3 = c.z - D;
+              if (home >= 0 && nG < GEMS) {
+                let growth = 0;
+                if (assembling) {
+                  // Each facet cluster follows its own hand until the last part of its flight.
+                  growth = sm(p, 15.05 + .54 * r1, 16.25 + .54 * r1) * sm(join, .45, .99);
+                  flights[4 * home] = sx;
+                  flights[4 * home + 1] = sy;
+                  flights[4 * home + 2] = growth;
+                  flights[4 * home + 3] = 1;
+                }
+                if (growth < 1) {
+                  const m = gAt + nG++ * 8;
+                  data[m] = X3;
+                  data[m + 1] = Y3;
+                  data[m + 2] = Z3;
+                  data[m + 3] = mix(mix(0.122 * (q.first ? 1.25 : 1), 0.17, away), places[home][3], join) * (1 - sm(growth, .12, 1));
+                  data[m + 4] = q.s;
+                  {
+                    const turn3 = (q.s * 6 + (1 - (1 - u) * (1 - u)) * (3 + 5 * r1)) % 6.2831853, lean3 = mix(away * 1.7 * (r2 - 0.5), places[home][5], join);
+                    data[m + 5] = turn3 + 8 * Math.round((lean3 + 3.2) * 400);
+                  }
+                  data[m + 6] = mix(mix(li, 0.95, away), places[home][4], join) * (1 + .48 * join * (1 - sm(day2, .16, .19)));
+                  data[m + 7] = away + rose;
+                }
+              } else {
+                const m = nM++ * 4;
+                mid[m] = X3;
+                mid[m + 1] = Y3;
+                mid[m + 2] = Z3;
+                mid[m + 3] = li * (0.45 + q.t) * (1 + 1.1 * U2.gold * (1 - away)) * (1 - sm(u, 0.45, 0.95));
+              }
+            } else if (lit > 0.01) {
               if (l === 3 || nG >= GEMS) {
                 const m = nM++ * 4;
                 mid[m] = hx;
                 mid[m + 1] = hy;
                 mid[m + 2] = hz;
-                mid[m + 3] = li * (0.45 + q.t);
+                mid[m + 3] = li * (0.45 + q.t) * (1 + 1.1 * U2.gold);
               } else {
                 const m = gAt + nG++ * 8;
                 data[m] = hx;
@@ -1594,7 +1687,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
       for (const [o, many] of [[gAt, nG], [hAt, nP]]) if (many) gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, data, o, many * 8);
       let tris = 0;
-      if (n) {
+      if (n && !below) {
         const suit = (o) => {
           g = use(o);
           gl.uniform4f(g.uFirst, P0[0] + 0.1, 2.08, P0[1], 0);
@@ -1632,10 +1725,10 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         gl.frontFace(gl.CCW);
         gl.disable(gl.CULL_FACE);
       }
-      behind();
+      if (up > -1.75) behind();
       if (nG) {
         g = use(P.gem);
-        gl.uniform4fv(g.uCut, CUT.flat());
+        gl.uniform4fv(g.uCut, CUT.flat()); gl.uniform1i(g.uTurns, p > 14 ? 2 : 3);
         gl.bindVertexArray(gemV);
         instAt(0);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, gemN, nG);
@@ -1660,11 +1753,11 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         gl.bufferData(gl.ARRAY_BUFFER, mid, gl.DYNAMIC_DRAW, 0, nM * 4);
         gl.drawArrays(gl.POINTS, 0, nM);
       }
-      if (rad > 20) {
+      if (rad > 20 && p < 15.6) {
         g = use(P.dots);
         gl.uniform1f(g.uR, rad);
         gl.uniform1f(g.uPx, H / (2 * TAN));
-        gl.uniform4f(g.uWave, wx, wa, 0, 0);
+        gl.uniform4f(g.uWave, wx, wa, sm(p, 12.5, 15.6), 0);
         gl.bindVertexArray(farP.v);
         gl.drawArrays(gl.POINTS, 0, NF);
       }
@@ -1676,7 +1769,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
       gl.bindVertexArray(quad);
-      const bloom = mix(0.1, 0.26, off) * sm(p, 0.3, 0.9);
+      const bloom = mix(0.1 - 0.03 * U2.gold, 0.26, off) * sm(p, 0.3, 0.9);
       let cur = chain[0].t;
       if (bloom > 0) {
         gl.useProgram(P.down.p);
@@ -1718,7 +1811,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       draw,
       // the first use of a program is slow on some machines: use each once before anyone is looking
       async warm() {
-        for (const p of [0, 3, 7.7, 9.4]) {
+        for (const p of [0, 3, 7.7, 9.4, 14.5]) {
           await calm();
           if (dead) break;
           draw(p, 1);
@@ -1800,7 +1893,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
       };
-      B = { show: [1.5, 2.35, 3.75, 4.6, 5.45], crane: [5.5, 7], black: [6.95, 7.2], one: 7.35, spread: [7.75, 9.7], sat: 9.75, sun: 10.25 };
+      B = { show: [1.5, 2.35, 3.75, 4.6, 5.45], crane: [5.5, 7], black: [6.95, 7.2], one: 7.35, spread: [7.75, 9.7], sat: 9.75, sun: 10.25, rise: 12.2, tilt: [12.95, 15.5] };
       P0 = [0.55, 50.4];
       LIGHTS = {
         wide: [[1.4787, 0.4893, 0.7111, 0.1777, 0.0305, 0.0728, 1.1884, 0.3955, 0.5262, 0.417, 0.1285, 0.2664, 1.458, 0.4436, 0.5557], [0.134, 0.0195, 0.1004, 0.3283, 0.1176, 0.3512, 0.1214, 0.012, 0.0643, 0.999, 0.3671, 0.8245, 1.2689, 0.5467, 0.9809], [1.1165, 0.1187, 0.4071, 0.8348, 0.0874, 0.3041, 0.6655, 0.0685, 0.2405, 0.299, 0.028, 0.1065, 0.1763, 0.0144, 0.061], [0.1447, 0.0235, 0.0595, 0.1182, 0.0142, 0.0429, 0.3145, 0.0927, 0.1468, 0.1154, 0.0104, 0.0425, 0.1132, 88e-4, 0.0434], [0.3266, 0.0513, 0.1151, 2.1081, 0.6383, 1.0415, 0.1889, 0.0302, 0.0809, 0.4087, 0.0694, 0.1407, 0.7656, 0.1693, 0.298], [0.1725, 0.0148, 0.0609, 1.0412, 0.3495, 0.6181, 0.1449, 0.0115, 0.0532, 3.7547, 1.4789, 2.3635, 0.2225, 0.0203, 0.0704]],
@@ -3806,18 +3899,78 @@ void main() {
       [1.32, ...by(0, 2, 1).slice(1).map((v, j) => v + [-0.35, -0.25, 0.1, 0, 0, 0, -0.05, 0][j])]
     ]);
   }
+  // true while the crystals of the night scene are the first number
+  let stoneFive = false;
+  let dayRoutes = null;
+  function dayCamera(k, aspect, small, dx = 0, dy = 0) {
+    init_days();
+    dayRoutes || (dayRoutes = [route(false), route(true)]);
+    const s = dayRoutes[small ? 1 : 0](k), eye = s.slice(0, 3);
+    eye[0] += dx;
+    eye[1] += dy;
+    return { eye, VP: mat4mul(new Float32Array(16), perspective(s[7] * Math.PI / 180, aspect, 0.03, 60), lookAt(eye, s.slice(3, 6), [Math.sin(s[6]), Math.cos(s[6]), 0])) };
+  }
+  // Places for stones on the crystal numeral of five.js, in its own coordinates over its height:
+  // along its edge, over its face and back along its sides.
+  function fivePoints(count, r) {
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "path"), n = 420, p = [], size = 0.0275 * Math.sqrt(2150 / count), out = [];
+    line.setAttribute("d", window.summitFive.outline);
+    const run = line.getTotalLength(), unit = (v) => [(v.x - 250) / 571, (350 - v.y) / 571];
+    let area = 0;
+    for (let i = 0; i < n; i++) p.push(unit(line.getPointAtLength(run * i / n)));
+    p.forEach((a, i) => {
+      const b = p[(i + 1) % n];
+      area += a[0] * b[1] - b[0] * a[1];
+    });
+    const hand = Math.sign(area), edge = (d) => {
+      const i = Math.floor(d * n) % n, a = p[i], b = p[(i + 1) % n], f = d * n - Math.floor(d * n), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, hand * (b[1] - a[1]) / l, -hand * (b[0] - a[0]) / l];
+    };
+    const within = (x, y) => {
+      let k = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) k = !k;
+      return k;
+    };
+    const rimN = Math.round(count * 0.22), sideN = Math.round(count * 0.42), out3 = (nx, ny, loose) => Math.atan2(-nx, ny) + (r() - 0.5) * loose;
+    for (let i = 0; i < rimN; i++) {
+      const [x, y, nx, ny] = edge((i + 0.5) / rimN);
+      out.push([x - nx * size * 0.42, y - ny * size * 0.42, 0, size * (0.62 + 0.34 * r()), out3(nx, ny, 0.9), 0.62 + 0.16 * r()]);
+    }
+    // the sides, where they can be seen, sinking into shadow
+    for (let i = 0, tries = 0; i < sideN && tries < sideN * 30; tries++) {
+      const [x, y, nx, ny] = edge(r()), z = -0.02 - 1.3 * Math.pow(r(), 1.4);
+      if (nx * 0.16 + ny * 0.03 < 0.01 && r() > 0.06) continue;
+      out.push([x - nx * size * 0.35, y - ny * size * 0.35, z, size * (0.95 + 0.75 * r()), out3(nx, ny, 1.1), 0.30 * Math.exp(z * 2.4) * (0.7 + 0.6 * r())]);
+      i++;
+    }
+    // over the face, each new stone goes where there is most room
+    while (out.length < count) {
+      let best = null, most = -1;
+      for (let q = 0; q < 7; ) {
+        const x = (r() - 0.5) * 0.7, y = (r() - 0.5) * 1.02;
+        if (!within(x, y)) continue;
+        q++;
+        let room = 9;
+        for (const o of out) if (o[2] > -0.04) room = Math.min(room, (o[0] - x) ** 2 + (o[1] - y) ** 2);
+        if (room > most) most = room, best = [x, y];
+      }
+      out.push([...best, -0.012 - 0.018 * r(), size * (0.95 + 0.75 * r()), (r() - 0.5) * 6.2, 0.25 + 0.27 * r()]);
+    }
+    return out;
+  }
   function createDays(G, kit) {
     const { gl } = G, { solid: solid2, wake, head, rush, rushVa, count, empty } = kit, body = mesh(G, DAYS2);
     const part = new Float32Array(52), off = new Float32Array(39), spin = new Float32Array(52), way2 = new Float32Array(9), VP = new Float32Array(16), trail = new Float32Array((TAIL + 1) * 3);
-    const routes = [route(false), route(true)];
+    const lit = () => !document.documentElement.classList.contains("unlit");
     return {
-      day: (k) => k > -0.12 && k < K.a1 + 0.035 ? 0 : k > K.b0 - 0.035 && k < K.b1 + 0.035 ? 1 : k > K.c0 - 0.035 ? 2 : -1,
+      day: (k) => k > (lit() ? -0.012 : -0.12) && k < K.a1 + 0.035 ? 0 : k > K.b0 - 0.035 && k < K.b1 + 0.035 ? 1 : k > K.c0 - 0.035 ? 2 : -1,
       draw({ k, dy, view, aspect, turn, small, tex, time, ptr }) {
-        const s = routes[small ? 1 : 0](k), eye = s.slice(0, 3), at = s.slice(3, 6);
+        // The crystals stand in for the first number, so this camera must not stray from theirs.
+        const held = lit(), still = held ? Math.max(0, k) : k, sway = held ? smooth(k, 0.28, 0.34) : 1;
+        if (held) dy = Math.min(0, dy);
         const through = (a, b) => smooth(k, a - 0.055, a - 5e-3) * (1 - smooth(k, b - 0.015, b + 0.03)), inside = Math.max(through(K.in1, K.out1), through(K.in2, K.out2));
-        eye[0] += ptr[0] * 0.1 * (1 - inside);
-        eye[1] -= ptr[1] * 0.07 * (1 - inside);
-        mat4mul(VP, perspective(s[7] * Math.PI / 180, aspect, 0.03, 60), lookAt(eye, at, [Math.sin(s[6]), Math.cos(s[6]), 0]));
+        const seen3 = dayCamera(still, aspect, small, ptr[0] * 0.1 * (1 - inside) * sway, -ptr[1] * 0.07 * (1 - inside) * sway), eye = seen3.eye;
+        VP.set(seen3.VP);
         for (let c = 0; c < 4; c++) VP[c * 4 + 1] -= 2 * dy * VP[c * 4 + 3];
         off.fill(0);
         for (let i = 0; i < 3; i++) {
@@ -3834,7 +3987,7 @@ void main() {
         gl.enable(gl.CULL_FACE);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        solid2.use({ uVP: VP, uPart: part, uOff: off, uSpin: spin, uWave: [0, 0], uWay: way2, uSun: [0, 0, 0, 0], uBars: 1.25, uIn: inside, uBev: 0.022, uT: tex, uFace: [1, 0.965, 0.98, 1], uEye: eye, uSpark: [...L, mix2(0.42, 1.2, inside)], uTurn: turn, uFlat: 0, uTime: time * 0.35 + k * 6, uPulse: 0.8, uFade: 7.5 });
+        solid2.use({ uVP: VP, uPart: part, uOff: off, uSpin: spin, uWave: [0, 0], uWay: way2, uSun: [0, 0, 0, 0], uBars: 1.25, uIn: inside, uBev: 0.022, uT: tex, uFace: stoneFive && k < 0.33 ? [0.62, 0.012, 0.19, 1] : [1, 0.965, 0.98, 1], uEye: eye, uSpark: [...L, mix2(0.42, 1.2, inside)], uTurn: turn, uFlat: 0, uTime: time * 0.35 + k * 6, uPulse: 0.8, uFade: 7.5 });
         gl.bindVertexArray(body.va);
         gl.drawArrays(gl.TRIANGLES, 0, body.count);
         gl.disable(gl.CULL_FACE);
@@ -5144,8 +5297,8 @@ ${view[0]} x ${view[1]}`;
       }
       const r = el.getBoundingClientRect();
       H = pin.offsetHeight;
-      top = r.top + scrollY + 1.1*H;
-      unit = Math.max(1, (r.height - 2.1*H) / LAST);
+      top = r.top + scrollY + 1.1*H;   // and .85*H at the end, held over the first day
+      unit = Math.max(1, (r.height - 2.95*H) / LAST);
       if (shape2 && scene) turned2(scene);
     }
     function turned2(old) {
@@ -5275,11 +5428,14 @@ ${view[0]} x ${view[1]}`;
       get p() {
         return p;
       },
+      get unit() {
+        return unit;
+      },
       point(x) {
         leanTo = clamp2(x * 2 - 1, -1, 1);
       },
       // returns true while the picture covers the whole screen
-      frame(t, dt, y2) {
+      frame(t, dt, y2, day2, covered) {
         if (Math.abs(y2 - y0) < 0.5) still += dt;
         else still = 0;
         y0 = y2;
@@ -5288,7 +5444,7 @@ ${view[0]} x ${view[1]}`;
           begin = null;
         }
         if (waiting.length && (still > 60 || t - waiting[0].at > waiting[0].wait || y2 > top - 2 * H)) waiting.shift().r();
-        const at = (y2 - top) / unit, inside = y2 >= top - .62*H && y2 < top + unit * LAST + H;
+        const at = (y2 - top) / unit, inside = y2 >= top - .62*H && y2 < top + unit * LAST + .84*H;
         const goal = clamp2(at, 0, LAST), far = Math.abs(goal - p) > 1.2 || !on;
         p = far ? goal : p + (goal - p) * (1 - Math.exp(-Math.min(dt, 60) / 70));
         if (Math.abs(goal - p) < 5e-4) p = goal;
@@ -5296,7 +5452,7 @@ ${view[0]} x ${view[1]}`;
           const k2 = inside && p >= b.from && p < b.to;
           if (k2 !== b.on) b.n.classList.toggle("is-on", b.on = k2);
         }
-        const k = Math.round(clamp2((p - 8.7) / 0.9) * 500) / 500, lift = Math.round(Math.max(0, y2 - top - unit * LAST + H));
+        const k = Math.round(clamp2((p - 8.7) / 0.9) * 500) / 500, lift = Math.round(sm2((p - 12.2) / 1.6) * 1000) / 1000;
         if (k !== shownK) {
           shownK = k;
           title.style.setProperty("--k", k);
@@ -5304,17 +5460,23 @@ ${view[0]} x ${view[1]}`;
         }
         if (lift !== liftY && inside) {
           liftY = lift;
-          words.style.transform = lift ? `translateY(${-lift}px)` : "";
-          foot = clamp2((lift / H - 0.5) * 2);
+          words.style.transform = lift ? `translateY(${-lift * 62}svh)` : "";
+          words.style.opacity = lift ? 1 - sm2(lift * 1.25) : "";
+          words.style.visibility = lift > 0.99 ? "hidden" : "";
         }
+        // the still of the hall stands in for the hall only
+        const still2 = p > 6.5 ? "none" : "";
+        if (pin.style.backgroundImage !== still2) pin.style.backgroundImage = still2;
         if (!scene || !inside) {
           show(false);
           if (!waiting.length) resting(dt);
           return false;
         }
+        // the finished numeral stands in front: nothing here can be seen
+        if (covered) return true;
         t0 || (t0 = t);
         lean += (leanTo - lean) * (1 - Math.exp(-dt / 300));
-        scene.draw(p, (t - t0) / 1e3 + 4, lean, foot, box);
+        scene.draw(p, (t - t0) / 1e3 + 4, lean, foot, box, day2);
         show(true);
         if (!far) govern(dt);
         return y2 <= top + unit * LAST;
@@ -5332,7 +5494,7 @@ ${view[0]} x ${view[1]}`;
     };
   }
 
-const LAST=12.6,clamp2=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),jump=top=>scrollTo({top,behavior:'instant'});
+const LAST=17,clamp2=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sm2=v=>{const x=clamp2(v);return x*x*(3-2*x)},jump=top=>scrollTo({top,behavior:'instant'});
 const siteFetch=(...args)=>fetch(...args);
 const root=document.documentElement, get=s=>document.querySelector(s);
 const canvas=get('[data-stage]'),crowd=get('.night'),finale=get('.finale'),say=get('[data-say]');
@@ -5344,13 +5506,14 @@ document.addEventListener('click',e=>{
  const row=get('.event-list [data-site="'+link.dataset.programme+'"]');
  if(row){e.preventDefault();window.summitProgramme(row)}
 },true);
+const five=window.summitFive;
 let stage,night,stopped=false,prev=0,y0=0,bounds=[];
 function fallback(error){
  if(stopped)return;
  stopped=true;
  root.classList.remove('gl','live','told');
  crowd.style.opacity='';say.removeAttribute('style');canvas.style.display='none';
- night?.lose();stage?.lose();
+ five.frame(0,0,0);night?.lose();stage?.lose();
  if(error)console.warn('Static chapters enabled',error);
 }
 function measure(){
@@ -5373,19 +5536,30 @@ function tick(t){
  const y=scrollY,h=innerHeight,dt=Math.min(75,t-prev||16);
  const ease=v=>{const x=clamp2(v);return x*x*(3-2*x)};
  const [start,end]=bounds[1], dateTop=stage.P.days.y;
- // Blend the last field of lights into the first date. The outer canvases
- // remain full-bleed so no hard mask edge moves across the viewport.
- const dissolve=ease((y-dateTop+.82*h)/(.78*h));
- const dates=dissolve*ease((bounds[0][1]-y-.08*h)/(.86*h));
+ // The crystals are the first number. The solid scene takes over only as the
+ // camera flies in between them; without them it takes over as the day begins.
+ const forming=!root.classList.contains('unlit'),unit=night?.unit||h/2,set=stoneFive=!!night?.scene;
+ const dayK=(y-dateTop)/stage.P.daysRun;
+ const dissolve=!forming?ease((y-dateTop+.82*h)/(.78*h)):set?ease((dayK-.262)/.034):ease((y-dateTop+.68*unit)/(.6*unit));
+ const under=!forming?dissolve:set?ease((dayK-.2)/.03):ease((y-dateTop+.95*unit)/(.2*unit));
+ days[0]?.closest('.days').style.setProperty('--come',forming?ease((y-dateTop+.1*unit)/(.3*unit)):1);
+ const dates=under*ease((bounds[0][1]-y-.08*h)/(.86*h));
  const hall=ease((y-start+.89*h)/(.95*h))*ease((end-y-.15*h)/(.95*h));
- const opacity=Math.max(dates,hall);
+ // once the three crystal numerals have loaded, the days are a journey through them and the solid scene is not needed
+ const riding=forming&&night?five.riding:0;
+ const opacity=Math.max(riding===1?0:dates,hall);
  canvas.style.opacity=opacity;
  const progress=y/Math.max(1,stage.P.hero.h);
- const forming=!root.classList.contains('unlit');
  const photoMix=forming?ease((progress-.6)/.5):1;
  crowd.style.opacity=photoMix*(1-dissolve);
 
- night?.frame(t,dt,y);
+ night?.frame(t,dt,y,dayK,five.cover);
+ // the crystals settle into the amber 5; from there the camera goes through it to the 6, and through that to the 7
+ if(forming&&night){
+ const at=night.p;
+ if(at>.5||dayK>-1&&dayK<1)five.load();
+ five.frame(dt,ease((at-15.05)/1.8),dayK,Math.max(1-ease((dayK-.186)/.02),riding)*(dayK>1?dates:1),Math.max(0,y-dateTop-stage.P.daysRun));
+ }else five.frame(dt,0,0);
  stage.veil(opacity<.001);
  stage.frame(t,dt,y,(y-y0)/h/Math.max(.008,dt/1000)*.12);
  if(stage.live)root.classList.add('live');

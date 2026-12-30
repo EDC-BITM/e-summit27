@@ -14,6 +14,7 @@ import { Footer } from "@/components/summit/Footer";
 // The scroll and WebGL controllers share document state. Load them in order
 // after hydration and only once per document, including in React Strict Mode.
 const controllers = [
+  "five",
   "chapters",
   "surface",
   "optics",
