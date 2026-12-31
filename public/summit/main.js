@@ -118,7 +118,7 @@
     const venue=document.createElement('span');
     venue.className='room mono';
     venue.textContent=guide.name(row.dataset.site)+' · Proposed';
-    summary.after(venue);
+    row.querySelector('.event-foot').prepend(venue);
     row.addEventListener('toggle',()=>{
       if(row.hidden)return;
       if(row.open){

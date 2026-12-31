@@ -840,6 +840,59 @@ function campusGuide(wrap,reduce,choose){
       g.restore();
     }
   }
+  // While an event is open the campus goes dark around its venue. The dark sheet is cut to the
+  // outline of the buildings, and whatever stands in front of them covers the opening again.
+  const sheet=document.createElement('canvas'),sheetCtx=sheet.getContext('2d');
+  const lit=Object.fromEntries(keys.map(k=>[k,0]));
+  let dim=0,sheetKey='',venues=null;
+  function outline({x,y,w,d,z}){
+    const a=x-w/2,b=x+w/2,c=y-d/2,e=y+d/2;
+    sheetCtx.beginPath();
+    for(const p of [[a,c,z],[b,c,z],[b,c,0],[b,e,0],[a,e,0],[a,e,z]])sheetCtx.lineTo(...point(project(...p)));
+    sheetCtx.closePath();
+  }
+  function findVenues(){
+    const depth=b=>b.main?0:b.x*sn+b.y*cs;
+    venues={};
+    for(const k of keys){
+      const [,x,y]=sites[k];
+      const own=k==='lawn'?[{x:0,y:-93,w:44,d:134,z:0}]:
+        scene.blocks.filter(b=>b.type>0&&(k==='main'?b.main:!b.main&&hypot(b.x-x,b.y-y)<16));
+      const near=k==='lawn'?-60:max(...own.map(depth));
+      venues[k]={own,front:scene.blocks.filter(b=>!own.includes(b)&&depth(b)>near&&hypot(b.x-x,b.y-y)<95)};
+    }
+  }
+  function fadeVenues(dt){
+    const ease=(v,to)=>reduce.matches||abs(to-v)<.004?to:v+(to-v)*(1-exp(-6*dt));
+    dim=ease(dim,current?1:0);
+    // the last venue stays lit until the rest of the campus is back
+    for(const k of keys)lit[k]=ease(lit[k],k===current||!current&&dim>.02&&lit[k]>.5?1:0);
+  }
+  function spotlight(alpha){
+    if(!scene||dim<.004||alpha<=0)return;
+    if(!venues)findVenues();
+    const open=keys.filter(k=>lit[k]>.004),key=[w,h,...view,...open.map(k=>k+lit[k])].join('/');
+    if(sheetKey!==key){
+      sheetKey=key;
+      const k=min(1,900/max(w,h)),c=sheetCtx;
+      if(sheet.width!==round(w*k)||sheet.height!==round(h*k)){sheet.width=round(w*k);sheet.height=round(h*k)}
+      c.setTransform(k,0,0,k,0,0);
+      c.globalAlpha=1;c.globalCompositeOperation='source-over';c.clearRect(0,0,w,h);
+      c.fillStyle='#070309';c.fillRect(0,0,w,h);
+      for(const id of open){
+        c.globalCompositeOperation='destination-out';c.globalAlpha=lit[id];
+        for(const b of venues[id].own){outline(b);c.fill()}
+        c.globalCompositeOperation='source-over';c.globalAlpha=1;
+        for(const b of venues[id].front){outline(b);c.fill()}
+        // a little of the light falls on the ground around it
+        const [x,y]=point(pin(id,false)),r=46*base*view[2],glow=c.createRadialGradient(x,y,0,x,y,r);
+        glow.addColorStop(0,'#0008');glow.addColorStop(1,'#0000');
+        c.globalCompositeOperation='destination-out';c.globalAlpha=lit[id];
+        c.fillStyle=glow;c.fillRect(x-r,y-r,r*2,r*2);c.fillStyle='#070309';
+      }
+    }
+    g.globalAlpha=.68*dim*alpha;g.drawImage(sheet,0,0,w,h);g.globalAlpha=1;
+  }
   let paintedFlyover=false;
   function draw(){
     const t=approach?.t??1;
@@ -877,6 +930,7 @@ function campusGuide(wrap,reduce,choose){
     }
     towerLight(t,lens);
     if(!plate||t<.695)return;
+    spotlight(smooth((t-.899)/.094));
     const progress=smooth((t-.695)/.26);
     const trace=!approach&&scouting&&allowed.includes(scouting)&&scouting!==current;
     const id=trace?scouting:(current||'main'),route=paths[id];
@@ -931,7 +985,7 @@ function campusGuide(wrap,reduce,choose){
         try{paintLabels()}finally{g=live}
         cachedTargets=targets;labelKey=key;
       }else targets=cachedTargets;
-      g.drawImage(callouts,0,0,w,h);
+      g.globalAlpha=1-.5*dim;g.drawImage(callouts,0,0,w,h);g.globalAlpha=1;
     }
     if(!current||t<.89)return;
     const [x,y]=point(pin(current)),[fx,fy]=point(pin(current,false));
@@ -1039,6 +1093,7 @@ function campusGuide(wrap,reduce,choose){
     particle+=(+dots-particle)*(reduce.matches?1:1-exp(-8*dt));
     if(abs(particle-(+dots))<.002)particle=+dots;
     heat+=(hover-heat)*(reduce.matches?1:1-exp(-8*dt));
+    fadeVenues(dt);
     if(!reduce.matches){clock+=dt;ripple+=dt;routeTime+=dt}else routeTime=2;
     draw(now);
     if(!reduce.matches||flight)wake();

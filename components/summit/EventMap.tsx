@@ -1,3 +1,6 @@
+/* eslint-disable @next/next/no-img-element */
+import { registerFor } from "./register-link";
+
 export function EventMap() {
   return (
     <>
@@ -127,87 +130,239 @@ export function EventMap() {
                   <span>Build-a-thon</span>
                   <small>Flagship</small>
                 </summary>
-                <p>
-                  Twenty teams get the same problem and 36 hours to build a
-                  working product. Demo it live, show who would use it and defend
-                  your market case. The top three teams win cash prizes.
-                </p>
+                <div className="event-card">
+                  <p>
+                    Twenty teams get the same problem and 36 hours to build a
+                    working product. Demo it live, show who would use it and defend
+                    your market case. The top three teams win cash prizes.
+                  </p>
+                  <img
+                    src="/summit/assets/lineup-0.webp"
+                    width="820"
+                    height="820"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="event-foot">
+                    <a
+                      className="event-join mono"
+                      href={registerFor("Build-a-thon")}
+                      aria-label="Register for Build-a-thon"
+                    >
+                      Register <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
               </details>
               <details data-kind="flagship" name="event" data-site="gp">
                 <summary>
                   <span>Investor’s Summit</span>
                   <small>Flagship</small>
                 </summary>
-                <p>
-                  Pitch your startup to angel investors and venture capitalists.
-                  Get direct feedback on your product, market and next steps.
-                  Funding decisions rest with individual investors.
-                </p>
+                <div className="event-card">
+                  <p>
+                    Pitch your startup to angel investors and venture capitalists.
+                    Get direct feedback on your product, market and next steps.
+                    Funding decisions rest with individual investors.
+                  </p>
+                  <img
+                    src="/summit/assets/lineup-1.webp"
+                    width="820"
+                    height="820"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="event-foot">
+                    <a
+                      className="event-join mono"
+                      href={registerFor("Investor’s Summit")}
+                      aria-label="Register for Investor’s Summit"
+                    >
+                      Register <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
               </details>
               <details data-kind="formal" name="event" data-site="lh1">
                 <summary>
                   <span>Intelligent Investor</span>
                   <small>Formal</small>
                 </summary>
-                <p>
-                  Run a virtual portfolio through changing market conditions. Read
-                  the trends, choose your positions and decide when to change
-                  course.
-                </p>
+                <div className="event-card">
+                  <p>
+                    Run a virtual portfolio through changing market conditions. Read
+                    the trends, choose your positions and decide when to change
+                    course.
+                  </p>
+                  <img
+                    src="/summit/assets/lineup-2.webp"
+                    width="820"
+                    height="820"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="event-foot">
+                    <a
+                      className="event-join mono"
+                      href={registerFor("Intelligent Investor")}
+                      aria-label="Register for Intelligent Investor"
+                    >
+                      Register <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
               </details>
               <details data-kind="formal" name="event" data-site="cat">
                 <summary>
                   <span>B-Plan</span>
                   <small>Formal</small>
                 </summary>
-                <p>
-                  Turn a startup idea into a business plan with guidance from
-                  industry mentors. Research your customers and show how your
-                  venture can earn enough to grow.
-                </p>
+                <div className="event-card">
+                  <p>
+                    Turn a startup idea into a business plan with guidance from
+                    industry mentors. Research your customers and show how your
+                    venture can earn enough to grow.
+                  </p>
+                  <img
+                    src="/summit/assets/lineup-3.webp"
+                    width="820"
+                    height="820"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="event-foot">
+                    <a
+                      className="event-join mono"
+                      href={registerFor("B-Plan")}
+                      aria-label="Register for B-Plan"
+                    >
+                      Register <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
               </details>
               <details data-kind="formal" name="event" data-site="lh3">
                 <summary>
                   <span>Reverse Shark Tank</span>
                   <small>Formal</small>
                 </summary>
-                <p>
-                  Take the investor’s seat. Bid for stakes in real companies
-                  using virtual capital as new economic scenarios unfold. The
-                  final value of your portfolio decides the result.
-                </p>
+                <div className="event-card">
+                  <p>
+                    Take the investor’s seat. Bid for stakes in real companies
+                    using virtual capital as new economic scenarios unfold. The
+                    final value of your portfolio decides the result.
+                  </p>
+                  <img
+                    src="/summit/assets/lineup-4.webp"
+                    width="820"
+                    height="820"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="event-foot">
+                    <a
+                      className="event-join mono"
+                      href={registerFor("Reverse Shark Tank")}
+                      aria-label="Register for Reverse Shark Tank"
+                    >
+                      Register <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
               </details>
               <details data-kind="informal" name="event" data-site="main">
                 <summary>
                   <span>UI/UX Arena</span>
                   <small>Informal</small>
                 </summary>
-                <p>
-                  Work through a design problem with GDG Ranchi. Map what a user
-                  needs, prototype an interface and show how your design makes the
-                  task easier.
-                </p>
+                <div className="event-card">
+                  <p>
+                    Work through a design problem with GDG Ranchi. Map what a user
+                    needs, prototype an interface and show how your design makes the
+                    task easier.
+                  </p>
+                  <img
+                    src="/summit/assets/lineup-5.webp"
+                    width="820"
+                    height="820"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="event-foot">
+                    <a
+                      className="event-join mono"
+                      href={registerFor("UI/UX Arena")}
+                      aria-label="Register for UI/UX Arena"
+                    >
+                      Register <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
               </details>
               <details data-kind="informal" name="event" data-site="sac">
                 <summary>
                   <span>Ad Venture</span>
                   <small>Informal</small>
                 </summary>
-                <p>
-                  Give a brand its identity. Create a logo and tagline, then make
-                  a video ad that brings the campaign to life.
-                </p>
+                <div className="event-card">
+                  <p>
+                    Give a brand its identity. Create a logo and tagline, then make
+                    a video ad that brings the campaign to life.
+                  </p>
+                  <img
+                    src="/summit/assets/lineup-6.webp"
+                    width="820"
+                    height="820"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="event-foot">
+                    <a
+                      className="event-join mono"
+                      href={registerFor("Ad Venture")}
+                      aria-label="Register for Ad Venture"
+                    >
+                      Register <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
               </details>
               <details data-kind="informal" name="event" data-site="lawn">
                 <summary>
                   <span>IPL Auction</span>
                   <small>Informal</small>
                 </summary>
-                <p>
-                  Build a cricket squad from a player catalogue with a fixed
-                  budget. Weigh a marquee signing against the points you could
-                  earn by building a more balanced side.
-                </p>
+                <div className="event-card">
+                  <p>
+                    Build a cricket squad from a player catalogue with a fixed
+                    budget. Weigh a marquee signing against the points you could
+                    earn by building a more balanced side.
+                  </p>
+                  <img
+                    src="/summit/assets/lineup-7.webp"
+                    width="820"
+                    height="820"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="event-foot">
+                    <a
+                      className="event-join mono"
+                      href={registerFor("IPL Auction")}
+                      aria-label="Register for IPL Auction"
+                    >
+                      Register <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
               </details>
             </div>
           </div>
