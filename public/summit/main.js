@@ -99,9 +99,9 @@
     checkScroll=requestAnimationFrame(()=>{
       if(!row.open||row.hidden)return;
       const box=row.getBoundingClientRect();
-      const header=innerHeight>550&&innerWidth<=800?map.offsetHeight+94:92;
+      const header=92;
       const detailY=Math.min(box.top-header,Math.max(0,box.bottom-innerHeight+20));
-      const dy=jumping?Math.max(select('#events').getBoundingClientRect().top-46,detailY):detailY;
+      const dy=jumping?Math.max(select('#events').getBoundingClientRect().bottom-select('.events-frame').offsetHeight-select('.events-exit').offsetHeight,detailY):detailY;
       if(jumping)row.querySelector('summary').focus({preventScroll:true});
       if(Math.abs(dy)<=1)return;
       if(jumping&&!reduced.matches&&window.summitNav.flyToEvent?.(dy))return;
@@ -118,7 +118,7 @@
     const venue=document.createElement('span');
     venue.className='room mono';
     venue.textContent=guide.name(row.dataset.site)+' · Proposed';
-    summary.after(venue);
+    row.querySelector('.event-foot').prepend(venue);
     row.addEventListener('toggle',()=>{
       if(row.hidden)return;
       if(row.open){

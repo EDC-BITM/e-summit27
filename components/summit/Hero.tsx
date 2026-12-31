@@ -1,4 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
+import { registerLink } from "./register-link";
+
 export function Hero() {
   return (
     <>
@@ -67,7 +69,7 @@ export function Hero() {
                   <path d="M10 2v10m-4-4 4 4 4-4M3 12v4.8h14V12" />
                 </svg>
               </a>
-              <a className="brochure mono" href="#register">
+              <a className="brochure mono" href={registerLink}>
                 Register
                 <svg
                   viewBox="0 0 20 20"

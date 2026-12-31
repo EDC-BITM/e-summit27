@@ -17,6 +17,8 @@
 
   const headlines=[];
   const memory=new Map();
+  const frameOfEvents=get('.events-frame'),leaving=get('.events-exit');
+  let over=0;
   let enabled=false,w=0,h=0,heroHeight=0,limit=0,marks=[];
   let y=0,previous=0,clock=0,velocity=0;
   let mouseX=0,mouseY=0,px=0,py=0;
@@ -30,7 +32,8 @@
   function invalidate(){reflow=true;schedule()}
   function offset(el,key){
     let n=0;
-    while(el){n+=el[key];el=el.offsetParent}
+    // the events frame is pinned while the camera comes down: count it where it comes to rest
+    while(el){n+=el===frameOfEvents&&key==='offsetTop'?events.offsetHeight-el.offsetHeight-leaving.offsetHeight:el[key];el=el.offsetParent}
     return n;
   }
   // Measure only when the layout changes. Transforming a heading never feeds
@@ -58,18 +61,43 @@
   const mix=(a,b,t)=>a+(b-a)*t;
   function plan(){
     const stacked=w<=800;
-    const my=top(stage)+panel.offsetTop+panel.offsetHeight*.5;
-    const mx=left(stage)+(stacked?(stage.offsetWidth-guide.offsetWidth)*.5:0)+panel.offsetLeft+panel.offsetWidth*.5;
-    const end=top(events)-max(32,92-h*.048);
+    const my=top(panel)+panel.offsetHeight*.5;
+    const mx=left(panel)+panel.offsetWidth*.5;
+    const landing=root.classList.contains('landing');
+    const end=top(frameOfEvents);
     const start=end-h*.79;
     const seam=top(stage)+stage.offsetHeight;
+    // a frame taller than the screen (small phones, an open row) is read to its end before it holds
+    over=max(0,frameOfEvents.offsetHeight-h);
+    frameOfEvents.style.setProperty('--pin',-over+'px');
     geometry={stacked,mx,my,start,end,seam,mapW:panel.offsetWidth,mapH:panel.offsetHeight};
     lastT=-1;
-    hall.fit({w,h,top,events,stage,guide,panel,mx,end,seam,budget});
+    // From the last date to the open map. The number's camera needs to know where the map will be.
+    // Without room for that (a direct link, say) the map simply has the campus behind it.
+    window.summitDescent={landing,from:top(events)-h,to:end-h*.2,end,over,x:mx,y:my-end};
+    hall.fit({w,h,top,events,stage,guide,panel,mx,my,end,over,seam,budget});
   }
   let travel=-1,lastScroll=-1;
   function shot(dt,initial){
-    const {mx,my,start,end,stacked,mapW,mapH}=geometry;
+    const {start,end}=geometry;
+    const down=window.summitDescent;
+    if(down?.landing){
+      // The number's canvas lies over the whole frame and hands it over by fading.
+      const v=clamp((y-down.from)/(down.to-down.from)),open=v>.9,shown=smooth(.80,.97,v);
+      travel=-1;
+      if(y<=end)window.venueMap?.pause(v<.7);
+      panel.style.opacity=panel.style.transform='';
+      guide.style.removeProperty('--controls');guide.style.removeProperty('--light');
+      guide.classList.toggle('flying',!open);
+      // the names, the heading and the programme settle onto the campus the camera has just opened
+      frameOfEvents.style.opacity=shown===1?'':shown;
+      list.style.translate=shown===1?'':'0 '+(1-shown)*34+'px';
+      banner.style.opacity=list.style.opacity='';
+      frameOfEvents.style.translate=over&&y<end+over?'0 '+(over-max(0,y-end))+'px':'';
+      frameOfEvents.style.pointerEvents=open?'':'none';
+      return;
+    }
+    frameOfEvents.style.pointerEvents=frameOfEvents.style.translate='';
     const raw=clamp((y-start)/(end-start));
     // Smooth only the camera. Page position, focus and anchor scrolling stay
     // native. Limit lag on large trackpad flicks and keyboard navigation.
@@ -81,10 +109,10 @@
     const t=travel;
     if(t===lastT&&t===raw&&(lastScroll===y||t===0||t===1))return;
     lastT=t;lastScroll=y;
+    frameOfEvents.style.opacity='';
     // Let the map settle into its natural position as the final date leaves.
     const reveal=smooth(.02,.95,t);
     panel.style.opacity=reveal;
-    panel.style.transform=t<1?'translateY('+((1-reveal)*-h*.09)+'px) scale('+(1+(1-reveal)*.14)+')':'';
     guide.style.setProperty('--controls',smooth(.47,.96,t));
     guide.style.setProperty('--light',reveal);
     guide.classList.toggle('flying',t<.7);
@@ -101,6 +129,8 @@
     }
     panel.style.opacity=eventTitle.style.opacity=panel.style.transform='';
     guide.classList.remove('flying');
+    frameOfEvents.style.pointerEvents=frameOfEvents.style.translate=frameOfEvents.style.opacity='';
+    frameOfEvents.style.removeProperty('--pin');
     window.venueMap?.fly(null);
     hall.reset();
   }
@@ -133,7 +163,7 @@
   function addClip(selector,kind){
     all(selector).forEach((el,i)=>{
       save(el);
-      clips.push({el,kind,i,onstage:!!el.closest('#speakers')});
+      clips.push({el,kind,i,pinned:!!el.closest('#events'),onstage:!!el.closest('#speakers')});
     });
   }
   function heading(el,kind){
@@ -179,17 +209,19 @@
     addClip('.foot','bottom');
   }
 
+  // the scroll position as the events see it: they stop moving once they have been read
+  const held=()=>geometry?min(y,geometry.end+over):y;
   function drawClip(c){
     if(c.disabled)return;
     const {el,kind,i}=c;
-    const u=(c.mid-(c.onstage?hall.stageY:y))/h;
+    const u=(c.mid-(c.onstage?hall.stageY:c.pinned?held():y))/h;
     if(u>1.64||u<-.72)return;
     if(c.last===u&&c.speed===velocity&&c.focus===lastFocus&&!reflow)return;
     c.last=u;c.speed=velocity;c.focus=lastFocus;
     const tall=min(.4,c.height/h*.43);
     const screen=(u-.5)/(1+2*tall)+.5;
     const incoming=smooth(.822,1.053,screen);
-    const outgoing=smooth(.155,-.068,screen);
+    const outgoing=c.pinned?smooth(-.02,-.2,screen):smooth(.155,-.068,screen);
     const edge=max(incoming,outgoing);
     const drive=incoming-outgoing;
     const speed=abs(velocity);
@@ -228,12 +260,12 @@
   function drawLine(line){
     if(line.disabled)return;
     const {el,kind,letters}=line;
-    const u=(line.mid-(el.id==='speakers-h'?hall.stageY:y))/h;
+    const u=(line.mid-(el.id==='speakers-h'?hall.stageY:el.id==='events-h'?held():y))/h;
     if(u>1.22||u<-.22)return;
     const atEnd=1-smooth(0,.28,(limit-y)/h);
     const venue=el.id==='venue-h';
     const incoming=kind==='mail'?smooth(.707,1.048,u)*(1-atEnd):smooth(venue?.761:.754,1.055,u);
-    const outgoing=smooth(.183,-.04,u);
+    const outgoing=el.id==='events-h'?smooth(-.02,-.2,u):smooth(.183,-.04,u);
     const edge=max(incoming,outgoing);
     const drive=incoming-outgoing;
     const v=velocity*edge;
@@ -332,7 +364,7 @@
     const lastVelocity=velocity;
     velocity=follow(velocity,speed,9.6,dt);
     const moving=initial||old!==y;
-    if(stories.draw(y,now,dt,budget.busy,moving))settling=true;
+    if(moving)stories.gallery(y);
     if(!initial&&moving&&lastVelocity!==0)budget.sample(dt);
     const scrolling=moving||velocity!==0||lastVelocity!==0;
     const wasX=px,wasY=py;
@@ -344,7 +376,7 @@
 
     if(moving||travel>0&&travel<1)shot(dt,initial);
     if((moving||hall.settling)&&hall.draw(y,dt,initial))settling=true;
-    if(motion&&!stories.opaque&&!hall.opaque&&(scrolling||pointing)){
+    if(motion&&!hall.opaque&&(scrolling||pointing)){
       const amount=smooth(.49,1.04,y/heroHeight);
       if(scrolling)layer.style.opacity=amount;
       if(amount>.001){
@@ -373,7 +405,7 @@
     y=scrollY;
     root.classList.add('depth');
     prepare();
-    for(const el of [...scenes,get('#hero'),get('#about'),get('#seats'),get('#register')])if(el.id!=='venue')size.observe(el);
+    for(const el of [...scenes,get('#hero'),get('#about')])if(el.id!=='faqs')size.observe(el);
     invalidate();
   }
   function stop(){
@@ -419,7 +451,12 @@
   document.addEventListener('pointerleave',releasePointer);
   document.addEventListener('pointercancel',releasePointer);
   window.addEventListener('blur',releasePointer);
-  document.addEventListener('focusin',e=>{lastFocus=e.target;wake()});
+  document.addEventListener('focusin',e=>{
+    lastFocus=e.target;wake();
+    // Tabbing into the events while the camera is still above them goes straight to the open map.
+    const down=window.summitDescent;
+    if(down?.landing&&scrollY<down.to-1&&frameOfEvents.contains(e.target)&&e.target.matches(':focus-visible'))window.scrollTo({top:geometry.end,behavior:'instant'});
+  });
   document.addEventListener('focusout',()=>{lastFocus=null;wake()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){interrupt();releasePointer()}previous=0;schedule()});
   document.addEventListener('toggle',invalidate,true);
