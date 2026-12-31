@@ -41,6 +41,32 @@ function campusGuide(wrap,reduce,choose){
     paths[k]={pts,len};
   }
 
+  // Jumar to the south, Subarnarekha to the east, both running on out of the frame.
+  const riverLine=[[-1368,127],[-1131,91],[-1020,-25],[-824,-32],[-736,-128],[-577,-117],[-522,-198],[-421,-201],[-313,-139],[-261,-116],[-238,-78],[-197,-39],[-148,-26],[-134,8],[-158,77],[-154,122],[-100,158],[-33,146],[41,144],[98,169],[167,188],[218,228],[268,239],[338,220],[394,193],[407,148],[400,149],[386,93],[357,45],[310,-9],[293,-60],[291,-122],[308,-185],[339,-224],[339,-292],[328,-368],[308,-427],[265,-536],[187,-629],[156,-755],[63,-849],[19,-1008],[-92,-1146],[-203,-1403]];
+  const edge=[[-116,-553],[-91,-587],[-21,-600],[95,-577],[143,-469],[177,-404],[226,-314],[267,-251],[306,-230],[274,-128],[261,-52],[280,19],[351,95],[375,167],[323,196],[240,202],[157,151],[70,118],[-25,113],[-104,125],[-125,90],[-118,31],[-135,-41],[-198,-82],[-170,-127],[-192,-245],[-187,-394],[-172,-489]];
+  // Multiple offset banks leave the water as negative space between two bright strands.
+  function paintRiver(ctx){
+    function coast(pts,d){
+      ctx.beginPath();
+      const a=pts.map(p=>project(...p));ctx.moveTo(...a[0]);
+      for(let i=1;i<a.length-1;i++)ctx.quadraticCurveTo(...a[i],(a[i][0]+a[i+1][0])/2,(a[i][1]+a[i+1][1])/2);
+      ctx.lineTo(...a.at(-1));ctx.strokeStyle=d[0];ctx.lineWidth=d[1];ctx.stroke();
+    }
+    const combined=riverLine;
+    for(const [col,n] of [['#80326427',63],['#ea569131',46],['#ff8cbab0',37],['#491e3a',35],['#210e20',30],['#100a16',22]])coast(combined,[col,n]);
+    for(let i=0;i<12;i++){
+      const delta=i/12;
+      coast(combined.map(([x,y],k)=>[x+sin(k*.77+i*.1)*4,y+cos(i*.9+k*.6)*5]),
+        ['#f67da22c',1.1+delta*35]);
+    }
+    coast(combined,['#150b19',30]);
+    for(let i=0;i<19;i++){
+      const v=i-9;
+      coast(combined.map(([x,y],k)=>[x+sin(k*.83+i*.12)*v,y+cos(k*.48)*v]),
+        [i%4?'#f048881a':'#ff9bab44',.4]);
+    }
+  }
+
   // Draw once into a high-resolution orthographic atlas. Scrolling, panning
   // and flying between rooms only sample the two cached material passes.
   function prepare(surface,ground,s){
@@ -78,30 +104,8 @@ function campusGuide(wrap,reduce,choose){
       const pts=[];for(let i=0;i<65;i++)pts.push([x+rx*cos(i*PI/32),y+ry*sin(i*PI/32)]);
       plan(pts,col,width,true,fill);
     }
-    // Jumar to the south, Subarnarekha to the east. Multiple offset banks
-    // leave the water as negative space between two bright strands.
-    const south=[[-421,-201],[-313,-139],[-261,-116],[-238,-78],[-197,-39],[-148,-26],[-134,8],[-158,77],[-154,122],[-100,158],[-33,146],[41,144],[98,169],[167,188],[218,228],[268,239],[338,220],[394,193],[407,148]];
-    const river=[[400,149],[386,93],[357,45],[310,-9],[293,-60],[291,-122],[308,-185],[339,-224],[339,-292],[328,-368],[308,-427]];
-    function coast(pts,d){
-      ctx.beginPath();
-      const a=pts.map(p=>project(...p));ctx.moveTo(...a[0]);
-      for(let i=1;i<a.length-1;i++)ctx.quadraticCurveTo(...a[i],(a[i][0]+a[i+1][0])/2,(a[i][1]+a[i+1][1])/2);
-      ctx.lineTo(...a.at(-1));ctx.strokeStyle=d[0];ctx.lineWidth=d[1];ctx.stroke();
-    }
-    const combined=south.concat(river);
-    for(const [col,n] of [['#80326427',63],['#ea569131',46],['#ff8cbab0',37],['#491e3a',35],['#210e20',30],['#100a16',22]])coast(combined,[col,n]);
-    for(let i=0;i<12;i++){
-      const delta=i/12;
-      coast(combined.map(([x,y],k)=>[x+sin(k*.77+i*.1)*4,y+cos(i*.9+k*.6)*5]),
-        ['#f67da22c',1.1+delta*35]);
-    }
-    coast(combined,['#150b19',30]);
-    for(let i=0;i<19;i++){
-      const v=i-9;
-      coast(combined.map(([x,y],k)=>[x+sin(k*.83+i*.12)*v,y+cos(k*.48)*v]),
-        [i%4?'#f048881a':'#ff9bab44',.4]);
-    }
-    const bounds=[[-116,-553],[-91,-587],[-21,-600],[95,-577],[143,-469],[177,-404],[226,-314],[267,-251],[306,-230],[274,-128],[261,-52],[280,19],[351,95],[375,167],[323,196],[240,202],[157,151],[70,118],[-25,113],[-104,125],[-125,90],[-118,31],[-135,-41],[-198,-82],[-170,-127],[-192,-245],[-187,-394],[-172,-489]];
+    paintRiver(ctx);
+    const bounds=edge;
     plan(bounds,'#b25b8b77',1,true,gradient(0,-375,100,172,['#261527','#130d1a','#211323','#140e19']));
     pool(0,0,173,'#c829625e');pool(65,-355,138,'#a3366e4f');pool(-48,-518,93,'#824d815c');
     ctx.save();ctx.clip();
@@ -353,7 +357,7 @@ function campusGuide(wrap,reduce,choose){
     if(!window.Worker||!window.OffscreenCanvas)return local();
     try{
       const init='const project='+project.toString()+',mix='+mix.toString()+
-        ',prepare='+prepare.toString()+';const {PI,round,max,min,cos,sin}=Math;';
+        ',prepare='+prepare.toString()+',paintRiver='+paintRiver.toString()+';const {PI,round,max,min,cos,sin}=Math;';
       const src=init+'const {abs}=Math,clamp='+clamp.toString()+',smooth='+smooth.toString()+';'+
         [paintAtlas,layGround,raise,model].map(fn=>fn.toString()).join('\n')+`
         let g,w,h,motes,soil,scene,approach,buffer;
@@ -398,9 +402,12 @@ function campusGuide(wrap,reduce,choose){
         ready();
       };
       worker.onerror=()=>{worker.terminate();local()};
-      worker.postMessage({cs,sn,angle,gate,drive,ring,avenue,upper,cross,aw,ah,atlasScale,towerBlocks});
+      worker.postMessage({riverLine,edge,cs,sn,angle,gate,drive,ring,avenue,upper,cross,aw,ah,atlasScale,towerBlocks});
     }catch{worker?.terminate();local()}
   }
+  // The canvas can be larger than the space kept for the map: room is that space on it, cx and cy its middle.
+  // plain: how much of the drawn plate shows. The rest is left to the 3D campus behind.
+  let room=[0,0,0,0],cx=0,cy=0,plain=1;
   let w=0,h=0,base=1,dpr=1,active=false,raf=0,last=0,clock=0;
   let high=1,travelScale=1,sharpen=0,slow=0,requestedDpr=1;
   const callouts=document.createElement('canvas'),labelsCtx=callouts.getContext('2d');
@@ -413,7 +420,7 @@ function campusGuide(wrap,reduce,choose){
   // Keep the user's interactive pose separate from the approach. The last
   // projected frame is exactly the pose they left, even after a reverse scroll.
   let view=pose,approach=null,motes=null;
-  const point=([x,y])=>[(x-view[0])*base*view[2]+w*.5,(y-view[1])*base*view[2]+h*.5];
+  const point=([x,y])=>[(x-view[0])*base*view[2]+cx,(y-view[1])*base*view[2]+cy];
   function sampleTower(img){
     if(motes||!img.naturalWidth)return;
     const c=document.createElement('canvas');
@@ -457,7 +464,7 @@ function campusGuide(wrap,reduce,choose){
     const lockX=11*sin(yaw)-6.6*(1-smooth((t-.212)/.237));
     const lockY=-8.38-6.82*tilt;
     view=[mix(lockX,pose[0]*z1/z,drift),mix(lockY,pose[1]*z1/z,drift),z/base];
-    return {yaw,slant,up,scale,z,X:w*.5-view[0]*z,Y:h*.5-view[1]*z};
+    return {yaw,slant,up,scale,z,X:cx-view[0]*z,Y:cy-view[1]*z};
   }
 
   // Draw the ground plane at the same pitch as the buildings. An expanding
@@ -672,10 +679,12 @@ function campusGuide(wrap,reduce,choose){
     const width=canvas.clientWidth,height=canvas.clientHeight;
     if(!width||!height)return;
     const ratio=min(2.25,max(1.65,devicePixelRatio||1),Math.sqrt(1850000/(width*height)));
-    if(w===width&&h===height&&ratio===high)return;
-    w=width;h=height;high=ratio;
+    const a=canvas.getBoundingClientRect(),b=canvas.parentElement.getBoundingClientRect();
+    const place=[b.left-a.left,b.top-a.top,b.right-a.left,b.bottom-a.top].map(round);
+    if(w===width&&h===height&&ratio===high&&place.join()===room.join())return;
+    w=width;h=height;high=ratio;room=place;cx=(room[0]+room[2])*.5;cy=(room[1]+room[3])*.5;labelKey='';
     travelScale=min(high,max(1.03,Math.sqrt(465000/(w*h))));
-    base=min(w/664,h/535);
+    base=min((room[2]-room[0])/590,(room[3]-room[1])/505);
     resolution(high,true);wake();
   }
   let paused=false;
@@ -732,7 +741,7 @@ function campusGuide(wrap,reduce,choose){
     if(!scene||strength<=.002)return;
     // Point positions are stable between frames. Two slow wave directions
     // and a local falloff keep windows legible even with the cursor nearby.
-    const dx=w*.5-view[0]*z,dy=h*.5-view[1]*z;
+    const dx=cx-view[0]*z,dy=cy-view[1]*z;
     const left=(-dx-7)/z,right=(w-dx+7)/z,top=(-dy-7)/z,bottom=(h-dy+7)/z;
     const motion=reduce.matches?0:1;
     const pulse=motion*Math.sin(particle*PI);
@@ -858,8 +867,10 @@ function campusGuide(wrap,reduce,choose){
       paintedFlyover=true;
     }
     if(plate&&fixed>0){
-      g.globalAlpha=fixed*(1-particle*.62);
-      if(z>2){g.save();g.translate(l,t0);g.scale(z,z);paintAtlas(g,plate,0,0);g.restore()}
+      if(plain<1&&particle){g.globalAlpha=particle*.55*(1-plain);g.fillStyle='#060507';g.fillRect(0,0,w,h)}
+      g.globalAlpha=fixed*(1-particle*.62)*plain;
+      if(!plain);
+      else if(z>2){g.save();g.translate(l,t0);g.scale(z,z);paintAtlas(g,plate,0,0);g.restore()}
       else g.drawImage(plate,l,t0,dw,dh);
       g.globalAlpha=1;
       illuminate(z,particle*fixed);
@@ -886,8 +897,8 @@ function campusGuide(wrap,reduce,choose){
       for(let i=1;i<route.pts.length;i++){
         const [x,y,m]=route.pts[i],[a,b,j]=route.pts[i-1];
         const step=40/z;
-        if(max(a,x)<view[0]-(w*.5+10)/z||min(a,x)>view[0]+(w*.5+10)/z||
-          max(b,y)<view[1]-(h*.5+10)/z||min(b,y)>view[1]+(h*.5+10)/z)continue;
+        if(max(a,x)<view[0]-(w+10)/z||min(a,x)>view[0]+(w+10)/z||
+          max(b,y)<view[1]-(h+10)/z||min(b,y)>view[1]+(h+10)/z)continue;
         for(let u=j+(clock*step*.65-j%step+step)%step;u<=min(length,m);u+=step){
           const k=(u-j)/(m-j),[cx,cy]=point([mix(a,x,k),mix(b,y,k)]);
           if(cx<0||cy<0||cx>w||cy>h)continue;
@@ -924,7 +935,7 @@ function campusGuide(wrap,reduce,choose){
     }
     if(!current||t<.89)return;
     const [x,y]=point(pin(current)),[fx,fy]=point(pin(current,false));
-    if(x<0||x>w||y<0||y>h)return;
+    if(x<room[0]||x>room[2]||y<room[1]||y>room[3])return;
     const a=(.55+.45*smooth(routeTime/.8))*smooth((t-.899)/.1);
     const loop=reduce.matches?.35:(ripple*.69)%1;
     const r=10+loop*27;
@@ -947,7 +958,7 @@ function campusGuide(wrap,reduce,choose){
   }
   function paintLabels(){
     const labelBox=[];
-    const close=w<475||h<340;
+    const wide=room[2]-room[0],high=room[3]-room[1],close=wide<475||high<340;
     const labels=[
       ['Main Building',0,-11,'main',-1,-1],['G.P. Birla',64,-360,'gp',1,-1],
       ['Main Gate',...gate,null,-1,-1],['CAT Hall',-30,43,'cat',-1,-1],
@@ -964,13 +975,13 @@ function campusGuide(wrap,reduce,choose){
     for(const [title,X,Y,k,side,up] of labels){
       if(k&&(k===current||!allowed.includes(k)))continue;
       const [x,y]=point(k?pin(k):project(X,Y));
-      if(x<14||x>w-14||y<12||y>h-10)continue;
+      if(x<room[0]+14||x>room[2]-14||y<room[1]+12||y>room[3]-10)continue;
       locations.push({x,y,title,k,side,up});
     }
     // Prefer open space around the academic cluster. Every callout is also
     // a hit target. Never cover another venue or print through a faded edge.
     const font=close?11.5:12.75,th=close?21:24;
-    const inset=max(14,w*.063),rim=max(12,h*.053);
+    const inset=max(14,wide*.02),rim=max(12,high*.02);
     for(const item of locations){
       const {title,k,x,y,side,up}=item;
       const main=!k||k==='main'||k==='gp';
@@ -979,8 +990,8 @@ function campusGuide(wrap,reduce,choose){
       const tw=Math.ceil(g.measureText(title).width)+15;
       let box;
       for(const [dir,v,d] of [[side,up,1],[side,-up,1],[0,up,1.45],[-side,up,1],[side,up,2.1],[-side,-up,1.45],[0,1,1.45],[side,-up,2.5],[side,0,2],[side,up,3.4],[side,-up,4.9]]){
-        const bx=clamp(x+dir*(tw*.5+(close?8:16)*d)-tw*.5,inset,w-inset-tw);
-        const by=clamp(y+v*(th*.5+(close?7:14)*d)-th*.5,rim,h-rim-th);
+        const bx=clamp(x+dir*(tw*.5+(close?8:16)*d)-tw*.5,room[0]+inset,room[2]-inset-tw);
+        const by=clamp(y+v*(th*.5+(close?7:14)*d)-th*.5,room[1]+rim,room[3]-rim-th);
         const bounds=[bx,by,tw,th];
         if(!fits(bounds)||locations.some(p=>p.x>bx-7&&p.x<bx+tw+7&&p.y>by-7&&p.y<by+th+7))continue;
         box=bounds;break;
@@ -1078,7 +1089,8 @@ function campusGuide(wrap,reduce,choose){
     else if(current)focus(current);
   });
   canvas.addEventListener('lostpointercapture',()=>drag=null);
-  new ResizeObserver(resize).observe(canvas);
+  const sized=new ResizeObserver(resize);sized.observe(canvas);sized.observe(canvas.parentElement);
+  window.addEventListener('summit:layout',()=>requestAnimationFrame(resize));
   // Warm the atlas at the first opportunity to select an event. On
   // browsers without a worker keep the shorter, near-map threshold.
   const warmEarly=window.Worker&&window.OffscreenCanvas;
@@ -1095,12 +1107,15 @@ function campusGuide(wrap,reduce,choose){
   // The other renderer shares the same bitmaps and building coordinates.
   function auditorium(){
     prepareOnce();
-    return {plate,soil,scene,angle,base,pose,paths,atlasScale,
+    return {riverLine,edge,paintRiver,project,plate,soil,scene,angle,base,pose,paths,atlasScale,
       hall:scene?.blocks.find(b=>b.birla)};
   }
   function scout(id){
     if(reduce.matches||id===scouting)return;
     scouting=id;scoutTime=clock;wake();
   }
-  return {select,fly,sampleTower,auditorium,scout,pause(value){if(paused===value)return;paused=value;last=0;if(!paused)wake()},name:names,filter(list){allowed=list;wake()}};
+  return {select,fly,sampleTower,auditorium,scout,
+    // the 3D campus stands behind: draw only the route, the names and the lights
+    bare(k){if(plain!==1-k){plain=1-k;wake()}},
+    pause(value){if(paused===value)return;paused=value;last=0;if(!paused)wake()},name:names,filter(list){allowed=list;wake()}};
 }

@@ -15,7 +15,7 @@ window.summitFive=(()=>{
   // k: how far through the three days. riding: 1 once all three are there and the camera may travel. rise: scrolled up by, in pixels
   let up=0,k=0,riding=0,rise=0;
   // the campus below, and how far the camera has gone on from the 7 to the map: null while it has not
-  let ground=null,fall=null,goal=null;
+  let ground=null,fall=null,goal=null,held='';
   const u={};
   let anchors,flightMap,flights;
   // Bind each whole crystal (including its secondary material passes) to
@@ -204,7 +204,7 @@ void main(){
     const from=(X,Y,Z)=>[R[0]*X+R[3]*Y+R[6]*Z,R[1]*X+R[4]*Y+R[7]*Z,R[2]*X+R[5]*Y+R[8]*Z];
     const own=turned(YAW*(1-line)+spun*free,PITCH*(1-line)+tipped*free);
     if(fall!==null&&ground?.ready&&riding===1){
-      const last={eye:[eye[0],eye[1],eye[2]+2*gap],yaw:YAW,pitch:PITCH,lens,small,x,y},cam=ground.camera(fall,w,h,last,goal);
+      const last={eye:[eye[0],eye[1],eye[2]+2*gap],yaw:YAW,pitch:PITCH,lens,small,x,y},cam=goal.flight?ground.follow(goal.flight,w,h):ground.camera(fall,w,h,last,goal);
       const over=1-ease((cam.rise-.16)/.16),hung=over>0?ground.hang(cam,last):null;
       return {
         cam,x:cam.off[0],y:cam.off[1],sx:hung?hung.scale[0]:1,sy:hung?hung.scale[1]:1,unit:px/h,at:()=>[0,0,0],
@@ -355,11 +355,50 @@ void main(){
         const source=window.venueMap?.auditorium();
         if(source?.soil&&source.scene){
           const made=window.summitGround(g,program);
-          await made.build(source);ground=made;break;
+          await made.build(source);ground=made;await keepsake().catch(()=>{});break;
         }
         await rest(500);
       }
     }catch(error){console.warn('Crystal numeral unavailable',error);state='off';show(0)}
+  }
+
+  // One picture of the whole campus and its forest, for the flight to the auditorium that follows the map.
+  async function keepsake(){
+    box=document.querySelector('.map-view'),frame=document.querySelector('.events-frame');
+    const base=window.venueMap.auditorium().base,a=box.getBoundingClientRect(),b=frame.getBoundingClientRect();
+    const cx=a.left+a.width/2,cy=a.top-b.top+a.height/2,pad=130;
+    const left=cx/base+pad,right=(innerWidth-cx)/base+pad,above=cy/base+pad,below=(innerHeight*1.6-cy)/base+pad;
+    const wide=left+right,high=above+below,px=Math.min(base*c.width/innerWidth,g.getParameter(g.MAX_TEXTURE_SIZE)/Math.max(wide,high),Math.sqrt(6e6/(wide*high)));
+    const w=Math.round(wide*px),h=Math.round(high*px),x=125-left,y=-113-above;
+    const made=[g.RGBA8,g.DEPTH_COMPONENT24,g.RGBA8].map((kind,i)=>{
+      const t=g.createTexture(),deep=i===1;
+      g.activeTexture(g.TEXTURE0+(deep?1:0));g.bindTexture(g.TEXTURE_2D,t);
+      g.texImage2D(g.TEXTURE_2D,0,kind,w,h,0,deep?g.DEPTH_COMPONENT:g.RGBA,deep?g.UNSIGNED_INT:g.UNSIGNED_BYTE,null);
+      for(const k of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,deep?g.NEAREST:i===0&&k===g.TEXTURE_MIN_FILTER?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);
+      for(const k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);
+      return t;
+    });
+    const [near,last]=[0,1].map(()=>g.createFramebuffer());
+    g.bindFramebuffer(g.FRAMEBUFFER,near);
+    g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,made[0],0);
+    g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,made[1],0);
+    g.viewport(0,0,w,h);g.clearColor(0,0,0,0);g.enable(g.DEPTH_TEST);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+    ground.draw(ground.flat(x+wide/2,y+high/2,wide,high),1,w,h);
+    g.bindFramebuffer(g.FRAMEBUFFER,last);
+    g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,made[2],0);
+    g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,made[0]);g.generateMipmap(g.TEXTURE_2D);
+    g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(post);
+    g.uniform1f(u.below,1);g.uniform1f(u.backdrop,1);g.uniform2f(u.px,1/w,1/h);g.uniform2f(u.middle,.5,.5);
+    g.bindVertexArray(null);g.drawArrays(g.TRIANGLES,0,3);
+    const bits=new Uint8ClampedArray(w*h*4);
+    g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,bits);
+    g.bindFramebuffer(g.FRAMEBUFFER,null);
+    made.forEach(t=>g.deleteTexture(t));g.deleteFramebuffer(near);g.deleteFramebuffer(last);
+    tex.forEach((t,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t)});
+    held='';
+    const image=await createImageBitmap(new ImageData(bits,w,h),{imageOrientation:'flipY'});
+    window.venueMap.woods={image,x,y,scale:px};
+    window.dispatchEvent(new Event('summit:woods'));
   }
 
   function size(){
@@ -381,6 +420,10 @@ void main(){
   const TINT=[[1,.34,.055],[.91,.2,.03],[1,.57,.23],[.57,.124,.018],[1,.44,.13],[.39,.084,.023],[1,.39,.085]],GLOW=[.1,.13,.06,.04,.53,.025,2.5];
   function draw(){
     const s=pose(c.clientWidth||innerWidth,c.clientHeight||innerHeight);
+    // behind the event map nothing moves until the map does: keep the last picture
+    const view=s.cam?.rise===1?[...s.cam.S,...s.cam.off,...s.cam.pivot,s.cam.R[0],s.cam.R[4],s.cam.q,s.cam.guide,s.cam.dusk,c.width,c.height].join():'';
+    if(view&&view===held)return;
+    held=view;
     g.viewport(0,0,c.width,c.height);
     g.bindFramebuffer(g.FRAMEBUFFER,F);g.enable(g.DEPTH_TEST);g.enable(g.CULL_FACE);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
     if(s.cam){ground.draw(s.cam,fall,c.width,c.height);g.enable(g.CULL_FACE)}

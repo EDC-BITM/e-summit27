@@ -40,13 +40,11 @@ function auditoriumScene(){
   function density(scale){k=scale}
   function fit(plan){
     layout=plan;
-    const {w,h,top,end:eventsLanding,guide,panel,stage,seam}=plan;
+    const {w,h,top,end:eventsLanding,over}=plan;
     W=w;H=h;
-    const sticky=parseFloat(getComputedStyle(guide).top);
-    const rest=top(stage),bottom=seam-guide.offsetHeight;
-    const lift=panel.offsetTop+panel.offsetHeight*.5;
-    measure=y=>(Number.isFinite(sticky)?min(bottom,max(y+sticky,rest)):rest)+lift-y;
-    from=max(eventsLanding+.105*H,seam-H*.855);
+    // The events stay where they are while the camera sets off: the map must not slide under it.
+    measure=y=>plan.my-eventsLanding-min(over,max(0,y-eventsLanding));
+    from=eventsLanding+over+.03*H;
     end=top(q('#speakers'))-max(0,88-min(.05*h,64));
     landAt=top(q('#venue'))-max(0,88-min(.05*h,64));
     foot=top(q('.venue-info'))-landAt;
@@ -116,7 +114,7 @@ function auditoriumScene(){
       show.style.setProperty('--bill',title);
       show.style.pointerEvents=t<.913||exit>.058?'none':'';
       show.style.opacity=t<.692||exit>.11?'0':'';
-      if(t===0){clearTimeout(polish);track.style.translate='';rail.style.opacity='0';start=null;return settling}
+      if(t===0){window.summitFlight={p:0};clearTimeout(polish);track.style.translate='';rail.style.opacity='0';start=null;return settling}
       rail.style.opacity='1';
     }
     // Only change drawing resolution when the measured frame budget is
@@ -133,10 +131,17 @@ function auditoriumScene(){
     }
     const job=exit>.76?{W,H,k,p,exit,foot,journey,travel:max(0,t-2)}:
       {W,H,k,p,exit,baseLine,start,base:data.base,mx:layout.mx,my:measure(min(y,from+H*.32)),foot};
+    if(!exit&&start&&t<1){
+      const c=Math.cos(.735),s=Math.sin(.735),{x,y:v}=data?.hall||{x:64,y:-360};
+      job.ax=x*c-v*s;job.ay=(x*s+v*c)*.68-5.85*.8;
+      window.summitFlight={p:t,view:auditoriumFlight(t,job),x,y:v};
+    }else window.summitFlight={p:1};
     if(steering&&light.x>0)job.aim={x:yaw.x,y:pitch.x,light:light.x};
-    engine.paint(job);
+    // nothing to paint while the 3D campus covers all of it
+    const covered=!exit&&t<.3&&window.summitCovered;
+    if(!covered)engine.paint(job);
     clearTimeout(polish);
-    if(k<high&&!settling)polish=setTimeout(()=>{
+    if(k<high&&!settling&&!covered)polish=setTimeout(()=>{
       if(!settling&&t>0&&!document.hidden){density(high);engine.paint({...job,k:high})}
     },175);
     return settling;
@@ -151,6 +156,28 @@ function auditoriumScene(){
     window.venueMap.pause(false);t=prevY=-1;settling=false;
   }
   return {engine,fit,draw,reset,aim,get opaque(){return t>.093&&!(gridOpen&&t>.77&&exit<.114)},get covers(){return t>.093&&t<.70||t>1.122&&t<1.827},get stageY(){return gridOpen?max(prevY,end):end},get settling(){return settling}};
+}
+
+// The way from the open map to the auditorium's door, p from 0 to about .56. The painter of the
+// building and the 3D campus both follow it, so that one can take over from the other mid-flight.
+// X, Y: where the building's middle is on the screen. z: pixels to a unit there.
+function auditoriumFlight(p,{W,H,start,base,mx,my,ax,ay}){
+  const {min,max,exp,hypot}=Math,L=min(H,W*1.13);
+  const cap=t=>max(0,min(1,t)),mix=(a,b,t)=>a+(b-a)*t,zoom=(a,b,t)=>a*(b/a)**t;
+  const smooth=(a,b,v)=>{const n=cap((v-a)/(b-a));return n*n*(3-2*n)};
+  // gentle at both ends, and all of it at once: across, down and round
+  const soft=(a,b,v)=>{const n=cap((v-a)/(b-a));return n*n*n*(n*(6*n-15)+10)};
+  const travel=soft(0,.27,p),turn=soft(.075,.345,p),square=smooth(.345,.46,p);
+  const yaw=.735*(1-turn)+.42*turn*(1-square),slope=.68*(1-turn)+.078*turn*(1-square),up=.8+.2*turn;
+  const outside=hypot(start[0]-ax,start[1]-ay)*start[2]*base;
+  const z0=base*start[2],z1=min(z0,min(W,H)*.56/max(1,hypot(start[0]-ax,start[1]-ay)));
+  const init=zoom(z0,z1,smooth(0,.1,p)*smooth(L*.26,L*.8,outside));
+  const front=min(W/30.3,H/16.1),framing=1.05;
+  const z=zoom(init,front,soft(.015,.345,p))*zoom(1,framing,smooth(.3,.42,p))*
+    zoom(1,max(W/3.55,H/3.25)*1.22/(front*framing),smooth(.385,.561,p));
+  const X=mix(mx+(ax-start[0])*init,W*.5,travel)-1.65*z*turn*(1-square);
+  const Y=mix(my+(ay-start[1])*init,H*(.516+.017*turn*(1-square)),travel);
+  return {travel,turn,square,yaw,slope,up,z,X,Y,targetY:turn*10.8,targetZ:mix(5.85,1.96,smooth(.337,.45,p)),depth:turn*mix(.024,.056,square)};
 }
 
 function stageUnit(w,h,p){
@@ -256,11 +283,12 @@ function scenePainter(screen){
     }
   }
   function approach(p,data){
-    const {plate,soil,scene,project,angle,hall}=data;
+    const {plate,soil,scene,project,angle,hall,woods}=data;
     const hx=hall?.x??64,hy=hall?.y??-360;
     const [ax,ay]=project(hx,hy,5.85);
-    const travel=exit?1-smooth(.403,.557,exit):smooth(.008,.227,p);
-    const turn=smooth(.194,.353,p),square=smooth(.345,.454,p);
+    const route=exit?null:auditoriumFlight(p,{W,H,start,base,mx,my,ax,ay});
+    const travel=exit?1-smooth(.403,.557,exit):route.travel;
+    const turn=exit?smooth(.194,.353,p):route.turn,square=exit?smooth(.345,.454,p):route.square;
     const yaw=angle*(1-turn)+.42*turn*(1-square);
     const slope=.68*(1-turn)+.078*turn*(1-square),up=.8+.2*turn;
     const c=cos(yaw),s=sin(yaw);
@@ -269,30 +297,35 @@ function scenePainter(screen){
     const init=exit?min(W*.895/664,H*.96/535):zoom(z0,z1,smooth(.0,.087,p)*smooth(L*.26,L*.8,outside));
     const lift=max(0,(exit-.511)/.255);
     const front=min(W/30.3,H/16.1),framing=1.05;
-    const z=exp(-5.9*lift*lift)*zoom(init,front,smooth(exit?.035:.076,.324,p))*
+    const z=route?route.z:exp(-5.9*lift*lift)*zoom(init,front,smooth(exit?.035:.076,.324,p))*
       zoom(1,framing,smooth(.279,.4,p))*
       zoom(1,max(W/3.55,H/3.25)*1.22/(front*framing),smooth(.375,.561,p));
     const pan=min(z,init*(1.85-.85*smooth(.418,.556,exit)));
     // A slight lateral track frames the low service wing before lining
     // up with the doorway. Keep the whole sign visible in portrait too.
-    const X=(exit?C+(ax-125)*pan*(1-travel):mix(mx+(ax-start[0])*init,C,travel))-1.65*z*turn*(1-square);
-    const Y=mix(exit?H*.516+(ay+113)*pan:my+(ay-start[1])*init,H*(.516+.017*turn*(1-square)),travel);
-    const targetY=turn*10.8,targetZ=mix(5.85,1.96,smooth(.337,.45,p));
+    const X=route?route.X:C+(ax-125)*pan*(1-travel)-1.65*z*turn*(1-square);
+    const Y=route?route.Y:mix(H*.516+(ay+113)*pan,H*(.516+.017*turn*(1-square)),travel);
+    const targetY=turn*10.8,targetZ=route?route.targetZ:mix(5.85,1.96,smooth(.337,.45,p));
     const A=X+targetY*s*z,B=Y-(targetY*c*slope-targetZ*up)*z;
     const P=(x,v,b=0)=>[A+(x*c-v*s)*z,B+((x*s+v*c)*slope-b*up)*z];
-    const ink=exit?1-smooth(.673,.747,exit):smooth(.0,.075,p);
+    // with its forest the map is already there, the same as the one it takes over from
+    const forest=woods&&!exit,ink=exit?1-smooth(.673,.747,exit):forest?1:smooth(.0,.075,p),dim=forest?smooth(0,.13,p):1;
     g.globalAlpha=ink;
     if(exit<=.50){g.fillStyle='#070609';g.fillRect(0,0,W,H)}
-    glow(X,Y,L*.57,'#cc124a',.21);
+    glow(X,Y,L*.57,'#cc124a',.21*dim);
     if(plate&&p<.35){
       g.save();
       const [u,v]=project(hx,hy);
       const a=yaw-angle,ca=cos(a),sa=sin(a);
       g.translate(A,B);g.transform(ca*z,sa*slope*z,-sa*z/.68,ca*slope*z/.68,0,0);
       const paint=image=>data.paintAtlas(g,image,-332-u,-505-v);
-      const side=smooth(.156,.213,p);
+      const side=exit?smooth(.156,.213,p):smooth(.10,.17,p);
       if(side>0){g.globalAlpha=side*(1-smooth(.245,.34,p));paint(soil)}
-      g.globalAlpha=ink*(1-side)*(1-.51*smooth(.553,.688,exit));
+      if(forest){
+        g.globalAlpha=1-smooth(.17,.26,p);
+        g.drawImage(woods.image,woods.x-u,woods.y-v,woods.image.width/woods.scale,woods.image.height/woods.scale);
+      }
+      g.globalAlpha=ink*(1-side)*(1-.51*smooth(.553,.688,exit))*(forest?smooth(.05,.15,p):1);
       if(side<1){
         // The atlas has its own shaded base. Let the city lights come
         // through it as it becomes a luminous point on the hemisphere.
@@ -306,12 +339,12 @@ function scenePainter(screen){
       g.restore();
     }
     if(p<.27&&scene&&data.paths?.gp&&exit<.607){
-      const route=data.paths.gp.pts;
-      const pts=route.map(([x,y])=>{
+      const way=data.paths.gp.pts;
+      const pts=way.map(([x,y])=>{
         const u=x*cos(angle)+y*sin(angle)/.68,v=-x*sin(angle)+y*cos(angle)/.68;
         return P(u-hx,v-hy,.3);
       });
-      g.globalAlpha=ink*(1-smooth(.182,.25,p))*(1-smooth(.51,.607,exit));
+      g.globalAlpha=ink*dim*(1-smooth(.182,.25,p))*(1-smooth(.51,.607,exit));
       for(const [color,width] of [['#f9116455',10],['#ff2271',3.3],['#fff5fb',1]])path(pts,null,color,width);
       for(let i=1;i<pts.length;i++){
         const [x,y]=pts[i-1],[a,b]=pts[i],step=48/max(hypot(a-x,b-y),1);
@@ -347,7 +380,7 @@ function scenePainter(screen){
         block(x,y,b.w,b.d,b.z);
       }
     }
-    g.globalAlpha=ink*(1-smooth(.50,.61,exit));
+    g.globalAlpha=ink*dim*(1-smooth(.50,.61,exit));
     const gloom=g.createRadialGradient(X,Y,L*.065,X,Y,L*.795);
     gloom.addColorStop(0,'#05030900');gloom.addColorStop(.53,'#0b040962');gloom.addColorStop(1,'#070509f7');
     g.fillStyle=gloom;g.fillRect(0,0,W,H);
@@ -905,7 +938,7 @@ function sceneEngine(screen){
     const data=window.venueMap.auditorium();
     if(!data.plate||!data.scene)return;
     const {plate,soil,angle,atlasScale,hall}=data;
-    const atlas={angle,atlasScale,hall,scene:{blocks:data.scene.blocks},paths:{gp:data.paths.gp}};
+    const atlas={angle,atlasScale,hall,scene:{blocks:data.scene.blocks},paths:{gp:data.paths.gp},woods:window.venueMap.woods};
     if(local){
       local.atlas({...atlas,plate,soil});landReady=true;
       if(latest)local.paint(latest);
@@ -956,12 +989,13 @@ function sceneEngine(screen){
     started=true;
     if(!official.complete)official.addEventListener('load',emblem,{once:true});
     window.addEventListener('summit:atlas',syncMap,{once:true});
+    window.addEventListener('summit:woods',()=>{landReady=false;syncMap()});
     if(!mark.complete)mark.addEventListener('load',logo,{once:true});
     if(!screen.transferControlToOffscreen||!window.Worker||!window.createImageBitmap||!window.OffscreenCanvas){
       fallback();return;
     }
     try{
-      const code=[stageUnit,makeWorld,scenePainter].map(f=>f.toString()).join('\n')+`
+      const code=[stageUnit,makeWorld,auditoriumFlight,scenePainter].map(f=>f.toString()).join('\n')+`
         let scene;
         self.onmessage=({data})=>{
           if(data.screen){

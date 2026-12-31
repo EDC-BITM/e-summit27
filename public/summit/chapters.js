@@ -5507,7 +5507,7 @@ document.addEventListener('click',e=>{
  if(row){e.preventDefault();window.summitProgramme(row)}
 },true);
 const five=window.summitFive;
-let stage,night,stopped=false,prev=0,y0=0,bounds=[],still=0,down=0;
+let stage,night,stopped=false,prev=0,y0=0,bounds=[],still=0,down=0,behind=0;
 function fallback(error){
  if(stopped)return;
  stopped=true;
@@ -5522,6 +5522,18 @@ function measure(){
  bounds=[get('.cinema'),finale].map(el=>{
  const box=el.getBoundingClientRect();return [box.top+scrollY,box.bottom+scrollY];
  });
+}
+// The auditorium's name rides over it on the way there.
+let sign;
+function nameHall(){
+ const {p,view:c}=window.summitFlight||{};
+ const k=c&&five.grounded?clamp2((p-.025)/.05)*(1-clamp2((p-.2)/.07)):0;
+ if(!sign){if(!k)return;sign=document.createElement('div');sign.className='flight-name';sign.setAttribute('aria-hidden','true');sign.textContent='GP Birla Auditorium';get('.chapters').append(sign)}
+ sign.style.opacity=k;
+ if(!k)return;
+ // over the middle of the roof
+ const f=c.z/Math.max(.28,1+c.depth*c.targetY*Math.cos(c.yaw)),X=c.X+c.targetY*Math.sin(c.yaw)*f,Y=c.Y-(c.targetY*Math.cos(c.yaw)*c.slope+(13-c.targetZ)*c.up)*f;
+ sign.style.transform='translate('+X.toFixed(1)+'px,'+(Y-24).toFixed(1)+'px) translate(-50%,-100%)';
 }
 const seen={
  day:n=>days.forEach((li,i)=>li.classList.toggle('is-on',i===n)),
@@ -5564,14 +5576,27 @@ function tick(t){
  if(five.grounded&&still>90&&y+h<=bounds[0][1]&&!root.classList.contains('landing')){
  root.classList.add('landing');dispatchEvent(new Event('summit:layout'));
  }
- const path=window.summitDescent,to=path?clamp2((y-path.from)/(path.to-path.from)):0;
+ const route=window.summitDescent,path=route?.landing?route:null,to=path?clamp2((y-path.from)/(path.to-path.from)):0;
  down=to===0||Math.abs(to-down)>.3||Math.abs(to-down)<.0002?to:down+(to-down)*(1-Math.exp(-dt/85));
  // on a narrow screen the words would cross the number on their way up
  days[0].closest('.days__pin').style.opacity=path&&narrow.matches?1-ease((down-.03)/.09):'';
  const map=path&&window.venueMap.auditorium();
- five.frame(dt,ease((at-15.05)/1.8),dayK,Math.max(1-ease((dayK-.186)/.02),riding)*(path?1-ease((down-.87)/.11):dayK>1?dates:1),
- path?0:Math.max(0,y-dateTop-stage.P.daysRun),path&&down>0?down:null,path&&{x:path.x,y:path.y,base:map.base,pose:map.pose});
+ if(route&&y>route.end-2*h&&y<route.end+h)five.load();
+ if(route&&five.grounded)behind=Math.min(1,behind+dt/700);
+ // the campus stays behind the programme and leaves with it, as the flight to the hall begins
+ // the auditorium's painter waits underneath until both stand before the same door
+ const flight=window.summitFlight||{p:0};
+ const leave=route&&y<route.end+4*h?1-ease((flight.p-.34)/.085):0,late=route&&!path&&five.grounded&&y>route.end-.45*h,
+ come=late?ease((y-route.end+.45*h)/(.4*h))*ease(behind):path?1:0;
+ window.venueMap?.bare(five.grounded?come:0);
+ window.summitCovered=five.grounded&&come===1&&leave===1;
+ if(late){
+ const map=window.venueMap.auditorium();
+ five.frame(dt,1,1,come*leave,0,1,{x:route.x,y:route.y+route.end-Math.min(y,route.end+route.over),base:map.base,pose:map.pose,flight:flight.view&&flight});
+ }else five.frame(dt,ease((at-15.05)/1.8),dayK,Math.max(1-ease((dayK-.186)/.02),riding)*(path?leave:dayK>1?dates*(route&&five.grounded?ease((route.end-.45*h-y)/(.12*h)):1):1),
+ path?0:Math.max(0,y-dateTop-stage.P.daysRun),path&&down>0?down:null,path&&{x:path.x,y:path.y-Math.min(path.over,Math.max(0,y-path.end)),base:map.base,pose:map.pose,flight:flight.view&&flight});
  }else five.frame(dt,0,0);
+ nameHall();
  stage.veil(opacity<.001);
  stage.frame(t,dt,y,(y-y0)/h/Math.max(.008,dt/1000)*.12);
  if(stage.live)root.classList.add('live');

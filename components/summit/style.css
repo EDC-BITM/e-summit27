@@ -1200,5 +1200,47 @@ html:not(.depth) #seats .story-pin{height:max(38rem,90svh)}
 /* The room the camera needs to come down from the last date and open the map. */
 .depth.landing #events{--descent:185svh;scroll-margin-top:calc(-5.5rem - var(--descent))}
 .landing #events:after{content:'';display:block;height:var(--descent)}
-.landing .events-frame{position:sticky;top:0}
 @media print{.landing #events:after{display:none}}
+
+/* The campus fills the frame, forest and all. The map's canvas covers the same
+   ground for its names and routes, and the programme stands over the trees. */
+#events{--gut:max(6.7vw,calc((100vw - 1550px)/2));--air:calc(var(--mast)*.72);padding-inline:0}
+.depth.gl:not(.unlit) #events{z-index:7}
+.events-frame{position:relative;padding-inline:var(--gut);overflow-x:clip}
+.events-frame:before{
+  content:'';position:absolute;inset:0 0 -70svh;z-index:1;pointer-events:none;mask-image:linear-gradient(#000 70%,transparent);
+  background:linear-gradient(90deg,transparent 50%,#060507a6 66%,#060507c9 100%),linear-gradient(#060507b0,transparent 14%)
+}
+#events .title-row{position:relative;z-index:3;pointer-events:none}
+#events .title-row>*{pointer-events:auto}
+#events .event-stage{position:static;grid-template-columns:minmax(0,1fr) 37%;gap:5%}
+#events .event-list{position:relative;z-index:3;text-shadow:0 1px 14px #060507,0 0 3px #060507b8}
+#events .campus-map{position:static;isolation:auto;justify-content:space-between}
+#events .campus-map:before,#events .map-view:before{display:none}
+#events :is(.map-bar,.map-tools,.map-source){position:relative;z-index:2;max-width:37rem;text-shadow:0 0 8px #060507,0 0 3px #060507}
+#events .map-bar{justify-content:flex-start;gap:1.6rem}
+#events .map-tools{margin-top:auto;width:min(100%,24rem)}
+#events .map-source{text-align:left}
+#events .map-view,.depth #events .campus-map.flying .map-view{
+  position:absolute;left:1.5%;width:57%;top:var(--air);height:calc(100svh - var(--air) - 1.4rem);margin:0;will-change:auto
+}
+#events #campus-map,.depth #events .campus-map.flying #campus-map{
+  inset:auto;left:calc(-1.5%/.57);top:calc(-1*var(--air));width:calc(100%/.57);height:100svh;mask-image:linear-gradient(90deg,#000 55%,#0002 63%)
+}
+@media(max-width:960px){#events{--gut:var(--side)}}
+@media(max-width:800px){
+  .events-frame:before{background:linear-gradient(#060507a8,transparent 9rem,transparent calc(var(--mast) + var(--head) + var(--map-h)),#060507ad calc(var(--mast) + var(--head) + var(--map-h) + var(--under)),#060507c4)}
+  #events .map-view,.depth #events .campus-map.flying .map-view{position:static;width:100%;height:var(--map-h);margin:0}
+  #events #campus-map,.depth #events .campus-map.flying #campus-map{inset:0;width:100%;height:100%;mask-image:linear-gradient(#000 calc(var(--mast) + var(--head) + var(--map-h)),#0003 calc(var(--mast) + var(--head) + var(--map-h) + var(--under)))}
+  #events .map-bar{height:0;top:.7rem;margin:0;max-width:none}
+  #events .map-tools{width:100%;max-width:none}
+  #events .map-source{text-align:center;max-width:none}
+}
+/* The events hold still while the camera leaves the map for the auditorium. */
+.depth .events-frame{position:sticky;top:var(--pin,0px)}
+.depth .events-exit{height:95svh}
+.flight-name{
+  position:fixed;left:0;top:0;z-index:7;pointer-events:none;opacity:0;white-space:nowrap;
+  padding:.5rem .9rem;border-radius:5px;background:#ff397b;color:#10060c;font:700 .95rem/1 Inter,Arial,sans-serif;letter-spacing:.01em
+}
+.flight-name:after{content:'';position:absolute;left:50%;top:100%;height:1.5rem;width:1.5px;background:linear-gradient(#ff8fb4,#ff8fb400)}

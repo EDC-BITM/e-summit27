@@ -101,7 +101,7 @@
       const box=row.getBoundingClientRect();
       const header=92;
       const detailY=Math.min(box.top-header,Math.max(0,box.bottom-innerHeight+20));
-      const dy=jumping?Math.max(select('#events').getBoundingClientRect().bottom-select('.events-frame').offsetHeight,detailY):detailY;
+      const dy=jumping?Math.max(select('#events').getBoundingClientRect().bottom-select('.events-frame').offsetHeight-select('.events-exit').offsetHeight,detailY):detailY;
       if(jumping)row.querySelector('summary').focus({preventScroll:true});
       if(Math.abs(dy)<=1)return;
       if(jumping&&!reduced.matches&&window.summitNav.flyToEvent?.(dy))return;

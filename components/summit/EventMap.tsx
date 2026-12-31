@@ -212,6 +212,7 @@ export function EventMap() {
             </div>
           </div>
         </div>
+        <div className="events-exit" aria-hidden="true" />
       </section>
     </>
   );
