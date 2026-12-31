@@ -7,6 +7,7 @@ import { Lineup } from "@/components/summit/Lineup";
 import { EventMap } from "@/components/summit/EventMap";
 import { Speakers } from "@/components/summit/Speakers";
 import { Venue } from "@/components/summit/Venue";
+import { Sponsors } from "@/components/summit/Sponsors";
 import { Invitation } from "@/components/summit/Invitation";
 import { Registration } from "@/components/summit/Registration";
 import { Footer } from "@/components/summit/Footer";
@@ -89,6 +90,7 @@ export default function HomePage() {
           <EventMap />
           <Speakers />
           <Venue />
+          <Sponsors />
           <Invitation />
           <Registration />
           <div className="earth-turn" aria-hidden="true" />
