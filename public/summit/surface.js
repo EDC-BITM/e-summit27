@@ -49,15 +49,14 @@ function createSurface(canvas){
   // Turn the panoramic campus photograph into a second, luminous surface.
   let sampled=false;
   const gpu=gl && pointRenderer(gl,{U,V,capacity,idx,du,dv,sx,sy,shade,ink,depth,hot,X,Y,I,tx,ty,ti});
-  // Map each grain to a fixed spot on the first auditorium projection.
+  // Map each grain to a fixed spot in the concert hall.
   let points=null,formation=0;
   function speaker(image,aspect){
     const c=layer(),w=c.width=512,h=c.height=Math.round(512/aspect);
     const g=c.getContext('2d',{willReadFrequently:true});
     const iw=image.naturalWidth||image.width,ih=image.naturalHeight||image.height;
-    const zoom=max(w/iw,h/ih)/.985;
-    const shift=min((iw*zoom-w)*.49,iw*zoom*(aspect<.95?.37:.25));
-    g.drawImage(image,(w-iw*zoom)/2-shift,(h-ih*zoom)/2,iw*zoom,ih*zoom);
+    const zoom=max(w/iw,h/ih);
+    g.drawImage(image,(w-iw*zoom)/2,(h-ih*zoom)/2,iw*zoom,ih*zoom);
     const rgba=g.getImageData(0,0,w,h).data;
     points=new Float32Array(capacity*3);
     for(let i=0;i<capacity;i++){

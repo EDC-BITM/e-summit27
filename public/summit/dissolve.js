@@ -1,5 +1,5 @@
 /* Disintegrate the original transparent wordmark in place. Every fleck follows
-   the same path in reverse, with its final brightness sampled from the screen. */
+   the same path in reverse, with its final brightness sampled from the concert hall it lands in. */
 (()=>{
   const doc=document.documentElement,hero=document.querySelector('#hero');
   const logo=hero.querySelector('#summit > img'),mast=document.querySelector('.mast');
@@ -46,20 +46,26 @@
         power:.32+rand()*.68,luma:.12});
     }
     ready=true;prev=-1;
-    const url='/summit/assets/night/m-d2298'+(w/h<.95?'-tall':'')+'.webp';
+    const url='/summit/assets/night/hall'+(w/h<.95?'-tall':'')+'.webp';
     if(image.getAttribute('src')!==url)image.src=url;
     else if(image.complete&&image.naturalWidth)sample();
     request();
   }
   function sample(){
     const iw=image.naturalWidth,ih=image.naturalHeight,W=cells.width=512,H=cells.height=Math.round(512*h/w);
-    const zoom=Math.max(W/iw,H/ih)/.985;
-    const dx=Math.min((iw*zoom-W)*.49,iw*zoom*(w/h<.95?.37:.25));
-    c.drawImage(image,(W-iw*zoom)/2-dx,(H-ih*zoom)/2,iw*zoom,ih*zoom);
+    const zoom=Math.max(W/iw,H/ih);
+    c.drawImage(image,(W-iw*zoom)/2,(H-ih*zoom)/2,iw*zoom,ih*zoom);
     const data=c.getImageData(0,0,W,H).data;
+    let seed=90217;
+    const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const light=(u,v)=>{
+      const j=4*(Math.floor(v*H)*W+Math.floor(u*W));
+      return (data[j]*.31+data[j+1]*.57+data[j+2]*.12)/255;
+    };
     for(const p of particles){
-      const j=4*(Math.floor(p.v*H)*W+Math.floor(p.u*W));
-      const l=(data[j]*.31+data[j+1]*.57+data[j+2]*.12)/255;
+      // Most of the hall is dark, so let the grains gather where it is lit.
+      let l=light(p.u,p.v);
+      for(let n=0;n<4&&rand()>.12+l*2.2;n++){p.u=rand();p.v=rand();l=light(p.u,p.v)}
       p.luma=.015+1.85*l*l+.26*l;
     }
     prev=-1;request();
@@ -99,7 +105,7 @@
     const p=reduce.matches||!doc.classList.contains('depth')?0:Math.max(0,Math.min(2.3,scrollY/hero.clientHeight));
     if(p===prev)return;
     prev=p;
-    const alpha=1-ease(p/.18),nav=Math.max(1-ease(p/.23),ease((p-1.55)/.57));
+    const alpha=1-ease(p/.18),nav=Math.max(1-ease(p/.23),ease((p-1.12)/.4));
     hero.style.setProperty('--controls-alpha',alpha);
     mast.style.setProperty('--nav-alpha',nav);
     mast.classList.toggle('in-reveal',nav<.06);

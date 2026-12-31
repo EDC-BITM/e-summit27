@@ -71,7 +71,7 @@ html.live .stage { visibility: visible; }
 .say__sub > span + span { margin-top: 4px; }
 .say__sub a { padding-block: 10px; }
 /* with the canvas: it starts where the hero ends, on the same photograph, and holds still while the scroll runs the picture */
-html.gl:not(.unlit) .night { --unit: 56vh; --unit: 56svh; height: calc(100vh + 12.6 * var(--unit)); height: calc(100svh + 12.6 * var(--unit)); margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
+html.gl:not(.unlit) .night { --unit: 56vh; --unit: 56svh; height: calc(100vh + 17 * var(--unit)); height: calc(100svh + 17 * var(--unit)); margin-top: -100vh; margin-top: -100svh; pointer-events: none; }
 html.gl:not(.unlit) .night a { pointer-events: auto; }
 html.gl:not(.unlit) .night__pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
 html.gl:not(.unlit) .night__gl { position: absolute; left: 0; top: 0; display: block; width: 100%; height: 100vh; height: 100lvh; visibility: hidden; }
@@ -217,7 +217,7 @@ canvas.stage{z-index:5}
 .cinema .nine__name{text-shadow:0 1px 5px #110109,0 2px 12px #110109}
 @media(min-width:1000px){.cinema .events__sky{padding-top:max(110px,18svh)!important}}
 
-html.gl:not(.unlit) .cinema #dates{margin-top:-100svh}
+html.gl:not(.unlit) .cinema #dates{margin-top:-185svh}
 html.gl .cinema #dates{scroll-margin-top:-5rem}
 html.gl .cinema .days__skip .link{background:none;text-decoration:none;font: .85rem var(--mono);text-transform:uppercase;letter-spacing:.04em}
 .cinema .days__skip .link::after{content:' ↓';margin-left:.6em}
@@ -226,11 +226,16 @@ html.gl .night__pin{isolation:isolate}
 html.gl .cinema .night__pin::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,#06050766,transparent 15%,transparent 89%,#06050752)}
 html.gl .cinema .night__credit{z-index:1}
 html.gl .cinema .days__pin{z-index:1}
+.five{display:none}
+html.gl:not(.unlit) .five{display:block;position:fixed;left:0;top:0;z-index:0;width:100%;height:100vh;height:100lvh;visibility:hidden;opacity:0;pointer-events:none}
+html.gl:not(.unlit) .days__pin{touch-action:pan-y}
+html.gl:not(.unlit) .cinema .days__skip{opacity:var(--come,0)}
 html.gl .cinema .days__text{max-width:min(460px,80vw)}
 html.gl .finale{pointer-events:none}
 html.gl .stage{will-change:opacity}
 
-/* The first projection and the particle field share a single viewport. */
+/* The logo breaks up straight into the concert hall. The still is the hall as
+   the scene first draws it, and stands in until the scene is ready. */
 .depth.gl:not(.unlit) #hero,.depth.gl:not(.unlit) #hero .backdrop{
   animation:none!important;transform:none!important;opacity:1!important
 }
@@ -239,27 +244,19 @@ html.gl .stage{will-change:opacity}
 .depth.gl:not(.unlit) .chapters>:not(.cinema):not(.hall-rail):not(.stage){pointer-events:auto}
 .depth.gl:not(.unlit) .days{pointer-events:auto}
 .depth.gl:not(.unlit) .cinema #story{
-  margin-top:-100svh;height:calc(255svh + 12.6 * var(--unit));opacity:0
+  margin-top:-100svh;height:calc(295svh + 17 * var(--unit));opacity:0
 }
 .depth.gl:not(.unlit) #story .night__pin{
-  background:#060507 url(/summit/assets/night/m-d2298.webp) center / cover no-repeat;
+  background:#060507 url(/summit/assets/night/hall.webp) center / cover no-repeat;
   isolation:isolate
 }
 @media(max-aspect-ratio:19/20){
-  .depth.gl:not(.unlit) #story .night__pin{background-image:url(/summit/assets/night/m-d2298-tall.webp);background-position:99% center}
-}
-.depth.gl:not(.unlit) #story .night__pin:before{
-  content:'';position:absolute;inset:0;pointer-events:none;z-index:2;
-  background:#fa2378;mix-blend-mode:color;opacity:var(--rose,0)
-}
-.depth.gl:not(.unlit) #story .night__pin:after{
-  z-index:3;background:linear-gradient(160deg,#42032066,#e0005424 54%,#24001188);
-  opacity:var(--rose,0)
+  .depth.gl:not(.unlit) #story .night__pin{background-image:url(/summit/assets/night/hall-tall.webp)}
 }
 
 .depth.gl:not(.unlit){--run:160svh}
 .depth.gl:not(.unlit) .chapters{display:flow-root}
-.depth.gl:not(.unlit) #story{scroll-margin-top:-155svh}
+.depth.gl:not(.unlit) #story{scroll-margin-top:-112svh}
 
 /* Hold the mark steady while it breaks into the projection. */
 .logo-grains{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;mix-blend-mode:screen}
@@ -273,3 +270,8 @@ html.gl .stage{will-change:opacity}
 .depth .mast:not(.open):not(:focus-within){opacity:var(--nav-alpha,1)}
 .depth .mast.in-reveal:not(.open):not(:focus-within){pointer-events:none}
 .depth #hero.leaving :is(.hero-cta,.hero-tools),.depth #hero.leaving .hero-cta a{pointer-events:none}
+
+/* On upright screens these links lie over the rose-lit hills. */
+@media (max-aspect-ratio: 95/100) {
+  html.gl:not(.unlit) .say__sub .link { color: var(--t1); }
+}
