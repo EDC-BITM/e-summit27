@@ -1,5 +1,4 @@
 /* eslint-disable @next/next/no-img-element */
-import { CursorLayers } from "@/components/summit/CursorLayers";
 export function Footer() {
   return (
     <>
@@ -49,7 +48,6 @@ export function Footer() {
           <a href="#home">Back to top</a>
         </div>
       </footer>
-      <CursorLayers />
     </>
   );
 }

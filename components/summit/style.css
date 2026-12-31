@@ -305,26 +305,8 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .depth .section .title-row h2{transform-origin:48% 52%}
 .depth .about-copy,.depth .venue-info{min-width:0}
 
-/* Only the small area beneath the moving pointer samples the backdrop. */
-.optical-map,.wake,.reticle,.point{position:fixed;top:0;left:0;pointer-events:none;user-select:none}
-.wake,.reticle,.point{display:none}
 @media(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
-  .has-point,.has-point :is(a,button,summary),.has-point :is(a,button,summary) *{cursor:none}
   .hero-copy{pointer-events:auto}
-  .has-point .wake.bending{
-    display:block;z-index:24;backdrop-filter:url(#refract);
-    mask-image:radial-gradient(closest-side,#000 86%,transparent 98%);
-    will-change:transform;
-  }
-  .has-point .refracted{filter:url(#text-refract)!important}
-  .has-point .reticle,.has-point .point{display:block;z-index:25;will-change:transform}
-  .point{width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9ec;box-shadow:0 0 6px 2px #ff377d,0 0 16px 3px #fa144c82}
-  .reticle{width:28px;height:28px;margin:-14px}
-  .reticle:after{
-    content:'';position:absolute;inset:0;border-radius:50%;border:1px solid #ffe9efaf;
-    box-shadow:0 0 9px #ffc1da18;transition:transform .38s cubic-bezier(.22,.86,.33,1),border-color .29s,box-shadow .32s;
-  }
-  .reticle.action:after{transform:scale(1.62);border-color:#ff82af;box-shadow:0 0 10px #ff528643,inset 0 0 12px #ff528636}
   nav a,.foot a{transition:color .28s,transform .47s cubic-bezier(.19,.75,.24,1)}
   nav a:hover,.foot a:hover{transform:translateY(-2px)}
 }
@@ -510,7 +492,6 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .map-view:before{content:"";position:absolute;inset:4% -3% 0;background:radial-gradient(ellipse,#ff00532b,transparent 68%);pointer-events:none}
 #campus-map{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:grab;outline-offset:-15px;mask-image:linear-gradient(to right,transparent,#000 8% 92%,transparent),linear-gradient(to bottom,transparent,#000 9% 92%,transparent);mask-composite:intersect}
 #campus-map:active{cursor:grabbing}
-.has-point #campus-map{cursor:none}
 .map-readout{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .map-tools{position:relative;gap:.9rem;font-size:.82rem;color:#f8eef2}
 .fit-map,.zoom-tools button{height:44px}
@@ -1132,21 +1113,17 @@ html:not(.depth) #seats .story-pin{height:max(38rem,90svh)}
  .badge-stage{top:53%;--badge:43svh}.flip-tip{top:104%}
 }
 
-/* Illumination follows the existing refraction loop, and yields to the
-   native pointer in text fields. No listener per letter or full-page filter. */
-.afterlight{display:none}
+/* Rows, portraits and the address light up under the pointer. */
 @media(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
-  .has-point .afterlight{display:block;pointer-events:none;position:fixed;z-index:23;inset:0 auto auto 0;width:184px;height:184px;margin:-92px;border-radius:50%;background:radial-gradient(#ff966f62,#ff195f3a 23%,transparent 68%);transition:opacity .18s;will-change:transform,opacity}
-  :is(.mast nav a,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a){translate:var(--mx,0) var(--my,0);transition:translate .38s cubic-bezier(.2,.7,.25,1),border-color .32s,color .3s,background .28s}
-  :is(.mast nav a,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a).tracking{transition-duration:.075s,.32s,.3s,.28s}
+  :is(.mast nav a,.brochure,.outline,.deck-controls button,.jump,.copy-draft,.foot a){transition:border-color .32s,color .3s,background .28s}
   .questions summary,.event-list summary{position:relative;isolation:isolate}
-  .questions summary:before,.event-list summary.tracking:before{height:100%;transform:scaleX(1);content:'';pointer-events:none;position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 43% 92% at var(--pool,50%) 114%,#ff387046,transparent 85%),linear-gradient(90deg,transparent calc(var(--pool,50%) - 26%),#ffd4c6 var(--pool,50%),transparent calc(var(--pool,50%) + 26%)) no-repeat center bottom/100% 1px;opacity:0;transition:opacity .34s}
-  .questions summary.tracking:before,.event-list summary.tracking:before{opacity:1}
-  .event-list summary.tracking:before{filter:hue-rotate(40deg)}
+  .questions summary:before,.event-list summary:hover:before{height:100%;transform:scaleX(1);content:'';pointer-events:none;position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 43% 92% at var(--pool,50%) 114%,#ff387046,transparent 85%),linear-gradient(90deg,transparent calc(var(--pool,50%) - 26%),#ffd4c6 var(--pool,50%),transparent calc(var(--pool,50%) + 26%)) no-repeat center bottom/100% 1px;opacity:0;transition:opacity .34s}
+  .questions summary:hover:before,.event-list summary:hover:before{opacity:1}
+  .event-list summary:hover:before{filter:hue-rotate(40deg)}
   .track:before{content:'';pointer-events:none;position:absolute;top:-22%;height:145%;width:min(39vw,500px);left:var(--pool,50%);transform:translateX(-50%);background:radial-gradient(ellipse at 50% 57%,#ffcb9e54,#ff044927 36%,transparent 70%);opacity:0;transition:opacity .6s;mix-blend-mode:screen}
-  .track.tracking:before{opacity:1}
-  .track.tracking .portrait:hover:before{background:radial-gradient(ellipse at 50% 54%,#ffddb061,#ff78321f 43%,transparent 69%);opacity:.92;transform:scale(1.15)}
-  .mail .flow-letter{transition:color .5s,text-shadow .56s}.mail.tracking .flow-letter:hover{color:#fff4cc;text-shadow:0 0 .19em #ff7c53,0 0 .32em #ff3072;transition-duration:.09s}
+  .track:hover:before{opacity:1}
+  .track:hover .portrait:hover:before{background:radial-gradient(ellipse at 50% 54%,#ffddb061,#ff78321f 43%,transparent 69%);opacity:.92;transform:scale(1.15)}
+  .mail .flow-letter{transition:color .5s,text-shadow .56s}.mail:hover .flow-letter:hover{color:#fff4cc;text-shadow:0 0 .19em #ff7c53,0 0 .32em #ff3072;transition-duration:.09s}
 }
 
 /* Extend the same optical plane from Venue to the end of Contact.

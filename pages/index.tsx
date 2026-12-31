@@ -25,7 +25,6 @@ const controllers = [
   "auditorium",
   "stories",
   "scroll",
-  "lens",
   "dissolve",
 ];
 
