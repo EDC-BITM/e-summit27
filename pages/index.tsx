@@ -8,8 +8,7 @@ import { EventMap } from "@/components/summit/EventMap";
 import { Speakers } from "@/components/summit/Speakers";
 import { Venue } from "@/components/summit/Venue";
 import { Sponsors } from "@/components/summit/Sponsors";
-import { Invitation } from "@/components/summit/Invitation";
-import { Registration } from "@/components/summit/Registration";
+import { Faqs } from "@/components/summit/Faqs";
 import { Footer } from "@/components/summit/Footer";
 
 // The scroll and WebGL controllers share document state. Load them in order
@@ -91,8 +90,7 @@ export default function HomePage() {
           <Speakers />
           <Venue />
           <Sponsors />
-          <Invitation />
-          <Registration />
+          <Faqs />
           <div className="earth-turn" aria-hidden="true" />
         </div>
       </main>

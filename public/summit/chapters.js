@@ -4466,16 +4466,10 @@ void main() {
         pin,
         hero: b(".hero"),
         night: b(".night"),
-        l3: b(".lull--3"),
         events: b("#events"),
         speakers: b("#speakers"),
         brands: b("#speakers"),
         venue: b("#venue"),
-        register: b("#register"),
-        panel: b(".invitation"),
-        faq: b("#register"),
-        faqTitle: b("#register"),
-        faqHead: b("#register-h"),
         end: b("#contact"),
         days: b(".days"),
         endPic: b("#contact"),
@@ -4491,7 +4485,6 @@ void main() {
       P.heroRun = Math.max(1, P.hero.h - pin) / HOLD;
       P.nightEnd = P.night.y + (document.documentElement.classList.contains("unlit") ? 0 : P.night.h);
       P.daysRun = Math.max(1, P.days.h - pin);
-      P.l3Run = P.l3.h - pin;
       P.endS = small ? Math.min(P.pin * 0.8, W * 1.62) : Math.max(P.pin, W * 9 / 16);
       P.endB = P.end.y + P.end.h + 10*H;
       layLights();
@@ -4507,10 +4500,6 @@ void main() {
       add(P.speakers.y, small ? 0.5 : 0.92, small ? 0.03 : 0.12, RUBY, 0.01, 0, 1);
       add(P.brands.y, 0.3, 0, MAROON, 0, 0, 1.5);
       add(P.venue.y, 0.6, 0, MAROON, 0);
-      add(P.l3.y - 0.7 * H, 0.5, 0, MAROON, 0, 0, 1.4);
-      add(P.l3.y + P.l3Run, 0.5, 0, MAROON, 0, 0, 1.4);
-      add(P.register.y, small ? 0.5 : 0.7, 0.08, MAROON, 0.01, 0, 1.4);
-      add(P.faq.y, 0.2, 0.06, MAROON, 0, 0, 1);
       add(P.end.y, 0.5, 0.2, MAROON, 0.01, 0, 1.3);
       S2.sort((a, b) => a.y - b.y);
       lightKeys = S2;
@@ -4696,14 +4685,8 @@ void main() {
           if (f.hidden || yy < -0.2 * H || yy > 1.2 * H) continue;
           s.stones.push({ id: f.id, x: f.x + f.w / 2, y: yy, size: f.w / H * (1.08 + 0.1 * warm[f.id]), z: 0, q: turned(f.id, shapes[f.id].flip, { yaw: (yy / H - 0.5) * 0.9 + spinOf(f.id) }), light: 2.1 + warm[f.id] * 0.9, gold: warm[f.id], tone: 0.66 });
         }
-        const fy = P.faqHead.y + P.faqHead.h - y2;
-        if (P.faqTitle && fy > -0.9 * H && y2 + H > P.faq.y) {
-          const x = P.faqTitle.x, k = (y2 - P.faq.y) / H;
-          s.stones.push({ id: "ui-ux-arena", x: x + 0.13 * H, y: fy + 0.2 * H, size: 0.18, z: 0, light: 2, tone: 0.72, q: turned("ui-ux-arena", false, { yaw: k * 0.4 }) });
-          s.stones.push({ id: "fault-lines", x: x + 0.31 * H, y: fy + 0.27 * H - k * 0.03 * H, size: 0.11, z: 0, light: 2, tone: 0.72, q: turned("fault-lines", false, { yaw: k * -0.5, roll: 0.4 }) });
-        }
       }
-      s.show = stand.ready && (showOf("b", P.l3, P.l3Run, y2));
+      s.show = null;
       s.end = false;
       if (act === "idea") {
         s.logo = false;
@@ -4775,14 +4758,6 @@ void main() {
     };
     let lowRes = false;
     function draw(s, dt) {
-      if (s.show) {
-        drawShow(s.show);
-        scene(s, dt);
-        flat.copy(A.tex, view, true);
-        const { g } = s.show, a = P.panel;
-        if (g > 0 && g < 1) stand.grow({ g, view, to: [a.x * scale, (a.y - s.y) * scale, a.w * scale, a.h * scale], cut: CUT * scale });
-        return;
-      }
       const crystals = cut2 && s.stones.length > 0 && !s.photo;
       const hit = sweeping && s.logo ? sweepT - logo.times.slam : -1, ring = hit > 0 && hit < 0.9 ? [view[0] / 2, view[1] - P.logoY * scale, (0.1 + 1.5 * (1 - Math.pow(1 - hit / 0.9, 2.2))) * view[1], 0.075 * Math.pow(1 - hit / 0.9, 1.8)] : null;
       if (crystals || ring) {
@@ -4889,7 +4864,7 @@ ${view[0]} x ${view[1]}`;
     })]);
     resize();
     tuneFly();
-    [...flat.later, ...stand.programs].forEach((p) => p.begin());
+    flat.later.forEach((p) => p.begin());
     if (act === "idea") city().poster(`${F}idea${P.tall ? "-tall" : ""}.webp`);
     else if (still) standIn();
     async function finish() {
@@ -4958,24 +4933,6 @@ ${view[0]} x ${view[1]}`;
       }
       toScreen();
       dirty = true;
-    }
-    async function hall() {
-      try {
-        await compiled(stand.programs);
-        await loadStand(G, stand, { tall: P.tall, logo: logoTex, calm });
-        for (const y2 of [P.l3.y + P.l3Run]) {
-          await calm();
-          if (dead) return;
-          drawShow(state(y2).show);
-          stand.grow({ g: 0.5, view, to: [0, 0, 9, 9], cut: 1 });
-          gl.flush();
-        }
-        dirty = true;
-      } catch (e) {
-        if (dead) return;
-        console.error(e);
-        seen2.nohall?.();
-      }
     }
     let calmers = [];
     const calm = () => new Promise((r) => calmers.push(r));
@@ -5062,7 +5019,6 @@ ${view[0]} x ${view[1]}`;
     }
     const api = {
       finish,
-      hall,
       get hallReady() {
         return stand.ready;
       },
@@ -5232,12 +5188,8 @@ ${view[0]} x ${view[1]}`;
           if (y2 > at) bits |= 1 << i;
         });
         if (bits !== out.landed) seen2.landed?.(out.landed = bits, IDS);
-        const say2 = s.show?.show === "b" ? smooth(s.show.k, 0.27, 0.37) * (1 - smooth(s.show.k, 0.52, 0.62)) : 0;
-        if (say2 !== out.say) seen2.say?.(out.say = say2);
         const cap2 = s.show?.show === "a" ? smooth(s.show.k, 0.26, 0.36) * (1 - smooth(s.show.k, 0.9, 0.96)) : 0;
         if (cap2 !== out.cap) seen2.cap?.(out.cap = cap2);
-        const waiting = stand.ready && y2 > P.l3.y - H && y2 < P.l3.y + P.l3Run + 0.63 * H;
-        if (waiting !== out.panel) seen2.panel?.(out.panel = waiting);
       },
       lose() {
         dead = true;
@@ -5497,7 +5449,7 @@ ${view[0]} x ${view[1]}`;
 const LAST=17,clamp2=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sm2=v=>{const x=clamp2(v);return x*x*(3-2*x)},jump=top=>scrollTo({top,behavior:'instant'});
 const siteFetch=(...args)=>fetch(...args);
 const root=document.documentElement, get=s=>document.querySelector(s);
-const canvas=get('[data-stage]'),crowd=get('.night'),finale=get('.finale'),say=get('[data-say]');
+const canvas=get('[data-stage]'),crowd=get('.night');
 const days=[...document.querySelectorAll('[data-day]')],stones=[...document.querySelectorAll('[data-stone-link]')];
 const narrow=matchMedia('(max-width:999px)');
 document.addEventListener('click',e=>{
@@ -5512,16 +5464,14 @@ function fallback(error){
  if(stopped)return;
  stopped=true;
  root.classList.remove('gl','live','told','landing');dispatchEvent(new Event('summit:layout'));
- crowd.style.opacity='';say.removeAttribute('style');canvas.style.display='none';
+ crowd.style.opacity='';canvas.style.display='none';
  five.frame(0,0,0);night?.lose();stage?.lose();
  if(error)console.warn('Static chapters enabled',error);
 }
 function measure(){
  if(stopped)return;
  stage?.remeasure();night?.measure();
- bounds=[get('.cinema'),finale].map(el=>{
- const box=el.getBoundingClientRect();return [box.top+scrollY,box.bottom+scrollY];
- });
+ const box=get('.cinema').getBoundingClientRect();bounds=[box.top+scrollY,box.bottom+scrollY];
 }
 // The auditorium's name rides over it on the way there.
 let sign;
@@ -5538,16 +5488,14 @@ function nameHall(){
 const seen={
  day:n=>days.forEach((li,i)=>li.classList.toggle('is-on',i===n)),
  landed:(bits,ids)=>stones.forEach(a=>a.parentNode.classList.toggle('is-landed',!!(bits&(1<<ids.indexOf(a.dataset.stoneLink))))),
- ready:()=>root.classList.add('told'),
- say:k=>{if(!root.classList.contains('nohall'))say.style.opacity=k},
- nohall:()=>{root.classList.add('nohall');say.removeAttribute('style');measure()}
+ ready:()=>root.classList.add('told')
 };
 function tick(t){
  if(stopped)return;
  try{
  const y=scrollY,h=innerHeight,dt=Math.min(75,t-prev||16);
  const ease=v=>{const x=clamp2(v);return x*x*(3-2*x)};
- const [start,end]=bounds[1], dateTop=stage.P.days.y;
+ const dateTop=stage.P.days.y;
  // The crystals are the first number. The solid scene takes over only as the
  // camera flies in between them; without them it takes over as the day begins.
  const forming=!root.classList.contains('unlit'),unit=night?.unit||h/2,set=stoneFive=!!night?.scene;
@@ -5555,11 +5503,10 @@ function tick(t){
  const dissolve=!forming?ease((y-dateTop+.82*h)/(.78*h)):set?ease((dayK-.262)/.034):ease((y-dateTop+.68*unit)/(.6*unit));
  const under=!forming?dissolve:set?ease((dayK-.2)/.03):ease((y-dateTop+.95*unit)/(.2*unit));
  days[0]?.closest('.days').style.setProperty('--come',forming?ease((y-dateTop+.1*unit)/(.3*unit)):1);
- const dates=under*ease((bounds[0][1]-y-.08*h)/(.86*h));
- const hall=ease((y-start+.89*h)/(.95*h))*ease((end-y-.15*h)/(.95*h));
+ const dates=under*ease((bounds[1]-y-.08*h)/(.86*h));
  // once the three crystal numerals have loaded, the days are a journey through them and the solid scene is not needed
  const riding=forming&&night?five.riding:0;
- const opacity=Math.max(riding===1?0:dates,hall);
+ const opacity=riding===1?0:dates;
  canvas.style.opacity=opacity;
  const progress=y/Math.max(1,stage.P.hero.h);
  const photoMix=forming?ease((progress-.6)/.5):1;
@@ -5573,7 +5520,7 @@ function tick(t){
  // After the 7 the camera drops to the campus and rises into the event map. The page makes room for
  // that once it can be shown, while the visitor rests somewhere above it.
  still=y===y0?still+dt:0;
- if(five.grounded&&still>90&&y+h<=bounds[0][1]&&!root.classList.contains('landing')){
+ if(five.grounded&&still>90&&y+h<=bounds[1]&&!root.classList.contains('landing')){
  root.classList.add('landing');dispatchEvent(new Event('summit:layout'));
  }
  const route=window.summitDescent,path=route?.landing?route:null,to=path?clamp2((y-path.from)/(path.to-path.from)):0;
@@ -5617,11 +5564,11 @@ async function start(){
  night=initNight(crowd,{small:narrow.matches,dark:()=>{root.classList.add('unlit');night=null;measure()}});
  measure();requestAnimationFrame(tick);
  const ro=new ResizeObserver(()=>measure());
- for(const el of document.querySelectorAll('.cinema,.section,#register,#seats,#hero'))ro.observe(el);
+ for(const el of document.querySelectorAll('.cinema,.section,#hero'))ro.observe(el);
  addEventListener('resize',()=>{if(!stopped){s.resize(narrow.matches);night?.measure(true);measure()}});
  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){s.point(e.clientX/innerWidth,e.clientY/innerHeight);night?.point(e.clientX/innerWidth)}},{passive:true});
  document.addEventListener('pointerover',e=>s.touch(e.target.closest('[data-stone-link]')?.dataset.stoneLink||''));
- await s.finish();await night?.load();await s.hall();
+ await s.finish();await night?.load();
  }catch(error){fallback(error)}
 }
 start().catch(fallback);

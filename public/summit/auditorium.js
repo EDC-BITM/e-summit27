@@ -48,11 +48,11 @@ function auditoriumScene(){
     end=top(q('#speakers'))-max(0,88-min(.05*h,64));
     landAt=top(q('#venue'))-max(0,88-min(.05*h,64));
     foot=top(q('.venue-info'))-landAt;
-    // Use measured positions: expanded answers, the pass, the two form
-    // views and the last line of Contact all have variable heights.
+    // Use measured positions: expanded answers, the sponsors and the
+    // last line of Contact all have variable heights.
     const footer=q('#contact'),bottomY=top(footer)+footer.offsetHeight;
     const span=n=>(top(q(n))-landAt)/H;
-    journey={venue:span('#seats'),form:span('#register'),clearing:span('.earth-turn'),
+    journey={clearing:span('.earth-turn'),
       end:(bottomY-H-landAt)/H,label:span('#contact .kicker'),contact:span('#contact')};
     const textEdge=max(.018,journey.label-journey.end)*H;
     const clearance=min(80,H*.19);

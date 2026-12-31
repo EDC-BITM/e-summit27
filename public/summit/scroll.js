@@ -364,7 +364,7 @@
     const lastVelocity=velocity;
     velocity=follow(velocity,speed,9.6,dt);
     const moving=initial||old!==y;
-    if(stories.draw(y,now,dt,budget.busy,moving))settling=true;
+    if(moving)stories.gallery(y);
     if(!initial&&moving&&lastVelocity!==0)budget.sample(dt);
     const scrolling=moving||velocity!==0||lastVelocity!==0;
     const wasX=px,wasY=py;
@@ -376,7 +376,7 @@
 
     if(moving||travel>0&&travel<1)shot(dt,initial);
     if((moving||hall.settling)&&hall.draw(y,dt,initial))settling=true;
-    if(motion&&!stories.opaque&&!hall.opaque&&(scrolling||pointing)){
+    if(motion&&!hall.opaque&&(scrolling||pointing)){
       const amount=smooth(.49,1.04,y/heroHeight);
       if(scrolling)layer.style.opacity=amount;
       if(amount>.001){
@@ -405,7 +405,7 @@
     y=scrollY;
     root.classList.add('depth');
     prepare();
-    for(const el of [...scenes,get('#hero'),get('#about'),get('#seats'),get('#register')])if(el.id!=='venue')size.observe(el);
+    for(const el of [...scenes,get('#hero'),get('#about')])if(el.id!=='faqs')size.observe(el);
     invalidate();
   }
   function stop(){

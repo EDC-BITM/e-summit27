@@ -101,16 +101,11 @@ html.gl:not(.unlit) .say__sub [data-beat] { position: relative; }
 .lull__still { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .lull__still img { width: 100%; }
 .lull__cap { padding-top: 16px; font-size: 1rem; color: var(--t2); }
-.lull__say { padding-top: 24px; font-family: var(--chapter-display); font-weight: 600; font-size: clamp(2rem, 4.3vw, 4.25rem); line-height: 1.04; letter-spacing: -0.02em; color: #fff; text-shadow: 0 1px 5px rgb(10 1 5 / 0.6), 0 0 28px rgb(10 1 5 / 0.8); }
-.lull__say span { display: block; }
-/* the hall is on the canvas behind these: a long way to scroll, and one screen that stays */
 html.gl:not(.nohall) .lull { margin-top: 0; }
 html.gl:not(.nohall) .lull__still { display: none; }
 html.gl:not(.nohall) .lull__cap { position: absolute; left: 0; right: 0; bottom: 40px; color: var(--t1); opacity: 0.002; }
 html.gl:not(.nohall) .lull__cap span { display: inline-block; padding: 8px 16px; background: var(--bg); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
-html.gl:not(.nohall) .lull__say { position: absolute; left: 0; right: 0; bottom: 11%; opacity: 0.002; will-change: transform, opacity; }
 html.gl:not(.nohall) .lull--2 { height: 380vh; height: 380svh; }
-html.gl:not(.nohall) .lull--3 { height: 310vh; height: 310svh; }
 html.gl:not(.nohall) .lull__pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
 
 /* ---------- events ---------- */
@@ -184,7 +179,6 @@ html.gl .days li.is-on { opacity: 1; transform: none; transition: opacity 420ms 
   .days__date { margin-top: 12px; }
   .days__text { margin-top: 12px; font-size: 1.0625rem; }
   html.gl:not(.nohall) .lull--2 { height: 320svh; }
-  html.gl:not(.nohall) .lull--3 { height: 270svh; }
   .nine { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 8px; }
   .nine a { gap: 16px; }
   .events__col { margin-top: 64px; }
@@ -231,7 +225,6 @@ html.gl:not(.unlit) .five{display:block;position:fixed;left:0;top:0;z-index:0;wi
 html.gl:not(.unlit) .days__pin{touch-action:pan-y}
 html.gl:not(.unlit) .cinema .days__skip{opacity:var(--come,0)}
 html.gl .cinema .days__text{max-width:min(460px,80vw)}
-html.gl .finale{pointer-events:none}
 html.gl .stage{will-change:opacity}
 
 /* The logo breaks up straight into the concert hall. The still is the hall as
