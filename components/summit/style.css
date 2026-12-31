@@ -1153,3 +1153,52 @@ html:not(.depth) #seats .story-pin{height:max(38rem,90svh)}
 
 .summit-pages{display:flex;flex-wrap:wrap;gap:1rem 2rem;margin-top:3rem}
 .summit-pages a:hover{color:var(--pink)}
+
+/* Events in one frame: the heading, the whole map and all eight events. Rows share
+   the height that is left, and close up a little when one of them is opened. */
+#events{
+  --mast:clamp(4.85rem,10.6svh,7.5rem);--head:clamp(4.4rem,13svh,8.4rem);--foot:clamp(.8rem,2.4svh,1.9rem);
+  --room:calc(100svh - var(--mast) - var(--head) - var(--foot));--row:clamp(2.5rem,calc(var(--room)/8 - 1px),6.2rem);
+  padding-block:0
+}
+.depth #events{scroll-margin-top:-5.5rem}
+#events:has(details[open]){--row:clamp(2.5rem,calc((var(--room) - 9.6rem)/8 - 1px),6.2rem)}
+.events-frame{display:flex;flex-direction:column;min-height:100svh;padding-block:var(--mast) var(--foot)}
+#events .title-row{height:var(--head);margin:0;align-items:center;flex-wrap:nowrap}
+#events .kicker{margin-bottom:.35rem}
+#events h2{font-size:min(7vw,calc(var(--head)*.66));line-height:.95}
+#events .event-stage{flex:1;align-items:stretch}
+#events .campus-map{position:relative;top:auto;display:flex;flex-direction:column;height:var(--room);min-height:20rem}
+#events .map-view{flex:1;height:auto;min-height:0}
+#events .event-list summary{
+  min-height:var(--row);padding-block:0;font-size:clamp(1.25rem,min(2.7vw,calc(var(--row)*.52)),3.2rem);
+  transition:min-height .4s cubic-bezier(.2,.7,.2,1),font-size .4s cubic-bezier(.2,.7,.2,1),color .3s
+}
+#events .event-list details[open] summary{padding-bottom:0}
+#events .event-list details p{padding-bottom:1rem;margin-top:0;font-size:clamp(.95rem,min(1.2vw,2svh),1.2rem);line-height:1.5}
+#events .room{margin:0 0 .4rem}
+@media(max-width:800px){
+  #events{
+    --mast:4rem;--head:5.6rem;--foot:.7rem;--map-h:clamp(9.5rem,25svh,20rem);--under:4.1rem;
+    --room:calc(100svh - var(--mast) - var(--head) - var(--foot) - var(--map-h) - var(--under));--row:clamp(2.75rem,calc(var(--room)/8 - 1px),4.4rem)
+  }
+  #events:has(details[open]){--row:2.75rem}
+  #events .title-row{flex-direction:column;align-items:stretch;justify-content:center;gap:.1rem}
+  #events .title-row .kicker{display:none}
+  #events h2{font-size:2.35rem}
+  #events .event-stage{--map-h:inherit;flex:none}
+  #events .campus-map{height:auto;min-height:0;margin-bottom:0}
+  #events .campus-map:before{display:none}
+  #events .map-bar{position:absolute;inset:0 0 auto}
+  #events .map-view{flex:none;height:var(--map-h);margin-block:0}
+  #events .map-tools{height:2.75rem}
+  #events .map-source{line-height:1.35rem;white-space:nowrap}
+  #events .event-list summary{font-size:clamp(1.15rem,calc(var(--row)*.46),1.7rem);scroll-margin-top:6rem}
+}
+@media(max-width:800px) and (max-height:550px){#events{--map-h:62svh}}
+
+/* The room the camera needs to come down from the last date and open the map. */
+.depth.landing #events{--descent:185svh;scroll-margin-top:calc(-5.5rem - var(--descent))}
+.landing #events:after{content:'';display:block;height:var(--descent)}
+.landing .events-frame{position:sticky;top:0}
+@media print{.landing #events:after{display:none}}

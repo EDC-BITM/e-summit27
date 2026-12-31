@@ -17,6 +17,7 @@
 
   const headlines=[];
   const memory=new Map();
+  const frameOfEvents=get('.events-frame');
   let enabled=false,w=0,h=0,heroHeight=0,limit=0,marks=[];
   let y=0,previous=0,clock=0,velocity=0;
   let mouseX=0,mouseY=0,px=0,py=0;
@@ -30,7 +31,8 @@
   function invalidate(){reflow=true;schedule()}
   function offset(el,key){
     let n=0;
-    while(el){n+=el[key];el=el.offsetParent}
+    // the events frame is pinned while the camera comes down: count it where it comes to rest
+    while(el){n+=el===frameOfEvents&&key==='offsetTop'?events.offsetHeight-el.offsetHeight:el[key];el=el.offsetParent}
     return n;
   }
   // Measure only when the layout changes. Transforming a heading never feeds
@@ -60,16 +62,33 @@
     const stacked=w<=800;
     const my=top(stage)+panel.offsetTop+panel.offsetHeight*.5;
     const mx=left(stage)+(stacked?(stage.offsetWidth-guide.offsetWidth)*.5:0)+panel.offsetLeft+panel.offsetWidth*.5;
-    const end=top(events)-max(32,92-h*.048);
+    const landing=root.classList.contains('landing');
+    const end=top(frameOfEvents);
     const start=end-h*.79;
     const seam=top(stage)+stage.offsetHeight;
     geometry={stacked,mx,my,start,end,seam,mapW:panel.offsetWidth,mapH:panel.offsetHeight};
     lastT=-1;
+    // From the last date to the open map. The number's camera needs to know where the map will be.
+    window.summitDescent=landing?{from:top(events)-h,to:end-h*.2,x:mx,y:my-end}:null;
     hall.fit({w,h,top,events,stage,guide,panel,mx,end,seam,budget});
   }
   let travel=-1,lastScroll=-1;
   function shot(dt,initial){
-    const {mx,my,start,end,stacked,mapW,mapH}=geometry;
+    const {start,end}=geometry;
+    const down=window.summitDescent;
+    if(down){
+      // The number's canvas lies over the whole frame and hands it over by fading.
+      const v=clamp((y-down.from)/(down.to-down.from)),open=v>.9;
+      travel=-1;
+      if(y<=end)window.venueMap?.pause(v<.7);
+      panel.style.opacity=panel.style.transform='';
+      guide.style.removeProperty('--controls');guide.style.removeProperty('--light');
+      guide.classList.toggle('flying',!open);
+      banner.style.opacity=list.style.opacity=list.style.translate='';
+      frameOfEvents.style.pointerEvents=open?'':'none';
+      return;
+    }
+    frameOfEvents.style.pointerEvents='';
     const raw=clamp((y-start)/(end-start));
     // Smooth only the camera. Page position, focus and anchor scrolling stay
     // native. Limit lag on large trackpad flicks and keyboard navigation.
@@ -101,6 +120,7 @@
     }
     panel.style.opacity=eventTitle.style.opacity=panel.style.transform='';
     guide.classList.remove('flying');
+    frameOfEvents.style.pointerEvents='';
     window.venueMap?.fly(null);
     hall.reset();
   }
@@ -133,7 +153,7 @@
   function addClip(selector,kind){
     all(selector).forEach((el,i)=>{
       save(el);
-      clips.push({el,kind,i,onstage:!!el.closest('#speakers')});
+      clips.push({el,kind,i,pinned:!!el.closest('#events'),onstage:!!el.closest('#speakers')});
     });
   }
   function heading(el,kind){
@@ -189,7 +209,7 @@
     const tall=min(.4,c.height/h*.43);
     const screen=(u-.5)/(1+2*tall)+.5;
     const incoming=smooth(.822,1.053,screen);
-    const outgoing=smooth(.155,-.068,screen);
+    const outgoing=c.pinned?smooth(-.02,-.2,screen):smooth(.155,-.068,screen);
     const edge=max(incoming,outgoing);
     const drive=incoming-outgoing;
     const speed=abs(velocity);
@@ -233,7 +253,7 @@
     const atEnd=1-smooth(0,.28,(limit-y)/h);
     const venue=el.id==='venue-h';
     const incoming=kind==='mail'?smooth(.707,1.048,u)*(1-atEnd):smooth(venue?.761:.754,1.055,u);
-    const outgoing=smooth(.183,-.04,u);
+    const outgoing=el.id==='events-h'?smooth(-.02,-.2,u):smooth(.183,-.04,u);
     const edge=max(incoming,outgoing);
     const drive=incoming-outgoing;
     const v=velocity*edge;
@@ -419,7 +439,12 @@
   document.addEventListener('pointerleave',releasePointer);
   document.addEventListener('pointercancel',releasePointer);
   window.addEventListener('blur',releasePointer);
-  document.addEventListener('focusin',e=>{lastFocus=e.target;wake()});
+  document.addEventListener('focusin',e=>{
+    lastFocus=e.target;wake();
+    // Tabbing into the events while the camera is still above them goes straight to the open map.
+    const down=window.summitDescent;
+    if(down&&scrollY<down.to-1&&frameOfEvents.contains(e.target)&&e.target.matches(':focus-visible'))window.scrollTo({top:geometry.end,behavior:'instant'});
+  });
   document.addEventListener('focusout',()=>{lastFocus=null;wake()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){interrupt();releasePointer()}previous=0;schedule()});
   document.addEventListener('toggle',invalidate,true);

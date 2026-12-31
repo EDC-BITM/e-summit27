@@ -5507,11 +5507,11 @@ document.addEventListener('click',e=>{
  if(row){e.preventDefault();window.summitProgramme(row)}
 },true);
 const five=window.summitFive;
-let stage,night,stopped=false,prev=0,y0=0,bounds=[];
+let stage,night,stopped=false,prev=0,y0=0,bounds=[],still=0,down=0;
 function fallback(error){
  if(stopped)return;
  stopped=true;
- root.classList.remove('gl','live','told');
+ root.classList.remove('gl','live','told','landing');dispatchEvent(new Event('summit:layout'));
  crowd.style.opacity='';say.removeAttribute('style');canvas.style.display='none';
  five.frame(0,0,0);night?.lose();stage?.lose();
  if(error)console.warn('Static chapters enabled',error);
@@ -5558,7 +5558,19 @@ function tick(t){
  if(forming&&night){
  const at=night.p;
  if(at>.5||dayK>-1&&dayK<1)five.load();
- five.frame(dt,ease((at-15.05)/1.8),dayK,Math.max(1-ease((dayK-.186)/.02),riding)*(dayK>1?dates:1),Math.max(0,y-dateTop-stage.P.daysRun));
+ // After the 7 the camera drops to the campus and rises into the event map. The page makes room for
+ // that once it can be shown, while the visitor rests somewhere above it.
+ still=y===y0?still+dt:0;
+ if(five.grounded&&still>90&&y+h<=bounds[0][1]&&!root.classList.contains('landing')){
+ root.classList.add('landing');dispatchEvent(new Event('summit:layout'));
+ }
+ const path=window.summitDescent,to=path?clamp2((y-path.from)/(path.to-path.from)):0;
+ down=to===0||Math.abs(to-down)>.3||Math.abs(to-down)<.0002?to:down+(to-down)*(1-Math.exp(-dt/85));
+ // on a narrow screen the words would cross the number on their way up
+ days[0].closest('.days__pin').style.opacity=path&&narrow.matches?1-ease((down-.03)/.09):'';
+ const map=path&&window.venueMap.auditorium();
+ five.frame(dt,ease((at-15.05)/1.8),dayK,Math.max(1-ease((dayK-.186)/.02),riding)*(path?1-ease((down-.87)/.11):dayK>1?dates:1),
+ path?0:Math.max(0,y-dateTop-stage.P.daysRun),path&&down>0?down:null,path&&{x:path.x,y:path.y,base:map.base,pose:map.pose});
  }else five.frame(dt,0,0);
  stage.veil(opacity<.001);
  stage.frame(t,dt,y,(y-y0)/h/Math.max(.008,dt/1000)*.12);

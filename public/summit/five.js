@@ -14,6 +14,8 @@ window.summitFive=(()=>{
   const numerals=OUTLINES.map((outline,i)=>({outline,file:'/summit/assets/five/'+(5+i)+'.bin',items:[],map:null,ready:false,seen:0}));
   // k: how far through the three days. riding: 1 once all three are there and the camera may travel. rise: scrolled up by, in pixels
   let up=0,k=0,riding=0,rise=0;
+  // the campus below, and how far the camera has gone on from the 7 to the map: null while it has not
+  let ground=null,fall=null,goal=null;
   const u={};
   let anchors,flightMap,flights;
   // Bind each whole crystal (including its secondary material passes) to
@@ -147,7 +149,7 @@ void main(){
  color=vec4(sqrt(clamp(light/12.,0.,1.)),bright);
 }`;
   const POST=`
-in vec2 uv;out vec4 col;uniform sampler2D img;uniform highp sampler2D depth;uniform vec2 px,middle;uniform float backdrop;
+in vec2 uv;out vec4 col;uniform sampler2D img;uniform highp sampler2D depth;uniform vec2 px,middle;uniform float backdrop,below;
 // distance from the eye, over the depth of the study
 float far(float d){return .3/(90.-d*89.7)*90./24.;}
 vec4 soft(float level){
@@ -162,8 +164,8 @@ void main(){
  float h=here-far(texture(depth,uv+d*(2.+float(i)*.89)).r);
  occ+=smoothstep(.001,.009,h)*(1.-smoothstep(.018,.15,h));}
  v*=exp(-occ*.20);
- }else v=vec3(.00055,.00016,.00023)+vec3(.006,.0015,.001)*max(0.,1.-length(uv-middle)*1.65);
- vec3 bloom=.135*sampleLight(2.4)+.094*sampleLight(4.1)+.085*sampleLight(5.6)+.105*sampleLight(6.6);
+ }else v=mix(vec3(.00055,.00016,.00023)+vec3(.006,.0015,.001)*max(0.,1.-length(uv-middle)*1.65),v,below);
+ vec3 bloom=mix(1.,.55,below)*(.135*sampleLight(2.4)+.094*sampleLight(4.1)+.085*sampleLight(5.6)+.105*sampleLight(6.6));
  bloom*=1.+.85*(1.-backdrop);
  v+=bloom*vec3(1.,.60,.68);
  float aura=soft(2.1).a*.71+soft(3.6).a*1.1+soft(5.).a*.72;
@@ -201,6 +203,14 @@ void main(){
     const x=(small?0:.40)*(1-line),y=(small?.36:.02)*(1-line)+2*rise/h,sx=lens*h/w,sy=lens;
     const from=(X,Y,Z)=>[R[0]*X+R[3]*Y+R[6]*Z,R[1]*X+R[4]*Y+R[7]*Z,R[2]*X+R[5]*Y+R[8]*Z];
     const own=turned(YAW*(1-line)+spun*free,PITCH*(1-line)+tipped*free);
+    if(fall!==null&&ground?.ready&&riding===1){
+      const last={eye:[eye[0],eye[1],eye[2]+2*gap],yaw:YAW,pitch:PITCH,lens,small,x,y},cam=ground.camera(fall,w,h,last,goal);
+      const over=1-ease((cam.rise-.16)/.16),hung=over>0?ground.hang(cam,last):null;
+      return {
+        cam,x:cam.off[0],y:cam.off[1],sx:hung?hung.scale[0]:1,sy:hung?hung.scale[1]:1,unit:px/h,at:()=>[0,0,0],
+        numerals:numerals.map((_,i)=>i===2&&hung?{R:hung.R,place:hung.place,shown:over}:{shown:0})
+      };
+    }
     return {
       x,y,sx,sy,unit:px/h,
       numerals:numerals.map((_,i)=>({
@@ -331,7 +341,7 @@ void main(){
 }`,SCENE);
       post=await program(`out vec2 uv;void main(){uv=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);gl_Position=vec4(uv*2.-1.,0.,1.);}`,POST);
       for(const n of ['place','shown','trajectories','assembly','coreMesh','R','scale','offset','power','clock','tint','glow','rimMap','mineral'])u[n]=g.getUniformLocation(scene,n);
-      for(const n of ['backdrop','img','depth','px','middle'])u[n]=g.getUniformLocation(post,n);
+      for(const n of ['below','backdrop','img','depth','px','middle'])u[n]=g.getUniformLocation(post,n);
       g.useProgram(scene);g.uniform1i(u.trajectories,4);g.uniform1i(u.rimMap,2);g.uniform1i(u.mineral,3);g.uniform1f(u.power,LIGHT);
       g.useProgram(post);g.uniform1i(u.img,0);g.uniform1i(u.depth,1);
       await bring(numerals[0]);
@@ -340,6 +350,15 @@ void main(){
       grab();
       state='ready';
       for(const n of numerals.slice(1))await bring(n).catch(error=>console.warn('Crystal numeral unavailable',error));
+      // the event map's own ground and buildings, once it has drawn them
+      for(let i=0;i<120&&state==='ready';i++){
+        const source=window.venueMap?.auditorium();
+        if(source?.soil&&source.scene){
+          const made=window.summitGround(g,program);
+          await made.build(source);ground=made;break;
+        }
+        await rest(500);
+      }
     }catch(error){console.warn('Crystal numeral unavailable',error);state='off';show(0)}
   }
 
@@ -364,6 +383,7 @@ void main(){
     const s=pose(c.clientWidth||innerWidth,c.clientHeight||innerHeight);
     g.viewport(0,0,c.width,c.height);
     g.bindFramebuffer(g.FRAMEBUFFER,F);g.enable(g.DEPTH_TEST);g.enable(g.CULL_FACE);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+    if(s.cam){ground.draw(s.cam,fall,c.width,c.height);g.enable(g.CULL_FACE)}
     g.useProgram(scene);
     g.uniform1f(u.assembly,mix);
     g.uniform1f(u.power,LIGHT*(1+.55*clamp((1-mix)/.35)));
@@ -386,7 +406,7 @@ void main(){
     });
     g.bindVertexArray(null);g.bindFramebuffer(g.FRAMEBUFFER,null);
     g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex[0]);g.generateMipmap(g.TEXTURE_2D);
-    g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(post);g.uniform1f(u.backdrop,clamp((mix-.65)/.35));g.uniform2f(u.px,1/c.width,1/c.height);g.uniform2f(u.middle,.5+s.x/2,.5+s.y/2);
+    g.disable(g.DEPTH_TEST);g.disable(g.CULL_FACE);g.useProgram(post);g.uniform1f(u.below,s.cam?ease(fall/.15):0);g.uniform1f(u.backdrop,clamp((mix-.65)/.35));g.uniform2f(u.px,1/c.width,1/c.height);g.uniform2f(u.middle,.5+s.x/2,.5+s.y/2);
     g.drawArrays(g.TRIANGLES,0,3);
   }
   function show(k){
@@ -428,19 +448,22 @@ void main(){
     get cover(){return alpha===1&&mix===1?1:0},
     // 0 to 1 as the journey through all three takes over
     get riding(){return state==='ready'?riding:0},
+    // the camera can go on from the 7 down to the campus
+    get grounded(){return state==='ready'&&riding===1&&!!ground},
     // want: how far the scroll has brought the first one in. day: how far through the three days.
-    // exit: how much of it is left to see. up: how far the page has carried it off, in pixels
-    frame(dt,want,day,exit,off=0){
+    // exit: how much of it is left to see. off: how far the page has carried it off, in pixels.
+    // down: how far on to the event map, and where the map is on the screen
+    frame(dt,want,day,exit,off=0,down=null,map=null){
       if(state!=='ready'){mix=0;return}
       // a late download fades in rather than popping
       numerals.forEach(n=>{if(n.ready)n.seen=Math.min(1,n.seen+dt/500)});
       riding=Math.min(...numerals.map(n=>n.seen));
       const next=day<.3||!riding?0:day<.77?1:2;
       if(next!==up){up=next;spun=tipped=0;dragging=null}
-      k=day;rise=off;mix=want*numerals[0].seen;
+      k=day;rise=off;fall=map?down:null;goal=map;mix=want*numerals[0].seen;
       // it can be turned by hand while the camera holds
       const holds=(a,b)=>ease((k-a)/.03)*(1-ease((k-b)/.035));
-      free=Math.max(holds(-.004,.125),riding?holds(.455,.585):0,riding?ease((k-.92)/.03):0);
+      free=(fall||0)>.004?0:Math.max(holds(-.004,.125),riding?holds(.455,.585):0,riding?ease((k-.92)/.03):0);
       if(mix>0&&exit>0){
         const s=dt/1000;
         clock+=s;rested+=s;
