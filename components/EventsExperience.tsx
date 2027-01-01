@@ -6,7 +6,8 @@ import "@/app_styles/subpages.css";
 import "@/app_styles/events.css";
 import { EventsStorm } from "@/components/events/EventsStorm";
 import { FIRST_PICTURE } from "@/components/events/pictures";
-import { initEventsStory, REGISTER_LINKS } from "@/lib/events-story";
+import { registerFor } from "@/components/summit/register-link";
+import { initEventsStory } from "@/lib/events-story";
 
 /** Scrolls to the first event, to the same place where it snaps, without touching the address. */
 function backToLineUp() {
@@ -183,15 +184,9 @@ export function EventsExperience() {
             <span>Eight events.</span> <span>One weekend.</span>
           </h2>
           <div className="evx-close-row">
-            {REGISTER_LINKS.all ? (
-              <a href={REGISTER_LINKS.all} className="evx-cta evx-cta--main">
-                Register
-              </a>
-            ) : (
-              <button type="button" className="evx-cta evx-cta--main">
-                Register
-              </button>
-            )}
+            <a href={registerFor()} className="evx-cta evx-cta--main">
+              Register
+            </a>
             <button type="button" className="evx-cta" onClick={backToLineUp}>
               Back to the line-up
             </button>

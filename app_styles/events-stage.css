@@ -439,7 +439,7 @@
   }
 }
 
-/* ---------- Dummy Register buttons look exactly like the links ---------- */
+/* ---------- The Back to the line-up button looks exactly like the links ---------- */
 .events-root .evx button.evx-cta {
   appearance: none;
   border: 0;

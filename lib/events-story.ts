@@ -1,6 +1,7 @@
 /* E-Summit 2027 — Events page content & scroll-story controller */
 
 import { leftBehind } from "@/components/events/grain/leaving";
+import { registerFor } from "@/components/summit/register-link";
 
 type EventKind = "flagship" | "formal" | "semi" | "informal";
 
@@ -17,20 +18,6 @@ interface EventItem {
   photoPosition: string;
   description: string;
 }
-
-/**
- * Every registration link of the events page, by event number; `all` is the button at the end of the page.
- * TODO: put the real links here. While a link is null its button is there but does nothing.
- */
-export const REGISTER_LINKS: Record<3 | 4 | 5 | 6 | 7 | 8 | "all", string | null> = {
-  3: null, // Intelligent Investor
-  4: null, // B-Plan
-  5: null, // Reverse Shark Tank
-  6: null, // UI/UX Arena
-  7: null, // Ad-Venture
-  8: null, // IPL Auction
-  all: null,
-};
 
 const KINDS: Record<EventKind, { label: string; colour: string }> = {
   flagship: { label: "Flagship", colour: "var(--evx-text)" },
@@ -225,18 +212,8 @@ function buildChapters(container: HTMLElement): HTMLElement[] {
 
     const desc = createEl("p", "evx-ch-desc", ev.description);
 
-    const register = REGISTER_LINKS[ev.id as keyof typeof REGISTER_LINKS] ?? null;
-    const target = page ?? register;
-    const cta = createEl(target ? "a" : "button", "evx-cta");
-    if (cta instanceof HTMLAnchorElement && target) {
-      cta.href = target;
-      if (/^https?:/.test(target)) {
-        cta.target = "_blank";
-        cta.rel = "noopener noreferrer";
-      }
-    } else if (cta instanceof HTMLButtonElement) {
-      cta.type = "button";
-    }
+    const cta = createEl("a", "evx-cta");
+    cta.href = page ?? registerFor(ev.title);
     cta.appendChild(document.createTextNode((page ? "View " : "Register for ") + ev.title + " "));
     const arrow = createEl("span", "", page ? "→" : "↗");
     arrow.setAttribute("aria-hidden", "true");
