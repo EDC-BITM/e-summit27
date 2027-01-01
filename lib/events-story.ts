@@ -1,5 +1,8 @@
 /* E-Summit 2027 — Events page content & scroll-story controller */
 
+import { leftBehind } from "@/components/events/grain/leaving";
+import { registerFor } from "@/components/summit/register-link";
+
 type EventKind = "flagship" | "formal" | "semi" | "informal";
 
 interface EventItem {
@@ -9,23 +12,22 @@ interface EventItem {
   day: string;
   time: string;
   venue: string;
-  /** Internal page, registration link, or null while the page is not ready. */
-  url: string | null;
+  /** The event's own page on this site. Events without one get a Register button instead. */
+  page?: string;
   photo: string;
   photoPosition: string;
   description: string;
 }
 
 const KINDS: Record<EventKind, { label: string; colour: string }> = {
-  flagship: { label: "Flagship", colour: "#E6E8EE" },
-  formal: { label: "Formal", colour: "#FF165D" },
-  semi: { label: "Semi-formal", colour: "#F27999" },
-  informal: { label: "Informal", colour: "#C6BC7E" },
+  flagship: { label: "Flagship", colour: "var(--evx-text)" },
+  formal: { label: "Formal", colour: "var(--evx-rose)" },
+  semi: { label: "Semi-formal", colour: "var(--evx-rose)" },
+  informal: { label: "Informal", colour: "var(--evx-muted)" },
 };
 
 // Keep events of the same kind together: a heading is added wherever the kind changes.
 // TODO: days, times and venues are tentative.
-// TODO: replace every `url: "#register"` with the real registration link.
 const EVENTS: EventItem[] = [
   {
     id: 1,
@@ -34,7 +36,7 @@ const EVENTS: EventItem[] = [
     day: "Day 1–3",
     time: "5 Mar, 8:00 PM – 7 Mar, 8:00 AM",
     venue: "Venue TBA",
-    url: "/buildathon",
+    page: "/buildathon",
     photo: "/assets/images/events/buildathon.webp",
     photoPosition: "50% 61%",
     description:
@@ -47,7 +49,7 @@ const EVENTS: EventItem[] = [
     day: "Day 2",
     time: "6 Mar, 10:00 AM",
     venue: "Seminar Hall 1",
-    url: "/investor-summit",
+    page: "/investor-summit",
     photo: "/assets/images/events/investors-summit.webp",
     photoPosition: "50% 46%",
     description:
@@ -60,7 +62,6 @@ const EVENTS: EventItem[] = [
     day: "Day 3",
     time: "7 Mar, 2:00 PM",
     venue: "LH1",
-    url: "#register",
     photo: "/assets/images/events/intelligent-investor.webp",
     photoPosition: "50% 33%",
     description:
@@ -73,7 +74,6 @@ const EVENTS: EventItem[] = [
     day: "Day 3",
     time: "7 Mar, 10:00 AM",
     venue: "Seminar Hall 1",
-    url: "#register",
     photo: "/assets/images/events/b-plan.webp",
     photoPosition: "50% 72%",
     description:
@@ -86,7 +86,6 @@ const EVENTS: EventItem[] = [
     day: "Day 3",
     time: "7 Mar, 10:00 AM",
     venue: "LH1",
-    url: "#register",
     photo: "/assets/images/events/reverse-shark-tank.webp",
     photoPosition: "50% 87%",
     description:
@@ -99,7 +98,6 @@ const EVENTS: EventItem[] = [
     day: "Day 3",
     time: "7 Mar, 2:00 PM",
     venue: "Classroom",
-    url: "#register",
     photo: "/assets/images/events/ui-ux-arena.webp",
     photoPosition: "50% 83%",
     description:
@@ -112,7 +110,6 @@ const EVENTS: EventItem[] = [
     day: "Day 2",
     time: "6 Mar, 3:00 PM",
     venue: "LH2",
-    url: "#register",
     photo: "/assets/images/events/ad-venture.webp",
     photoPosition: "50% 36%",
     description:
@@ -125,7 +122,6 @@ const EVENTS: EventItem[] = [
     day: "Day 2",
     time: "6 Mar, 2:00 PM",
     venue: "LH1",
-    url: "#register",
     photo: "/assets/images/events/ipl-auction.webp",
     photoPosition: "50% 72%",
     description:
@@ -180,7 +176,7 @@ function buildChapters(container: HTMLElement): HTMLElement[] {
 
     const article = createEl("article", "evx-ch evx-ch--" + ev.kind + (idx === 0 ? " is-on" : ""));
     article.id = "evx-ch-" + ev.id;
-    const page = ev.url && ev.url.charAt(0) === "/" ? ev.url : null;
+    const { page } = ev;
 
     const meta = createEl("div", "evx-ch-meta");
     meta.appendChild(createEl("span", "evx-ch-num", pad(ev.id)));
@@ -216,24 +212,12 @@ function buildChapters(container: HTMLElement): HTMLElement[] {
 
     const desc = createEl("p", "evx-ch-desc", ev.description);
 
-    let cta: HTMLElement;
-    if (ev.url) {
-      const link = createEl("a", "evx-cta");
-      link.href = ev.url;
-      if (/^https?:/.test(ev.url)) {
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-      }
-      link.appendChild(
-        document.createTextNode((page ? "View " : "Register for ") + ev.title + " ")
-      );
-      const arrow = createEl("span", "", page ? "→" : "↗");
-      arrow.setAttribute("aria-hidden", "true");
-      link.appendChild(arrow);
-      cta = link;
-    } else {
-      cta = createEl("span", "evx-cta evx-cta--soon", "Details coming soon");
-    }
+    const cta = createEl("a", "evx-cta");
+    cta.href = page ?? registerFor(ev.title);
+    cta.appendChild(document.createTextNode((page ? "View " : "Register for ") + ev.title + " "));
+    const arrow = createEl("span", "", page ? "→" : "↗");
+    arrow.setAttribute("aria-hidden", "true");
+    cta.appendChild(arrow);
 
     article.appendChild(meta);
     article.appendChild(title);
@@ -278,6 +262,7 @@ function init() {
 
   const chapterEls = buildChapters(chaptersHost);
 
+  const pinEl = root.querySelector<HTMLElement>(".evx-pin");
   const pinCat = document.getElementById("evx-pin-cat");
   const pinDot = document.getElementById("evx-pin-dot");
   const pinCatText = document.getElementById("evx-pin-cat-text");
@@ -293,6 +278,7 @@ function init() {
   function setActive(nextActive: number) {
     if (nextActive === active) return;
     active = nextActive;
+    root?.dispatchEvent(new CustomEvent("evx:active", { detail: active }));
 
     const cur = EVENTS[active - 1];
     const next = EVENTS[active];
@@ -333,7 +319,10 @@ function init() {
   function updateScroll() {
     rafId = 0;
     const vh = window.innerHeight;
-    const mid = vh / 2;
+    // On phones the panel is a strip above the events: only what is below it counts as seen.
+    const strip = pinEl && pinEl.offsetWidth > root!.clientWidth * 0.9 ? pinEl.getBoundingClientRect().bottom : 0;
+    const from = Math.max(vh * 0.1, Math.min(strip, vh * 0.5));
+    const mid = strip ? (from + vh) / 2 : vh / 2;
 
     const centres: number[] = [];
     let best = active || 1;
@@ -343,7 +332,7 @@ function init() {
       const r = el.getBoundingClientRect();
       centres.push(r.top + r.height / 2);
       const vis =
-        Math.max(0, Math.min(r.bottom, vh * 0.9) - Math.max(r.top, vh * 0.1)) +
+        Math.max(0, Math.min(r.bottom, vh * 0.9) - Math.max(r.top, from)) +
         (i + 1 === active ? 40 : 0);
       if (vis > bestVis) {
         bestVis = vis;
@@ -351,6 +340,9 @@ function init() {
       }
     });
 
+    // A jump past the events lands on the nearest one.
+    if (chapterEls[0].getBoundingClientRect().top > vh * 0.9) best = 1;
+    else if (chapterEls[chapterEls.length - 1].getBoundingClientRect().bottom < from) best = chapterEls.length;
     if (bestVis > 0) setActive(best);
 
     let progress = 0;
@@ -367,6 +359,16 @@ function init() {
       }
     }
     if (progFill) progFill.style.width = progress * 100 + "%";
+
+    // The panel goes with the last object, as soon as the visitor scrolls on. The gap keeps it from flickering.
+    const left = leftBehind(chapterEls[chapterEls.length - 1]);
+    const gone = left > (root!.hasAttribute("data-left") ? 0.02 : 0.07);
+    root!.style.setProperty("--evx-left", gone ? "1" : "0");
+    root!.toggleAttribute("data-left", gone);
+
+    // What has been read goes out of sight before it gets behind the site's menu.
+    const header = document.querySelector<HTMLElement>(".site-mast")?.offsetHeight ?? 0;
+    root!.toggleAttribute("data-under", chaptersHost!.getBoundingClientRect().top < header);
   }
 
   function scheduleUpdate() {
@@ -401,6 +403,9 @@ function init() {
       root.removeEventListener("mousemove", onMouseMove);
       root.removeEventListener("mouseleave", onMouseLeave);
     }
+    root.style.removeProperty("--evx-left");
+    root.removeAttribute("data-left");
+    root.removeAttribute("data-under");
     document.documentElement.classList.remove("evx-snap");
   };
 }
