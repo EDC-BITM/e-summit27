@@ -1,11 +1,8 @@
 "use client";
-
 import React, { useState } from "react";
-import { MotionConfig } from "motion/react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Trophy } from "lucide-react";
 import { TransitionLink } from "@/components/TransitionProvider";
 import { BuildathonHero } from "@/components/buildathon/BuildathonHero";
-import ParticleRays from "@/components/buildathon/ParticleRays";
 import {
   CHALLENGE_TRACKS,
   CODE_OF_CONDUCT,
@@ -24,47 +21,33 @@ export function BuildathonPage() {
     CHALLENGE_TRACKS.find((t) => t.id === activeTrackId) ?? CHALLENGE_TRACKS[0];
 
   return (
-    <MotionConfig reducedMotion="user">
-      <div id="top" className="bd-root">
-        <div className="bd-bg-layer" aria-hidden="true">
-          <ParticleRays
-            color="#ef3373"
-            particleColor="#ff9ec7"
-            angle={0}
-            spread={1}
-            intensity={0.95}
-            particleCount={16500}
-            sparkle={1}
-            rippleStrength={1}
-            intro={true}
-          />
-        </div>
-
-        <div className="bd-content-layer">
-          <BuildathonHero />
-
+    <div id="top" className="bd-root">
+      <BuildathonHero />
       <main>
-        {/* About Build-A-thon & Event Overview (from Investor Summit structure) */}
+        <nav className="bd-guide" aria-label="Event guide">
+          <a href="#about">Overview</a>
+          <a href="#challenges">Tracks</a>
+          <a href="#format">Timeline</a>
+          <a href="#guidelines">Eligibility</a>
+          <a href="#judging">Judging</a>
+        </nav>
         <section id="about" className="bd-section" aria-labelledby="about-heading">
           <div className="bd-shell">
             <div className="bd-section-head">
               <h2 id="about-heading" className="bd-h2">
-                About Build-A-thon
+                The brief
               </h2>
             </div>
 
             <div className="bd-about-grid">
               <div className="bd-about-prose">
                 <p>
-                  Build-A-thon is the flagship 36-hour hackathon of E-Summit &apos;27 at BIT
-                  Mesra, designed with equal focus on the business case and the engineering
-                  behind it.
+                  Twenty finalist teams take on problems set by industry partners.
+                  You’ll need to show how your product works and who would pay for it.
                 </p>
                 <p>
-                  Twenty shortlisted teams tackle real industry problem statements from Day 1
-                  evening through Day 3 morning&mdash;shipping working prototypes through
-                  overnight mentorship checkpoints and demoing live on stage to visiting
-                  founders, CTOs, and venture partners.
+                  Work with founders and CTOs at overnight mentor sessions, then
+                  pitch your prototype on stage to founders and venture partners.
                 </p>
               </div>
 
@@ -85,7 +68,7 @@ export function BuildathonPage() {
           <div className="bd-shell">
             <div className="bd-section-head">
               <h2 id="challenges-heading" className="bd-h2">
-                Objectives &amp; Challenge Tracks
+                Challenge tracks
               </h2>
               <p className="bd-lead">
                 Four engineering tracks scoped with visiting founders and industry partners.
@@ -103,15 +86,15 @@ export function BuildathonPage() {
             </div>
 
             <div className="bd-tracks-matrix">
-              <div className="bd-tracks-list" role="tablist" aria-label="Hackathon tracks">
+              <div className="bd-tracks-list" role="group" aria-label="Hackathon tracks">
                 {CHALLENGE_TRACKS.map((track) => {
                   const selected = track.id === activeTrack.id;
                   return (
                     <button
                       key={track.id}
                       type="button"
-                      role="tab"
-                      aria-selected={selected}
+                      aria-controls="bd-track"
+                      aria-pressed={selected}
                       className="bd-track-tab"
                       onClick={() => setActiveTrackId(track.id)}
                     >
@@ -122,7 +105,7 @@ export function BuildathonPage() {
                 })}
               </div>
 
-              <div className="bd-track-detail" role="tabpanel">
+              <div className="bd-track-detail" id="bd-track" aria-live="polite">
                 <div>
                   <h3>{activeTrack.title}</h3>
                   <p>{activeTrack.summary}</p>
@@ -147,7 +130,7 @@ export function BuildathonPage() {
           <div className="bd-shell">
             <div className="bd-section-head">
               <h2 id="format-heading" className="bd-h2">
-                Sprint Format &amp; Funnel
+                36-hour timeline
               </h2>
               <p className="bd-lead">
                 5 Mar, 8:00 PM &mdash; 7 Mar, 8:00 AM. 20 teams on campus at BIT Mesra from
@@ -174,7 +157,7 @@ export function BuildathonPage() {
           <div className="bd-shell">
             <div className="bd-section-head">
               <h2 id="guidelines-heading" className="bd-h2">
-                Eligibility &amp; Submission Guidelines
+                Who can enter
               </h2>
             </div>
 
@@ -211,7 +194,7 @@ export function BuildathonPage() {
           <div className="bd-shell">
             <div className="bd-section-head">
               <h2 id="judging-heading" className="bd-h2">
-                Judging Criteria &amp; Guidelines
+                How judging works
               </h2>
             </div>
 
@@ -226,8 +209,8 @@ export function BuildathonPage() {
             </div>
 
             <div className="bd-two-col">
-              <article className="bd-glass-card">
-                <h3>Prizes &amp; Recognition</h3>
+              <article className="bd-glass-card bd-prizes">
+                <h3><Trophy aria-hidden="true" size={24} /> Prizes &amp; Recognition</h3>
                 <ul className="bd-glass-list">
                   {PRIZES_RECOGNITION.map((item) => (
                     <li key={item.label}>
@@ -257,21 +240,20 @@ export function BuildathonPage() {
             <div className="bd-register-box">
               <div className="bd-register-copy">
                 <h2 id="register-heading" className="bd-h2">
-                  Ready to Build?
+                  Ready to build?
                 </h2>
                 <p className="bd-lead">
-                  Teams of 2 to 4 builders across engineering, product, and design. Submit
-                  your team inquiry through E-Summit &apos;27 registration to claim your slot.
+                  Form a team of 2–4 and contact the E-Summit team for registration details.
                 </p>
               </div>
 
-              <div className="bd-register-actions">
-                <TransitionLink href="/contact" className="bd-btn bd-btn--primary">
-                  <span>REGISTER TEAM</span>
+              <div className="bd-actions">
+                <TransitionLink href="/contact" className="bd-btn bd-primary">
+                  <span>Contact organisers</span>
                   <ArrowUpRight size={16} />
                 </TransitionLink>
-                <TransitionLink href="/events" className="bd-btn bd-btn--secondary">
-                  <span>VIEW ALL EVENTS</span>
+                <TransitionLink href="/events" className="bd-btn">
+                  <span>All events</span>
                 </TransitionLink>
               </div>
             </div>
@@ -279,12 +261,10 @@ export function BuildathonPage() {
         </section>
       </main>
 
-          <footer className="bd-shell bd-footer">
-            <span>BUILDATHON · E-Summit &apos;27 · EDC, BIT Mesra</span>
-            <TransitionLink href="/">Back to E-Summit &apos;27</TransitionLink>
-          </footer>
-        </div>
-      </div>
-    </MotionConfig>
+      <footer className="bd-shell bd-footer">
+        <TransitionLink href="/">E-Summit ’27 · BIT Mesra</TransitionLink>
+        <a href="#top">Back to top ↑</a>
+      </footer>
+    </div>
   );
 }
