@@ -170,7 +170,7 @@
   font-size: clamp(46px, 8vw, 104px);
   font-weight: 700;
   line-height: 0.94;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   color: #f4eef0;
   text-wrap: balance;
   text-shadow:
@@ -491,7 +491,7 @@
   right: 9.5%;
   bottom: 22.5%;
   z-index: 2;
-  font-family: var(--font-jetbrains), monospace;
+  font-family: var(--site-font);
   font-size: 6cqw;
   font-weight: 500;
   letter-spacing: 0.05em;
@@ -514,7 +514,7 @@
 }
 
 .esummit-cardback__valid {
-  font-family: var(--font-sora), sans-serif;
+  font-family: var(--site-font);
   font-size: 2.7cqw;
   font-weight: 600;
   line-height: 1.05;
@@ -524,7 +524,7 @@
 }
 
 .esummit-cardback__date {
-  font-family: var(--font-jetbrains), monospace;
+  font-family: var(--site-font);
   font-size: 5.4cqw;
   font-weight: 500;
   letter-spacing: 0.06em;
@@ -622,7 +622,7 @@
 
 .investor-metric-card__value {
   display: block;
-  font-family: var(--font-jetbrains), monospace;
+  font-family: var(--site-font);
   font-size: clamp(26px, 3vw, 34px);
   font-weight: 700;
   color: var(--accent-gold);
@@ -950,7 +950,7 @@
 }
 
 .investor-ticket-stub__kicker {
-  font-family: var(--font-jetbrains), monospace;
+  font-family: var(--site-font);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.16em;
@@ -981,7 +981,7 @@
 }
 
 .investor-ticket-stub__serial {
-  font-family: var(--font-jetbrains), monospace;
+  font-family: var(--site-font);
   font-size: 11px;
   letter-spacing: 0.08em;
   color: rgba(255, 255, 255, 0.72);

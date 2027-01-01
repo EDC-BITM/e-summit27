@@ -1,13 +1,10 @@
-@font-face{font-family:Display;src:url(/summit/assets/display.woff) format("woff");font-style:normal;font-weight:700;font-display:swap}
-@font-face{font-family:Inter;src:url(/summit/assets/inter.woff) format("woff");font-style:normal;font-weight:400;font-display:swap}
-@font-face{font-family:DM;src:url(/summit/assets/mono.woff) format("woff");font-weight:400;font-display:swap}
 :root{
   --black:#060507;--ink:#f7f5f1;--pink:#ff397b;--line:#ffffff30;--mute:#bdb9bf;
   --side:clamp(1.25rem,3.35vw,5rem);
-  --display:Display,Arial,Helvetica,sans-serif;
-  --mono:DM,"Courier New",monospace;
+  --display: var(--site-font);
+  --mono: var(--site-font);
   color-scheme:dark;
-  font:100%/1.45 Inter,Arial,sans-serif;
+  font:100%/1.45 var(--site-font);
   scroll-behavior:smooth;
   scrollbar-color:#615962 #080709;scrollbar-width:thin;
   scroll-padding-top:5.5rem;
@@ -147,7 +144,7 @@ details p a{text-decoration:underline;text-underline-offset:.22em;color:var(--in
 .portraits figure img{width:100%;height:100%;object-fit:cover;object-position:50% 28%;filter:grayscale(100%);transition:filter .55s,transform .75s}
 .portraits figure:hover img{transform:scale(1.06);filter:none}
 figcaption{margin-top:1.2rem;font:700 clamp(1.24rem,2vw,2.35rem)/1.1 var(--display);letter-spacing:-.04em}
-figcaption small{display:block;margin-top:.64em;font:400 .94rem/1.4 Inter,sans-serif;color:var(--mute);letter-spacing:-.01em}
+figcaption small{display:block;margin-top:.64em;font:400 .94rem/1.4 var(--site-font);color:var(--mute);letter-spacing:-.01em}
 #venue{background:#0c0b0d}
 .venue-info h2{font-size:clamp(3rem,6.25vw,7.5rem);margin-bottom:1.6rem}
 footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150%,#59002677,transparent 61%)}
@@ -491,7 +488,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .zoom-tools button+button:before{content:'';position:absolute;top:28%;bottom:28%;left:0;border-left:1px solid #ebc4d159}
 .fit-map{gap:.6rem}
 .map-tools :is(button:hover,svg){color:#ff598f}
-.map-source{font:400 .76rem/1.4 Inter,sans-serif;color:#bab0bb;text-align:center;padding:.35rem 0 .25rem}
+.map-source{font:400 .76rem/1.4 var(--site-font);color:#bab0bb;text-align:center;padding:.35rem 0 .25rem}
 .map-source a:hover{text-decoration:underline}
 .room{display:block;color:#ff80a7;font-size:.8rem;margin:.2rem 0 .85rem}
 .event-list summary>span{overflow-wrap:anywhere}
@@ -866,7 +863,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 }
 .playbill{position:absolute;top:71%;width:100%;display:flex;align-items:center;flex-direction:column;gap:2.45svh}
 .venue-tag{font:400 clamp(.8rem,.95vw,1rem)/1.4 var(--mono);color:var(--tint);text-transform:uppercase;letter-spacing:.07em}
-.challenge{font:400 clamp(1.1rem,1.74vw,2rem)/1.28 Inter,sans-serif;letter-spacing:-.035em;margin-top:1.1svh;text-wrap:balance}
+.challenge{font:400 clamp(1.1rem,1.74vw,2rem)/1.28 var(--site-font);letter-spacing:-.035em;margin-top:1.1svh;text-wrap:balance}
 .find-event{font-size:.875rem;min-height:44px;gap:.6rem;padding:.7rem 1.18rem;border-color:#f9e5ec85}
 .find-event svg{color:var(--tint)}
 .find-event:hover svg{color:inherit}
@@ -1056,7 +1053,7 @@ html:not(.depth) .lineup button{transform:none}
 .depth .events-exit{height:95svh}
 .flight-name{
   position:fixed;left:0;top:0;z-index:7;pointer-events:none;opacity:0;white-space:nowrap;
-  padding:.5rem .9rem;border-radius:5px;background:#ff397b;color:#10060c;font:700 .95rem/1 Inter,Arial,sans-serif;letter-spacing:.01em
+  padding:.5rem .9rem;border-radius:5px;background:#ff397b;color:#10060c;font:700 .95rem/1 var(--site-font);letter-spacing:.01em
 }
 .flight-name:after{content:'';position:absolute;left:50%;top:100%;height:1.5rem;width:1.5px;background:linear-gradient(#ff8fb4,#ff8fb400)}
 

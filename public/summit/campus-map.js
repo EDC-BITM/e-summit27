@@ -804,7 +804,7 @@ function campusGuide(wrap,reduce,choose){
     g.fillStyle=glow;g.fillRect(x-r,y-r,r*2,r*2);
   }
   function tag(title,x,y,on=false,dir=0){
-    g.font=(on?'bold ':'')+(on?(w<405?13:15):12)+'px '+(on?'Inter,Arial':'DM,monospace');
+    g.font=(on?'bold ':'')+(on?(w<405?13:15):12)+'px "Clash Display", sans-serif';
     const tw=Math.ceil(g.measureText(title).width)+(on?24:15),th=on?32:22;
     const l=clamp(x-tw*.5+dir*tw*.5,9,w-tw-9),t=clamp(y-th,7,h-th-5);
     g.fillStyle=on?'#ff397b':'#0a070feb';
@@ -836,7 +836,7 @@ function campusGuide(wrap,reduce,choose){
       g.fillStyle='#110811ea';g.strokeStyle='#ffb4d291';
       g.beginPath();g.roundRect(-69,-height-31,138,29,5);g.fill();g.stroke();
       g.fillStyle='#fff5f8';g.textAlign='center';g.textBaseline='middle';
-      g.font='14px DM, monospace';g.fillText('MAIN BUILDING',0,-height-16);
+      g.font='14px "Clash Display", sans-serif';g.fillText('MAIN BUILDING',0,-height-16);
       g.restore();
     }
   }
@@ -1040,7 +1040,7 @@ function campusGuide(wrap,reduce,choose){
       const {title,k,x,y,side,up}=item;
       const main=!k||k==='main'||k==='gp';
       if(!main&&close&&view[2]<1.4&&k!=='cat'&&k!=='rd'&&k!=='lh1')continue;
-      g.font=font+'px DM,monospace';
+      g.font=font+'px "Clash Display", sans-serif';
       const tw=Math.ceil(g.measureText(title).width)+15;
       let box;
       for(const [dir,v,d] of [[side,up,1],[side,-up,1],[0,up,1.45],[-side,up,1],[side,up,2.1],[-side,-up,1.45],[0,1,1.45],[side,-up,2.5],[side,0,2],[side,up,3.4],[side,-up,4.9]]){

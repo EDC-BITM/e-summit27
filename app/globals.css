@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../app_styles/typography.css";
 @import "../app_styles/transitions.css";
 
 /* ------------------------------------------------------------------ new design root tokens */
@@ -50,9 +51,10 @@
   --color-red: #ff3b3b;
   --color-muted: #a99db5;
 
-  --font-display: var(--font-anton), "Anton", Impact, sans-serif;
-  --font-body: var(--font-bricolage), "Bricolage Grotesque", system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: var(--site-font);
+  --font-display: var(--site-font);
+  --font-body: var(--site-font);
+  --font-mono: var(--site-font);
 
   --animate-marquee: marquee var(--marquee-duration, 30s) linear infinite;
   --animate-blink: blink 1.1s steps(2, start) infinite;
@@ -111,7 +113,7 @@
     min-height: 100vh;
     background-color: #07020a;
     color: #fff8e6;
-    font-family: var(--font-sora), "Sora", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+    font-family: var(--site-font);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: clip;

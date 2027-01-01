@@ -162,7 +162,7 @@ export class Radar {
       ctx.stroke();
       if (!off) {
         ctx.fillStyle = "#0e0b14";
-        ctx.font = `700 ${9 * dpr}px ui-monospace, monospace`;
+        ctx.font = `700 ${9 * dpr}px "Clash Display", sans-serif`;
         ctx.fillText(String(v.index + 1), R + x, R + y + 0.5 * dpr);
       }
     }
@@ -197,7 +197,7 @@ export class Radar {
     ctx.fillStyle = "#0e0b14";
     ctx.fill();
     ctx.fillStyle = "#ffe14d";
-    ctx.font = `700 ${10 * dpr}px ui-monospace, monospace`;
+    ctx.font = `700 ${10 * dpr}px "Clash Display", sans-serif`;
     ctx.fillText("N", nx, ny + 0.5 * dpr);
   }
 }

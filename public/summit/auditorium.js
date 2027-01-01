@@ -600,7 +600,7 @@ function scenePainter(screen){
         g.save();g.translate((l[0]+r[0])/2,(l[1]+r[1])/2);
         g.rotate(Math.atan2(r[1]-l[1],r[0]-l[0]));
         glow(0,0,width*.63,'#ffc580',.22,width*.24);
-        g.font='600 48px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';
+        g.font='600 48px "Clash Display", sans-serif';g.textAlign='center';g.textBaseline='middle';
         const fontScale=width*.872/max(1,g.measureText('GP BIRLA AUDITORIUM').width);
         g.scale(fontScale,fontScale*1.25);
         g.fillStyle='#391624';g.fillText('GP BIRLA AUDITORIUM',2.8,3.5);
@@ -638,7 +638,7 @@ function scenePainter(screen){
       light(u,v,8);const len=min(.111*H,84);
       line([u,v],[u,v-len],'#ffd8e4',1.3);
       const size=max(16,min(26,W*.02));
-      g.font='700 '+size+'px Display, sans-serif';g.textAlign='center';g.textBaseline='bottom';
+      g.font='700 '+size+'px "Clash Display", sans-serif';g.textAlign='center';g.textBaseline='bottom';
       const tw=g.measureText('GP BIRLA AUDITORIUM').width+26;
       g.fillStyle='#ff3879';g.beginPath();g.roundRect(u-tw/2,v-len-size-14,tw,size+14,4);g.fill();
       g.fillStyle='#100713';g.fillText('GP BIRLA AUDITORIUM',u,v-len-5);

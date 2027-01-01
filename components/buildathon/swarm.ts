@@ -115,7 +115,7 @@ export function buildHero(layer: HTMLElement) {
     // Build the column grid from the same margins as the event details.
     const layout = progress(t, 4600, 850);
     ctx.globalAlpha = grid * (1 - progress(t, 8000, 1700));
-    ctx.font = '10px "Summit Mono", monospace';
+    ctx.font = '10px "Clash Display", sans-serif';
     for (let n = 0; n < columns; n++) {
       const x = margin + columnWidth * n;
       const depth = height * ease(progress(layout, n * .04, .55));
@@ -162,7 +162,7 @@ export function buildHero(layer: HTMLElement) {
             ctx.lineTo(r.right, char.bottom);
             ctx.stroke();
             ctx.fillStyle = color;
-            ctx.font = '11px "Summit Mono", monospace';
+            ctx.font = '11px "Clash Display", sans-serif';
             const tag = `Aa  ${job.fontSize}px`;
             const labelX = Math.min(width - 85, Math.max(12, char.right - 40));
             const labelY = el.id === "bd-title" && kicker ? kicker.top - 25 : r.top - 22;
@@ -205,7 +205,7 @@ export function buildHero(layer: HTMLElement) {
               ctx.beginPath();
               ctx.arc(bx + w - radius, by, 4, 0, Math.PI * 2);
               ctx.fill();
-              ctx.font = '11px "Summit Mono", monospace';
+              ctx.font = '11px "Clash Display", sans-serif';
               ctx.fillText(`R ${Math.round(radius)}`, bx + w - 40, by - 8);
             }
             if (p > .52) {
@@ -214,7 +214,7 @@ export function buildHero(layer: HTMLElement) {
             }
             ctx.fillRect(targetX - 9, targetY, 18, 1);
             ctx.fillRect(targetX, targetY - 9, 1, 18);
-            ctx.font = '12px "Summit Mono", monospace';
+            ctx.font = '12px "Clash Display", sans-serif';
             ctx.fillText(`${copy ? "⌥ " : ""}${Math.round(w)} × ${Math.round(h)}`, bx, by - 8);
           }
         }
@@ -264,7 +264,7 @@ export function buildHero(layer: HTMLElement) {
             if (hold < 1) {
               ctx.fillRect(x - 10, y, 20, 1);
               ctx.fillRect(x, y - 10, 1, 20);
-              ctx.font = '12px "Summit Mono", monospace';
+              ctx.font = '12px "Clash Display", sans-serif';
               const text = `${label}   ${Math.round(w)} × ${Math.round(h)}`;
               const badgeX = Math.max(12, left);
               const badgeY = top > 32 && label !== "div.intro" ? top - 24 : top + 4;
@@ -305,7 +305,7 @@ export function buildHero(layer: HTMLElement) {
               if (stacked) ctx.fillRect(left, first.bottom, right - left, gap);
               else ctx.fillRect(first.right, top, gap, bottom - top);
               ctx.fillStyle = "#fff";
-              ctx.font = '12px "Summit Mono", monospace';
+              ctx.font = '12px "Clash Display", sans-serif';
               ctx.fillText(`gap ${Math.round(gap)}px`, width / 2 - 28, top - 6);
             }
             ctx.restore();
