@@ -22,7 +22,7 @@
   overflow: clip;
   background: transparent;
   color: var(--evx-text);
-  font-family: var(--font-sora), "Sora", system-ui, sans-serif;
+  font-family: var(--site-font);
 }
 
 .evx a {
@@ -106,7 +106,7 @@ html.evx-snap {
 .evx-quote {
   margin: 30px 0 0;
   max-width: 520px;
-  font-family: var(--font-instrument-serif), "Instrument Serif", serif;
+  font-family: var(--site-font);
   font-style: italic;
   font-size: clamp(22px, 2.2vw, 30px);
   line-height: 1.3;
@@ -237,7 +237,7 @@ html.evx-snap {
 
 .evx-odo {
   display: inline-flex;
-  font-family: var(--font-instrument-serif), "Instrument Serif", serif;
+  font-family: var(--site-font);
   font-size: clamp(110px, 12vw, 170px);
   line-height: 1;
   letter-spacing: -4px;
@@ -637,7 +637,7 @@ html.evx-snap {
 }
 
 .evx-intro-num {
-  font-family: var(--font-instrument-serif), "Instrument Serif", serif;
+  font-family: var(--site-font);
   font-size: clamp(40px, 4.6vw, 76px);
   line-height: 1;
   color: #fff;

@@ -380,7 +380,7 @@ void main(){
       for(let i=0;i<3;i++){g.vertexAttribPointer(i,3,g.FLOAT,false,36,i*12);g.enableVertexAttribArray(i)}
       const board=document.createElement('canvas');board.width=1024;board.height=184;
       const ink=board.getContext('2d');ink.fillStyle='#000';ink.fillRect(0,0,1024,184);
-      ink.fillStyle='#fff';ink.font='600 82px Arial,sans-serif';ink.textAlign='center';ink.textBaseline='middle';
+      ink.fillStyle='#fff';ink.font='600 82px "Clash Display", sans-serif';ink.textAlign='center';ink.textBaseline='middle';
       ink.setTransform(1024*.872/ink.measureText('GP BIRLA AUDITORIUM').width,0,0,1.25,512,92);ink.fillText('GP BIRLA AUDITORIUM',0,0);
       const name=g.createTexture();g.activeTexture(g.TEXTURE7);g.bindTexture(g.TEXTURE_2D,name);
       g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,board);g.generateMipmap(g.TEXTURE_2D);

@@ -7,6 +7,7 @@ export default function Document() {
     <Html lang="en-IN" data-scroll-behavior="smooth">
       <Head>
         <link rel="icon" href="/summit/mark.svg" />
+        <link rel="preload" href="/fonts/ClashDisplay-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <script dangerouslySetInnerHTML={{ __html: CURVED_WIPE_PREPAINT_SCRIPT }} />
         <Script src="/summit/entry.js" strategy="beforeInteractive" />
       </Head>

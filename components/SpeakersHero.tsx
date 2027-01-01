@@ -24,10 +24,6 @@ function WebglFallbackStage() {
     <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-4 text-center">
       <p
         className="text-balance text-[clamp(2.5rem,7.2vw,5.5rem)] leading-[0.94] font-extrabold tracking-[0.03em] text-white"
-        style={{
-          fontFamily: "var(--font-saira-condensed), 'Saira Condensed', sans-serif",
-          fontWeight: 800,
-        }}
       >
         WHO&apos;S TAKING THE STAGE?
       </p>
@@ -41,7 +37,6 @@ function WebglFallbackStage() {
             <div className="flex min-w-[3.4rem] flex-col items-center sm:min-w-[4.75rem]">
               <span
                 className="text-[clamp(1.6rem,5vw,3.2rem)] leading-none font-bold text-white tabular-nums"
-                style={{ fontFamily: "var(--font-orbitron), 'Orbitron', monospace", fontWeight: 700 }}
               >
                 {u.value}
               </span>

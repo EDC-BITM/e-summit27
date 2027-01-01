@@ -38,8 +38,8 @@
 }
 
 .events-root .evx {
-  --evx-sans: var(--font-inter), "Inter", system-ui, sans-serif;
-  --evx-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  --evx-sans: var(--site-font);
+  --evx-mono: var(--site-font);
 
   /* Tokens that events.css already reads */
   --evx-crimson: var(--evx-pink);
@@ -67,7 +67,7 @@
 .events-root .evx-group-title,
 .events-root .evx-ch-title {
   font-weight: 700;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.02em;
   color: var(--evx-text);
 }
 
@@ -80,8 +80,6 @@
 }
 
 .events-root .evx-ch-desc {
-  /* Inter is narrower than Sora: these two keep the old line breaks, so section
-     heights and snap points do not move on desktop. */
   max-width: 540px;
   letter-spacing: 0.01em;
   color: var(--evx-text);
@@ -115,7 +113,7 @@
 .events-root .evx-hero-stat strong {
   font-family: var(--evx-sans);
   font-weight: 700;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.02em;
   color: var(--evx-text);
 }
 
@@ -170,7 +168,7 @@
   font-family: var(--evx-sans);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.02em;
   color: var(--evx-text);
   text-shadow: none;
 }

@@ -882,7 +882,7 @@ function makeWorld(){
       g.beginPath();g.moveTo(tx,ty);g.lineTo(tx+arm*.56*u,ty-lift*u);
       g.lineTo(tx+arm*u,ty-lift*u);g.strokeStyle='#fff0edce';g.lineWidth=1.17;g.stroke();
       g.globalAlpha=at(.714,.795,q)*route;
-      g.font='bold '+(w<600?12:14)+'px DM,monospace';g.textAlign='center';g.textBaseline='middle';
+      g.font='bold '+(w<600?12:14)+'px "Clash Display", sans-serif';g.textAlign='center';g.textBaseline='middle';
       const text='RANCHI, IN',span=g.measureText(text).width+25,left=tx+arm*u;
       g.fillStyle='#140b15f5';g.beginPath();g.roundRect(left,ty-lift*u-15,span,30,5);g.fill();
       g.strokeStyle='#ff85aa99';g.stroke();g.fillStyle='#fff7ef';g.fillText(text,left+span*.5,ty-lift*u+.5);

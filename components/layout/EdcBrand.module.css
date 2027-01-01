@@ -1,14 +1,8 @@
-@font-face {
-  font-family: "EDC Inter";
-  src: url("/summit/assets/inter.woff") format("woff");
-  font-display: swap;
-}
-
 .brand {
   display: flex;
   align-items: center;
   gap: 1em;
-  font: 400 clamp(.82rem, 1.1vw, 1rem)/1.26 "EDC Inter", Arial, sans-serif;
+  font: 400 clamp(.82rem, 1.1vw, 1rem)/1.26 var(--site-font);
   letter-spacing: normal;
   text-transform: none;
   white-space: nowrap;
@@ -30,7 +24,7 @@ a:is(:hover, :focus-visible) .brand img {
   font-size: inherit;
 }
 
-.brand strong { font-weight: 700 }
+.brand strong { font-weight: 600 }
 
 @media (max-width: 800px) {
   .brand {

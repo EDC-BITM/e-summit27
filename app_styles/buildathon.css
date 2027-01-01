@@ -1,25 +1,19 @@
-@font-face {
-  font-family: "Summit Body";
-  src: url(/summit/assets/inter.woff) format("woff");
-  font-display: swap;
-}
-
 .bd-root {
   --pink: #ff397b;
   --gold: #ffd54a;
   --accent-gold: #ffd678;
   --line: #ffffff30;
-  --display: "Summit Display", Arial, sans-serif;
-  --mono: "Summit Mono", monospace;
+  --display: var(--site-font);
+  --mono: var(--site-font);
   background: #060507;
   color: #f7f5f1;
-  font: 1rem/1.6 "Summit Body", Arial, sans-serif;
+  font: 1rem/1.6 var(--site-font);
   overflow-x: clip;
 }
 .bd-root :focus-visible { outline: 2px solid var(--accent-gold); outline-offset: 4px }
 .bd-root ::selection { background: #b91355; color: white }
 .bd-shell { width: min(92%, 1320px); margin-inline: auto }
-.bd-root :is(h1,h2,h3) { font: 700 1.65rem/1.05 var(--display); letter-spacing: -.045em }
+.bd-root :is(h1,h2,h3) { font: 600 1.65rem/1.05 var(--display); letter-spacing: -.02em }
 .bd-root :is(.bd-strip,.bd-btn,.bd-guide,.bd-snapshot-cell__kicker,
 .bd-track-tab__code,.bd-sprint-row__time,.bd-footer) {
   font: .82rem/1.4 var(--mono);
@@ -66,7 +60,7 @@
 .bd-root h1 {
   font-size: min(16vw, 10vw + 2.5rem, 11.5rem);
   line-height: 1;
-  letter-spacing: -.045em;
+  letter-spacing: -.02em;
   margin: .05em 0 .16em;
   padding-right: .07em;
 }
@@ -90,7 +84,7 @@
 .bd-section { padding-block: clamp(4rem,7vw,7rem); scroll-margin-top: var(--site-header-h) }
 .bd-section + .bd-section { border-top: 1px solid var(--line) }
 .bd-section-head { margin-bottom: clamp(2rem,4vw,4rem) }
-.bd-root .bd-h2 { font-size: clamp(3rem,7vw,7rem); letter-spacing: -.045em; text-wrap: balance }
+.bd-root .bd-h2 { font-size: clamp(3rem,7vw,7rem); letter-spacing: -.02em; text-wrap: balance }
 .bd-lead { max-width: 62ch; margin-top: 1.3rem; color: #cbc7cd }
 .bd-about-grid,.bd-two-col,.bd-tracks-matrix,.bd-snapshot-grid,.bd-objectives-grid,.bd-criteria-grid {
   display: grid;
@@ -102,7 +96,7 @@
 .bd-snapshot-grid { gap: 1.5rem }
 .bd-snapshot-cell,.bd-objective-item,.bd-metric-card,.bd-glass-card { border-top: 1px solid var(--line); padding-top: 1.4rem }
 .bd-snapshot-cell__kicker { color: #ff679a }
-.bd-snapshot-cell__value { display: block; margin-top: .5rem; font: 700 clamp(1.4rem,2vw,2rem)/1.1 var(--display); letter-spacing: -.04em }
+.bd-snapshot-cell__value { display: block; margin-top: .5rem; font: 700 clamp(1.4rem,2vw,2rem)/1.1 var(--display); letter-spacing: -.02em }
 .bd-objectives-grid,.bd-criteria-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2rem; margin-bottom: 4rem }
 .bd-section :is(article,.bd-track-detail) p,.bd-glass-list,.bd-deliverables { margin-top: .85rem; color: #bdb9bf }
 .bd-tracks-matrix { gap: 0; border: 1px solid var(--line); grid-template-columns: 2fr 3fr }
@@ -134,7 +128,7 @@ ol.bd-glass-list { list-style: decimal }
 .bd-sprint-row__body { border-left: 1px solid var(--line); position: relative; padding: 0 0 3rem 6% }
 .bd-sprint-row__body::before { position: absolute; top: .5rem; left: -.32rem }
 .bd-sprint-row:last-child .bd-sprint-row__body { padding-bottom: 0; border-color: transparent }
-.bd-metric-card__value { display: block; margin-bottom: 1.2rem; font: 700 clamp(3rem,5vw,5rem)/1 var(--display); letter-spacing: -.06em }
+.bd-metric-card__value { display: block; margin-bottom: 1.2rem; font: 700 clamp(3rem,5vw,5rem)/1 var(--display); letter-spacing: -.025em }
 .bd-root #register { background: radial-gradient(ellipse at bottom,#680d32,transparent 70%); text-align: center }
 .bd-register-copy p { margin-inline: auto }
 

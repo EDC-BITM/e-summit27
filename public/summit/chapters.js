@@ -710,7 +710,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       pic("plate"),
       Promise.all(MAIN.map((k) => pic(`m-${BACK[k] || k}${T_}`))),
       Promise.all(SIDE.map((k) => pic(`s-${k}`))),
-      ...['700 100px "Display"', '600 40px "Stack Sans Notch"', '400 40px "Inter"'].map((f) => document.fonts.load(f))
+      ...['700 100px "Clash Display"', '600 40px "Clash Display"', '400 40px "Clash Display"'].map((f) => document.fonts.load(f))
     ]);
     if (par) while (!Object.values(P).every((o) => gl.getProgramParameter(o.p, par.COMPLETION_STATUS_KHR))) await nap2(12);
     for (const k in P) {
@@ -1178,7 +1178,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         g.fillRect(0, 0, MW, MH);
         g.fillStyle = "#fff";
         g.textAlign = "center";
-        g.font = `700 ${tall ? 210 : 330}px "Display", Arial, sans-serif`;
+        g.font = `700 ${tall ? 210 : 330}px "Clash Display", Arial, sans-serif`;
         if ("letterSpacing" in g) g.letterSpacing = tall ? "-5px" : "-8px";
         const x=(MW-g.measureText("18,000+").width)/2, baseline=tall?560:420;
         g.textAlign="left";
@@ -1187,7 +1187,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         g.fillText("+",x+g.measureText("18,000").width,baseline);
         g.textAlign="center";
         if ("letterSpacing" in g) g.letterSpacing = "0px";
-        g.font = `400 ${tall ? 59 : 80}px "Inter", Arial, sans-serif`;
+        g.font = `400 ${tall ? 59 : 80}px "Clash Display", Arial, sans-serif`;
         g.fillStyle = "#ffd9e7";
         g.fillText("people at past editions", MW / 2, tall ? 668 : 552);
         return c;
@@ -1199,7 +1199,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       g.fillStyle = q;
       g.fillRect(0, 0, MW, MH);
       g.fillStyle = "#fff";
-      g.font = `700 ${tall ? 75 : 80}px "Display", Arial, sans-serif`;
+      g.font = `700 ${tall ? 75 : 80}px "Clash Display", Arial, sans-serif`;
       const lines = tall ? ["E-Summit is", "BIT Mesra\u2019s", "entrepreneurship", "festival: three days", "in March for founders,", "investors, students", "and people who", "work at start-ups."] : ["E-Summit is BIT Mesra\u2019s", "entrepreneurship festival:", "three days in March for", "founders, investors, students", "and people who work", "at start-ups."];
       lines.forEach((l, i) => g.fillText(l, tall ? 72 : 96, (tall ? 200 : 196) + i * (tall ? 88 : 96)));
       return c;
@@ -2880,12 +2880,12 @@ void main(){ o = vec4(houseLights(vec2(gl_FragCoord.x / uDPR, uView.y - gl_FragC
       g.fillStyle = "#4a0626";
       g.textAlign = "center";
       g.textBaseline = "alphabetic";
-      g.font = '700 152px "Stack Sans Notch", sans-serif';
+      g.font = '700 152px "Clash Display", sans-serif';
       g.fillText("Reserved", 512, 292);
       g.fillStyle = "#c4005f";
       g.fillText("for you", 512, 440);
       g.fillStyle = "#4a0626";
-      g.font = '600 46px "Stack Sans Text", sans-serif';
+      g.font = '600 46px "Clash Display", sans-serif';
       g.fillText("E-Summit \u201927, 5\u20137 March", 512, 566);
       note = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, note);
@@ -3213,7 +3213,7 @@ void main() {
       Promise.all([get("stand.pack.gz"), shapes]).then(([r, t]) => unpack(r, t)),
       shapes,
       ...PICS.map(async ([n]) => createImageBitmap(await (await get(`${n}${T2}.webp`)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" })),
-      document.fonts.load('700 100px "Stack Sans Notch"')
+      document.fonts.load('700 100px "Clash Display"')
     ]);
     pics.length = PICS.length;
     const w = pics[0].width, h = pics[0].height, tex = gl.createTexture(), levels = 1 + Math.floor(Math.log2(Math.max(w, h)));

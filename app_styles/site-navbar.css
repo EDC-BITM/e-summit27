@@ -1,18 +1,6 @@
 /* The homepage header (.mast in components/summit/style.css), scoped so it can
    sit on the other routes without that sheet's global element rules. */
 
-@font-face {
-  font-family: "Summit Display";
-  src: url(/summit/assets/display.woff) format("woff");
-  font-weight: 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Summit Mono";
-  src: url(/summit/assets/mono.woff) format("woff");
-  font-weight: 400;
-  font-display: swap;
-}
 
 :root {
   --site-header-h: clamp(4.85rem, 10.6svh, 7.5rem);
@@ -22,8 +10,8 @@
   --mast-ink: #f7f5f1;
   --mast-pink: #ff397b;
   --mast-side: clamp(1.25rem, 3.35vw, 5rem);
-  --mast-display: "Summit Display", Arial, Helvetica, sans-serif;
-  --mast-mono: "Summit Mono", "Courier New", monospace;
+  --mast-display: var(--site-font);
+  --mast-mono: var(--site-font);
   position: fixed;
   z-index: 40;
   inset: 0 0 auto;

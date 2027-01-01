@@ -4,7 +4,6 @@ import "@/app_styles/events.css";
 import "@/app_styles/events-stage.css";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EventsExperience } from "@/components/EventsExperience";
-import { inter } from "@/components/events/fonts";
 
 export const metadata: Metadata = {
   title: "Events — E-Summit '27",
@@ -12,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function EventsPage() {
   return (
-    <div className={`subpage-root events-root ${inter.variable}`}>
+    <div className="subpage-root events-root">
       <EventsExperience />
       <SiteFooter />
     </div>

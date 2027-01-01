@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "@/app_styles/subpages.css";
-import { sairaCondensed, orbitron } from "@/app/speakers/fonts";
 import { SpeakersExperience } from "@/components/SpeakersExperience";
 
 export const metadata: Metadata = {
@@ -12,7 +11,7 @@ export const metadata: Metadata = {
 export default function SpeakersPage() {
   return (
     <div
-      className={`subpage-root ${sairaCondensed.variable} ${orbitron.variable} bg-[#07020a]`}
+      className="subpage-root bg-[#07020a]"
       style={{ background: "#07020a" }}
     >
       <SpeakersExperience />

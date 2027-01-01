@@ -120,7 +120,7 @@ export async function createGrains(host: HTMLElement, options: {
   const random = randomFrom(27);
   const palette = readPalette(host);
 
-  const family = getComputedStyle(host).getPropertyValue("--font-inter") || "Inter, sans-serif";
+  const family = getComputedStyle(host).getPropertyValue("--site-font") || "sans-serif";
   await document.fonts.load(`900 40px ${family}`, "EVENTS");
 
   const renderer = new WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
