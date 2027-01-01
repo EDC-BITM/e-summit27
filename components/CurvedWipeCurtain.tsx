@@ -33,8 +33,6 @@ export function CurvedWipeCurtain({
       ? "pt-curtain is-active"
       : phase === "enter"
       ? "pt-curtain pt-curtain--enter"
-      : phase === "revealing"
-      ? "pt-curtain pt-curtain--enter is-revealing"
       : "pt-curtain";
 
   return (
