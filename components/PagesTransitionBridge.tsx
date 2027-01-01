@@ -56,7 +56,7 @@ export function PagesTransitionBridge({
       if (!shouldInterceptAnchor(anchor, rawHref)) return;
 
       const href = normalizeAppHref(rawHref);
-      const [targetPath] = href.split("#");
+      const targetPath = new URL(href, location.href).pathname;
       if (targetPath === "/") return;
 
       e.preventDefault();
