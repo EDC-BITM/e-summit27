@@ -1,4 +1,4 @@
-/* eslint-disable @next/next/no-img-element */
+import { EdcBrand } from "@/components/layout/EdcBrand";
 export function Masthead() {
   return (
     <>
@@ -6,19 +6,8 @@ export function Masthead() {
         Skip to summit details
       </a>
       <header className="mast">
-        <a href="#home" className="brand" aria-label="EDC BIT Mesra, home">
-          <img
-            src="/summit/mark.svg"
-            width="48"
-            height="48"
-            alt=""
-            fetchPriority="high"
-            draggable="false"
-          />
-          <span>
-            <strong>EDC</strong>
-            <small>BIT MESRA</small>
-          </span>
+        <a href="#home" className="brand" aria-label="Entrepreneurship Development Cell, BIT Mesra, home">
+          <EdcBrand />
         </a>
         <nav id="nav" aria-label="Primary navigation">
           <a href="#home">Home</a>
