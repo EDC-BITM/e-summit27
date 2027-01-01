@@ -123,7 +123,6 @@ export function BuildathonHero() {
               <span style={{ background: color, color: textColor }}>{label}</span>
             </div>
           ))}
-          <button type="button" onClick={finish} className="bd-skip">Skip intro →</button>
         </div>
       )}
       <section className="bd-hero" data-opening={opening} aria-labelledby="bd-title">
