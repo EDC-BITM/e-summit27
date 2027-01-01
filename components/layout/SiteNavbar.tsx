@@ -1,6 +1,6 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element */
+import { EdcBrand } from "@/components/layout/EdcBrand";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import "@/app_styles/site-navbar.css";
@@ -62,12 +62,8 @@ export function SiteNavbar() {
       ref={headerRef}
       className={`site-mast${isScrolled ? " is-scrolled" : ""}${isOpen ? " is-open" : ""}`}
     >
-      <TransitionLink href="/" className="site-mast__brand" aria-label="EDC BIT Mesra, home">
-        <img src="/summit/mark.svg" width={48} height={48} alt="" draggable={false} />
-        <span>
-          <strong>EDC</strong>
-          <small>BIT MESRA</small>
-        </span>
+      <TransitionLink href="/" className="site-mast__brand" aria-label="Entrepreneurship Development Cell, BIT Mesra, home">
+        <EdcBrand />
       </TransitionLink>
 
       <nav id="site-nav" className="site-mast__nav" aria-label="Primary navigation">

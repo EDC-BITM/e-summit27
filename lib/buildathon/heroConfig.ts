@@ -33,9 +33,6 @@ export const MULTIPLAYER_CURSORS: MultiplayerCursorSpec[] = [
   { id: "layout", label: "LAYOUT", color: "#f97316", textColor: "#260c02", entry: { x: 0.66, y: 0.12 } },
 ];
 
-export const INVITATION_LINE_1 = "LOADING...";
-export const INVITATION_LINE_2 = "E-SUMMIT'S FLAGSHIP";
-export const INVITATION_LINE_3 = "EVENT";
 export const HEADLINE_TEXT = "BUILD WHAT MATTERS.";
 export const HERO_DESCRIPTION =
   "36 hours of product design, live engineering, and founder-led review at BIT Mesra. Turn one real problem statement into a working release.";

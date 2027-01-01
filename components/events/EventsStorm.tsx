@@ -1,5 +1,6 @@
 "use client";
 
+import { afterPageReveal } from "@/lib/curved-wipe";
 import { useEffect, useRef } from "react";
 import type { Storm } from "./grain/createGrains";
 import { readClosing } from "./grain/line";
@@ -11,8 +12,6 @@ const SEEN_KEY = "evx-storm-seen";
 /** If the storm is not ready this long after the page is uncovered, show the page without it. */
 const PATIENCE_MS = 2500;
 const SKIP_MS = 600;
-/** How much of the screen the page-change curtain must have uncovered before the opening starts. */
-const UNCOVERED = 0.2;
 const SKIP_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 
 function seenBefore() {
@@ -29,25 +28,6 @@ function markSeen() {
   } catch {
     // Private windows may refuse. The opening simply plays again next time.
   }
-}
-
-/** Resolves as soon as the site's page-change curtain is opening, or if there is none. */
-function curtainOpening(isStopped: () => boolean) {
-  return new Promise<void>((done) => {
-    let clear = 0;
-    const look = () => {
-      const { classList } = document.documentElement;
-      const entering = classList.contains("pt-enter");
-      const waiting = entering || classList.contains("pt-leave") || classList.contains("pt-pre-enter");
-      clear = waiting ? 0 : clear + 1;
-      const curtain = entering ? document.querySelector<HTMLElement>(".pt-curtain") : null;
-      const edge = curtain ? curtain.getBoundingClientRect().left : 0;
-      const reveal = curtain ? Number(curtain.dataset.reveal ?? 0) : 0;
-      if (clear > 2 || edge > window.innerWidth * UNCOVERED || reveal > UNCOVERED || isStopped()) done();
-      else requestAnimationFrame(look);
-    };
-    look();
-  });
 }
 
 /**
@@ -130,10 +110,14 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       measure();
     };
 
-    const begin = async () => {
-      const uncovered = curtainOpening(() => stopped).then(() => {
+    let cancelReveal: () => void;
+    const uncovered = new Promise<void>(resolve => {
+      cancelReveal = afterPageReveal(() => {
+        resolve();
         if (!opened && !stopped) patience = window.setTimeout(open, PATIENCE_MS);
       });
+    });
+    const begin = async () => {
       const { createGrains } = await import("./grain/createGrains");
       if (stopped) return;
       const made = await createGrains(host, {
@@ -206,6 +190,7 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
 
     return () => {
       stopped = true;
+      cancelReveal();
       window.clearTimeout(patience);
       cancelAnimationFrame(resizeFrame);
       sight.disconnect();
