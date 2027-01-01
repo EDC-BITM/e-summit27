@@ -38,9 +38,12 @@ function curtainOpening(isStopped: () => boolean) {
     const look = () => {
       const { classList } = document.documentElement;
       const entering = classList.contains("pt-enter");
-      clear = entering || classList.contains("pt-leave") ? 0 : clear + 1;
-      const edge = entering ? (document.querySelector(".pt-curtain")?.getBoundingClientRect().left ?? 0) : 0;
-      if (clear > 2 || edge > window.innerWidth * UNCOVERED || isStopped()) done();
+      const waiting = entering || classList.contains("pt-leave") || classList.contains("pt-pre-enter");
+      clear = waiting ? 0 : clear + 1;
+      const curtain = entering ? document.querySelector<HTMLElement>(".pt-curtain") : null;
+      const edge = curtain ? curtain.getBoundingClientRect().left : 0;
+      const reveal = curtain ? Number(curtain.dataset.reveal ?? 0) : 0;
+      if (clear > 2 || edge > window.innerWidth * UNCOVERED || reveal > UNCOVERED || isStopped()) done();
       else requestAnimationFrame(look);
     };
     look();

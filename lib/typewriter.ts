@@ -98,8 +98,8 @@ function animateHeading(titleEl: HTMLElement | null, timers: number[]) {
   const entering =
     document.documentElement.classList.contains("pt-enter") ||
     Boolean(document.querySelector(".pt-curtain--enter"));
-  // Wait for the sweeping enter curtain to uncover the left-aligned hero heading
-  const initialDelay = entering ? 420 : 120;
+  // Wait for the sweeping enter curtain to uncover the hero heading
+  const initialDelay = entering ? 500 : 120;
   const baseDelay = chars.length <= 16 ? 72 : 34;
 
   function step() {

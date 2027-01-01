@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Bricolage_Grotesque, Instrument_Serif, JetBrains_Mono, Sora } from "next/font/google";
 import type { ReactNode } from "react";
+import Script from "next/script";
 import { TransitionProvider } from "@/components/TransitionProvider";
+import { CURVED_WIPE_PREPAINT_SCRIPT } from "@/lib/curved-wipe";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import "./globals.css";
 
@@ -38,9 +40,13 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${sora.variable} ${instrumentSerif.variable} ${anton.variable} ${bricolage.variable} ${jetbrains.variable}`}
     >
       <body suppressHydrationWarning>
+        <Script id="pt-prepaint" strategy="beforeInteractive">
+          {CURVED_WIPE_PREPAINT_SCRIPT}
+        </Script>
         <TransitionProvider>
           <SiteNavbar />
           {children}
