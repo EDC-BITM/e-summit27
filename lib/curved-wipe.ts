@@ -1,7 +1,6 @@
-export type CurtainPhase = "idle" | "exit" | "enter" | "revealing";
+export type CurtainPhase = "idle" | "exit" | "enter";
 
-export const EXIT_MS = 780;
-export const ENTER_MS = 920;
+export const WIPE_MS = 700;
 export const PENDING_ENTER_STORAGE_KEY = "esummit-pt-enter";
 const PENDING_ENTER_TTL_MS = 5000;
 
@@ -16,7 +15,28 @@ export const TOP_RIM_PATH = "M -4 -4 C 260 -4 740 -4 1004 -4";
 const STATIC_ASSET_RE =
   /\.(?:pdf|ics|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|glb|gltf|mp4|webm|json|xml|txt)(?:[?#].*)?$/i;
 
-export const CURVED_WIPE_PREPAINT_SCRIPT = `try{var r=sessionStorage.getItem("${PENDING_ENTER_STORAGE_KEY}");if(r){var d=JSON.parse(r);if(d&&Date.now()-d.ts<${PENDING_ENTER_TTL_MS}){document.documentElement.classList.add("pt-pre-enter");setTimeout(function(){document.documentElement.classList.remove("pt-pre-enter")},4000)}}}catch(e){}`;
+export const CURVED_WIPE_PREPAINT_SCRIPT = `try {
+  var arrival = JSON.parse(sessionStorage.getItem("${PENDING_ENTER_STORAGE_KEY}"));
+  if (arrival && arrival.targetPath === location.pathname &&
+      Date.now() - arrival.ts < ${PENDING_ENTER_TTL_MS} &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.documentElement.classList.add("pt-pre-enter");
+    setTimeout(function(){document.documentElement.classList.remove("pt-pre-enter")}, 4000);
+  }
+} catch {}`;
+
+// Check on the next frame so child effects cannot race the router's commit.
+export function afterPageReveal(start: () => void) {
+  let frame = requestAnimationFrame(check);
+  function check() {
+    if (document.documentElement.matches(".pt-pre-enter, .pt-leave, .pt-enter")) {
+      frame = requestAnimationFrame(check);
+    } else {
+      start();
+    }
+  }
+  return () => cancelAnimationFrame(frame);
+}
 
 export function normalizeAppHref(href: string): string {
   if (!href) return "/";
@@ -91,9 +111,9 @@ export function consumePendingCurvedEnter(): boolean {
     const raw = sessionStorage.getItem(PENDING_ENTER_STORAGE_KEY);
     if (!raw) return false;
     sessionStorage.removeItem(PENDING_ENTER_STORAGE_KEY);
-    const parsed = JSON.parse(raw) as { ts?: number } | null;
+    const parsed = JSON.parse(raw) as { ts?: number; targetPath?: string } | null;
     if (!parsed || typeof parsed.ts !== "number") return false;
-    return Date.now() - parsed.ts < PENDING_ENTER_TTL_MS;
+    return parsed.targetPath === location.pathname && Date.now() - parsed.ts < PENDING_ENTER_TTL_MS;
   } catch {
     return false;
   }
@@ -219,7 +239,7 @@ export function animateCurvedWipe(
 ): () => void {
   let rafId = 0;
   let cancelled = false;
-  let startTime = 0;
+  const startTime = performance.now();
 
   const applyFrame = (raw: number) => {
     const paths = buildCurvedWipePaths(direction, raw);
@@ -259,7 +279,6 @@ export function animateCurvedWipe(
 
   const tick = (now: number) => {
     if (cancelled) return;
-    if (!startTime) startTime = now;
     const raw = Math.min(1, (now - startTime) / durationMs);
     applyFrame(raw);
 
