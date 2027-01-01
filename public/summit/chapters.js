@@ -90,7 +90,7 @@
     gl.getExtension("OES_texture_float_linear");
     const ANI = gl.getExtension("EXT_texture_filter_anisotropic");
     let dead = false;
-    const TAN = tall ? TAN_TALL : TAN_WIDE, [SW, SH] = tall ? SCREEN_TALL : SCREEN_WIDE, SY = 3.4 + SH / 2, coverAt = (A) => coverFor(A, tall);
+    const TAN = tall ? TAN_TALL : TAN_WIDE, [SW, SH] = tall ? SCREEN_TALL : SCREEN_WIDE, SY = 3.4 + SH / 2;
     const HEAD = `#version 300 es
 precision highp float; precision highp int; precision highp sampler2DArray;
 `;
@@ -252,6 +252,12 @@ void main() {
     vec3 px1 = dFdx(vP), px2 = dFdy(vP), r1 = cross(px2, N), r2 = cross(N, px1); float det = dot(px1, r1);
     if (abs(det) > 1e-12) { vec3 sg = (r1 * dot(g, gx) + r2 * dot(g, gy)) / (det * per); N = normalize(N - sg * min(1.0, 1.6 / max(length(sg), 1e-4)) * near); }
     tone *= mix(1.0, ra.y * 2.0, near); rough = mix(rough, clamp(ra.x, 0.2, 1.0), near);
+    float warmDetail = near * clamp(max(vLit, uGold), 0.0, 1.0);
+    if (sf == 6 || sf < 5) {
+      float base = sf == 6 ? 0.52 : 0.82;
+      rough = mix(rough, clamp(base - 0.08 + 1.45 * (ra.x - base), 0.30, 0.96), warmDetail);
+      tone *= 1.0 + warmDetail * clamp(0.52 * (ra.y - 0.5), -0.14, 0.14);
+    }
   }
 #endif
   vec3 V = normalize(uEye - vP); if (dot(N, V) < 0.0) N = normalize(N - 1.02 * dot(N, V) * V);
@@ -301,8 +307,12 @@ void main() {
     vec3 lamp = mix(WARM, vec3(1.0, 0.60, 0.34), 0.50 + 0.45 * skin) * vLit * shade / (d2 + mix(0.075, 0.060, skin));
     c += (tone * mix(0.86, 0.43, skin) + mix(0.007, 0.0, max(hair, skin))) * lamp * (e + 0.13 * (1.0 - skin)) * 0.62;
     // fingers round the stone let some of it through
-    c += skin * vec3(0.95, 0.27, 0.09) * vLit * exp(-d2 * 160.0) * (0.35 + 0.65 * rim) * 0.42;
+    c += skin * vec3(0.95, 0.27, 0.09) * vLit * exp(-d2 * 160.0) * (0.35 + 0.65 * rim) * 0.27;
 #ifdef NEAR
+    // Soft skin transmission and grazing sheen on fabric.
+    float backLight = max(-nl, 0.0) * pow(max(dot(-l / d1, V), 0.0), 3.0);
+    c += lamp * near * (skin * vec3(0.095, 0.024, 0.009) * backLight
+      + cloth * sqrt(max(tone, vec3(0.0))) * rough * rim * rim * e * 0.18);
     if (hair < 0.5) c += lamp * min(ggx(N, V, l / d1, rough, vec3(mix(0.04, 0.028, skin))), vec3(0.6)) * 0.62;
 #else
     c += skin * lamp * pow(clamp(dot(N, normalize(l / d1 + V)), 0.0, 1.0), 22.0) * 0.030;
@@ -319,26 +329,56 @@ void main() {
   if (uNear > 0.0) c += WARM * nearLight(vP, N) * ((tone * 0.62 + mix(0.013, 0.004, hair)) + pow(rim, 2.5) * 0.22);
   o = vec4(mix(c, air, 1.0 - exp(-distance(vP, uEye) * uHaze)), 1.0);
 }`;
+    // A hand-sized quartz point. The cut is worked out in the stone's own space, so light can be followed through it.
     const GV = `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB;
 ${COMMON}
-out vec3 vP, vN; out float vLit; out float vSeed;
-void main() { float s = iA.w, a = iB.y + uT * 0.35; vec3 p = aP, n = aN; float c = cos(a), q = sin(a); p.xz = mat2(c, -q, q, c) * p.xz; n.xz = mat2(c, -q, q, c) * n.xz; float t = 0.16; p.xy = mat2(cos(t), sin(t), -sin(t), cos(t)) * p.xy; n.xy = mat2(cos(t), sin(t), -sin(t), cos(t)) * n.xy; vP = p * s + iA.xyz; vN = n; vLit = iB.z; vSeed = iB.x; gl_Position = uVP * vec4(vP, 1.0); }`;
-    const RAMP = `
-vec3 logoRamp(float x) { const vec3 a = vec3(0.0027, 0.0009, 0.0017), b = vec3(0.0194, 0.0016, 0.0070), c = vec3(0.102, 0.0033, 0.0305), d = vec3(0.547, 0.0040, 0.0976), e = vec3(0.857, 0.0035, 0.188), f = vec3(1.0, 0.119, 0.367), g = vec3(1.0, 0.880, 0.932);
-  if (x < 0.14) return mix(a, b, x / 0.14); if (x < 0.32) return mix(b, c, (x - 0.14) / 0.18); if (x < 0.54) return mix(c, d, (x - 0.32) / 0.22); if (x < 0.67) return mix(d, e, (x - 0.54) / 0.13); if (x < 0.80) return mix(e, f, (x - 0.67) / 0.13); return mix(f, g, clamp((x - 0.80) / 0.16, 0.0, 1.0)); }
-`;
-    const GF = `in vec3 vP, vN; in float vLit; in float vSeed; out vec4 o; uniform float uStone;
-${COMMON}${RAMP}
+out vec3 vCut, vN; flat out vec3 vEye, vSc; flat out vec4 vTurn; out float vLit; flat out float vSeed, vRose, vFly;
 void main() {
-  vec3 N = normalize(vN), V = normalize(uEye - vP), R = reflect(-V, N); if (uStone > 0.5) {
-    // the set: tall cut stones, lit from the floor
-    float up = clamp((vP.y - 1.0) / 26.0, 0.0, 1.0), k = 0.5 + 0.5 * dot(N, normalize(vec3(-0.72, 0.42, 0.55)));
-    float a = k * k * 0.50 + 0.30 * pow(1.0 - up, 2.0) + 0.55 * smoothstep(0.86, 0.99, dot(R, normalize(vec3(0.5, 0.45, 0.74)))) + 0.10 * pow(1.0 - max(dot(N, V), 0.0), 3.0);
-    vec3 c = logoRamp(clamp(a * (0.30 + 0.62 * vLit), 0.0, 1.0)) * (0.12 + 0.95 * vLit); c += screenLight(vP.x) * uOn * 0.10 * max(N.z, 0.0);
-    o = vec4(withAir(c, vP), 1.0); return;
+  float code = floor(iB.y / 8.0), a = iB.y - code * 8.0 + 0.35 * sin(uT * 0.55 + iB.x * 40.0), t = 0.10 + 0.16 * fract(iB.x * 13.7) + (code > 0.0 ? code / 400.0 - 3.2 : 0.0); vFly = min(iB.w, 1.0); vRose = max(iB.w - 1.0, 0.0); vTurn = vec4(cos(a), sin(a), cos(t), sin(t));
+  vSc = vec3(0.88 + 0.30 * fract(iB.x * 5.3), 0.90 + 0.26 * fract(iB.x * 9.1), 0.88 + 0.30 * fract(iB.x * 7.9));
+  mat2 A = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x), B = mat2(vTurn.z, vTurn.w, -vTurn.w, vTurn.z);
+  vCut = aP * vSc; vN = aN / vSc; vec3 p = vCut, e = (uEye - iA.xyz) / iA.w;
+  p.xz = A * p.xz; p.xy = B * p.xy; e.xy = e.xy * B; e.xz = e.xz * A;
+  vEye = e; vLit = iB.z; vSeed = iB.x; gl_Position = uVP * vec4(p * iA.w + iA.xyz, 1.0);
+}`;
+    const GF = `in vec3 vCut, vN; flat in vec3 vEye, vSc; flat in vec4 vTurn; in float vLit; flat in float vSeed, vRose, vFly; out vec4 o; uniform int uTurns; uniform vec4 uCut[${CUT.length}];
+${SURF}${COMMON}
+vec3 world(vec3 v) { v.xz = mat2(vTurn.x, -vTurn.y, vTurn.y, vTurn.x) * v.xz; v.xy = mat2(vTurn.z, vTurn.w, -vTurn.w, vTurn.z) * v.xy; return v; }
+// what a facet sees: a dark hall, a band of small gold lights at eye level, one soft lamp and the sun
+vec3 around(vec3 d) {
+  float band = exp(-d.y * d.y * 9.0), az = atan(d.x, -d.z), dots = pow(0.5 + 0.5 * sin(az * 23.0 + 3.0 * sin(d.y * 19.0)), 3.0);
+  vec3 c = vec3(0.030, 0.007, 0.012) + vec3(1.0, 0.56, 0.17) * band * (0.10 + 0.55 * dots) * (0.55 + 0.45 * uGold);
+  c += vec3(1.0, 0.90, 0.74) * (2.6 * smoothstep(0.90, 0.985, dot(d, vec3(-0.349, 0.549, 0.759))) + 1.1 * smoothstep(0.93, 0.99, dot(d, vec3(0.806, 0.322, -0.496))));
+  return c + vec3(1.0, 0.42, 0.52) * uGold * 1.2 * (1.0 - vFly) * smoothstep(0.88, 1.0, dot(d, vec3(0.30, 0.20, -0.93)));
+}
+void main() {
+  vec3 N = normalize(vN), V = normalize(vEye - vCut), side = N; float gap = 1e3, px = length(fwidth(vCut));
+  for (int i = 0; i < ${CUT.length}; i++) { vec3 m = uCut[i].xyz / vSc; float k = 1.0 / length(m); m *= k; float g = uCut[i].w * k - dot(m, vCut); if (dot(m, N) < 0.999 && g < gap) { gap = g; side = m; } }
+  // worn edges, and the fine level lines quartz grows with
+  float worn = 1.0 - smoothstep(0.004, 0.014 + px, gap), close = 1.0 - smoothstep(0.006, 0.030, px);
+  vec4 skin = texture(uMat, vec3(vec2(atan(vCut.x, vCut.z) * 0.10, vCut.y * 0.9) + vSeed, 9.0));
+  N.y += close * (0.030 * sin(vCut.y * 95.0 + 5.0 * skin.b + vSeed * 50.0) * smoothstep(0.75, 0.35, abs(N.y)) + 0.10 * (skin.g - 0.5));
+  N = normalize(mix(N, side, 0.5 * worn)); N = normalize(N + max(0.02 - dot(N, V), 0.0) * V);
+  float f = 0.045 + 0.955 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
+  vec3 c = around(world(reflect(-V, N))) * f * vec3(1.6, 1.25, 0.80), thr = vec3(1.0 - f) * vec3(1.0, 0.86, 0.56), d = refract(-V, N, 0.648), at = vCut, glow = vec3(0.0);
+  c += vec3(1.0, 0.68, 0.27) * worn * mix(0.26, 0.09, vFly);
+  for (int b = 0; b < uTurns; b++) {
+    float t = 1e3; vec3 n = N;
+    for (int i = 0; i < ${CUT.length}; i++) { vec3 m = uCut[i].xyz / vSc; float k = dot(m, d); if (k > 1e-4) { float h = (uCut[i].w - dot(m, at)) / k; if (h < t) { t = h; n = m; } } }
+    t = clamp(t, 0.0, 2.0); n = normalize(n);
+    // the light sits low in the stone; clouds and healed cracks catch it on the way through
+    vec3 seat = vec3(0.0, -0.12, 0.0), q = at + d * clamp(dot(seat - at, d), 0.0, t) - seat, mid = at + d * t * 0.45;
+    float veil = texture(uMat, vec3(mid.xy * 0.55 + mid.z * vec2(0.31, 0.47) + vSeed * 3.0, 9.0)).a, cloud = smoothstep(0.44, 0.60, veil) * smoothstep(0.62, -0.25, mid.y);
+    glow += thr * mix(vec3(1.0, 0.36, 0.030), vec3(1.0, 0.62, 0.13), exp(-dot(q, q) * 26.0)) * t * (2.7 * exp(-dot(q, q) * 9.0) + 0.95 * cloud + 0.20);
+    thr *= exp(-vec3(0.12, 1.25, 4.60) * t); at += d * t;
+    vec3 out_ = refract(d, -n, 1.543); float g = 1.0;
+    if (dot(out_, out_) > 0.0) { g = 0.045 + 0.955 * pow(1.0 - clamp(dot(out_, n), 0.0, 1.0), 5.0); c += thr * (1.0 - g) * around(world(out_)); }
+    thr *= g; d = reflect(d, n); at += d * 1e-3;
   }
-  float f = 0.55 + 0.45 * dot(N, normalize(vec3(-0.5, 0.6, 0.62))), core = pow(max(dot(N, V), 0.0), 1.5);
-  float hot = smoothstep(0.80, 0.98, dot(R, normalize(vec3(-0.35, 0.55, 0.76)))); vec3 c = mix(vec3(0.95, 0.40, 0.020), vec3(1.0, 0.72, 0.13), f) * (0.45 + 1.9 * f * f + 1.1 * core * f) + vec3(1.0, 0.86, 0.50) * hot * 1.6; o = vec4(c * vLit + WINE, 1.0);
+c = mix(c, c * c * vec3(2.3, 1.62, 0.95), 0.72 * vFly); c = c * mix(vLit, 0.95 * sqrt(vLit), vFly) + glow * vLit;
+  c *= 1.0 + vec3(2.6, 3.1, 2.9) * uGold * (1.0 - vFly);   // held up under the sun they are at their brightest
+  float l = dot(c, vec3(0.45, 0.45, 0.10)); c = mix(c, vec3(1.0, 0.012, 0.26) * l * 1.5 + vec3(1.0, 0.75, 0.88) * max(l - 0.75, 0.0) * 0.8, vRose);
+  o = vec4(c + WINE * (1.0 - vFly), 1.0);
 }`;
     const HV = `layout(location=0) in vec2 aP; layout(location=3) in vec4 iA; layout(location=4) in vec4 iB;
 ${COMMON}
@@ -478,13 +518,93 @@ void main() {
   frame+=vec3(.045,.038,.046)*lip*(1.-seam);
   o=vec4(frame*uSize.z,1.);
 }`;
-    const HILL = `float hill(vec2 q) { float d = max(0.0, -q.y - 4.0), a = d * 0.040 + 0.0; vec2 p = q * 0.0125; float h = sin(p.x * 1.7 + p.y * 1.1) * 0.5 + sin(p.x * 0.7 - p.y * 2.3 + 2.1) * 0.6 + sin(p.x * 3.1 + p.y * 3.7 + 4.0) * 0.22; float side = min(pow(abs(q.x) / (60.0 + d * 0.55), 2.0), 1.6); return smoothstep(0.0, 160.0, d) * (h * (7.0 + 0.030 * d) + side * (12.0 + 0.05 * d) + d * 0.012); }`;
-    const TV = `layout(location=0) in vec2 aP; uniform float uSink; ${COMMON} ${HILL} out vec3 vP; void main() { float d = 6.0 + 1050.0 * pow(aP.y, 1.9); vec2 q = vec2(aP.x * (70.0 + d * 1.15), 4.0 - d); vP = vec3(q.x, hill(q) - 0.3 - uSink, q.y); gl_Position = uVP * vec4(vP, 1.0); }`;
-    const TF = `in vec3 vP; out vec4 o; ${COMMON} void main() { o = vec4(withAir(vec3(0.0008, 0.0002, 0.0005) + vec3(0.050, 0.0022, 0.0130) * uGold, vP), 1.0); }`;
-    const KF = `in vec2 vUv; in vec3 vP; out vec4 o; uniform vec4 uSize; ${COMMON} void main() { float y = max(vP.y, 0.0) / 1000.0, x = vP.x / 1000.0; vec3 c = WINE * (0.05 + 0.40 * exp(-y * 5.0)) + uGold * (vec3(0.62, 0.030, 0.150) * exp(-y * 19.0) * (0.30 + 0.70 * exp(-x * x * 6.0)) + vec3(0.150, 0.0048, 0.044) * exp(-y * 6.0) * (0.55 + 0.45 * exp(-x * x * 3.0)) + vec3(0.0100, 0.0005, 0.0040)); o = vec4(c, 1.0); }`;
-    const DV = `layout(location=0) in vec4 iA; ${COMMON} ${HILL} uniform float uR, uPx; uniform vec4 uWave; out vec3 vC; void main() { vec3 p = vec3(iA.x, hill(iA.xy) + 1.9 + 0.35 * iA.w, iA.y); float r = distance(p.xz, vec2(${P0[0]}, ${P0[1]})), k = smoothstep(0.0, 0.16 * r + 3.0, uR - r * (0.92 + 0.16 * iA.z)); vec4 q = uVP * vec4(p, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float w = 1.0 + uWave.y * exp(-pow((p.x / (0.6 * distance(p, uEye)) - uWave.x) * 2.6, 2.0));
-  float d = distance(p, uEye), f = exp(-d * uHaze * 0.42), size = 0.35 + 1.5 * pow(fract(iA.z * 7.7 + iA.w * 3.3), 5.0); vec3 c = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.74, 0.13), clamp(f * 1.7 - 0.12, 0.0, 1.0)); vC = c * k * w * size * (0.78 + 0.22 * sin(uT * (0.8 + iA.z) + iA.w * 40.0)) * min(s / 1.5, 1.0) * mix(1.1, 3.0, f); }`;
-    const PTV = `layout(location=0) in vec4 iA; ${COMMON} uniform float uPx; out vec3 vC; void main() { vec4 q = uVP * vec4(iA.xyz, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float f = exp(-distance(iA.xyz, uEye) * uHaze * 0.42); vC = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.74, 0.13), clamp(f * 1.7 - 0.12, 0.0, 1.0)) * iA.w * mix(0.8, 3.0, f); }`;
+    // The mountains. Their shape and shadows are worked out once, at load, into two textures (see LH and LS):
+    // height, the way the ground faces, and how much sun reaches it. Rows are close together near us and far apart far away.
+    const LANDMAP = `uniform sampler2D uLand;
+vec2 landAt(vec2 g) { float d = 6.0 + 1050.0 * pow(g.y, 1.9); return vec2(g.x * (70.0 + d * 1.15), 4.0 - d); }
+vec2 landUv(vec2 q) { float d = 4.0 - q.y; return vec2(q.x / (70.0 + d * 1.15) * 0.5 + 0.5, pow(clamp((d - 6.0) / 1050.0, 0.0, 1.0), 1.0 / 1.9)); }
+`;
+    const NOISE = `
+float hs(ivec2 p) { uint n = uint(p.x) * 374761393u + uint(p.y) * 668265263u; n = (n ^ (n >> 13)) * 1274126177u; return float((n ^ (n >> 16)) & 65535u) / 65535.0; }
+float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0); ivec2 a = ivec2(i); return mix(mix(hs(a), hs(a + ivec2(1, 0)), f.x), mix(hs(a + ivec2(0, 1)), hs(a + 1), f.x), f.y); }
+float fbm(vec2 p, int n) { float a = 0.5, r = 0.0; for (int i = 0; i < n; i++) { r += a * vn(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 17.3; a *= 0.5; } return r; }
+// sharp crests with gullies between them, each finer layer strongest on the crests of the last
+float crags(vec2 p, int n) { float a = 0.5, r = 0.0, w = 1.0; for (int i = 0; i < n; i++) { float v = 1.0 - abs(vn(p) * 2.0 - 1.0); v *= v * w; w = clamp(v * 1.8, 0.0, 1.0); r += a * v; p = mat2(1.6, 1.2, -1.2, 1.6) * p + 9.1; a *= 0.52; } return r; }
+`;
+    const LH = `in vec2 vUv; out vec4 o; ${LANDMAP}${NOISE}
+float ridge(float D, float at, float front, float back) { float t = (D - at) / (D < at ? front : back); return pow(max(1.0 - abs(t), 0.0), 1.15); }
+float ground(vec2 q) {
+  float D = 66.0 - q.y, a = q.x / D * ${tall ? "2.5" : "1.0"}; vec2 w = q + 26.0 * (vec2(fbm(q * 0.011, 3), fbm(q * 0.011 + 40.0, 3)) - 0.45);
+  float n = fbm(vec2(a * 5.0 + 3.0, D * 0.004), 4) - 0.45;
+  // a long shoulder falling from the left, a valley, and hills that step back on the right to the far range
+  float A = 50.0 * clamp((0.06 - a) / 0.60, 0.0, 1.25) * ridge(D + n * 90.0, 330.0, 205.0, 260.0);
+  float C = 54.0 * smoothstep(-0.02, 0.27, a) * (1.0 - 0.30 * smoothstep(0.30, 0.52, a)) * ridge(D + n * 160.0, 610.0, 240.0, 200.0);
+  float E = 38.0 * smoothstep(0.20, 0.62, a) * ridge(D + n * 70.0, 285.0, 165.0, 200.0);
+  float F = (54.0 + 90.0 * max(n, -0.3) + 52.0 * exp(-pow((a - 0.47) / 0.075, 2.0)) + 24.0 * exp(-pow((a - 0.20) / 0.05, 2.0))) * (0.45 + 0.55 * smoothstep(0.02, 0.16, abs(a - 0.03))) * ridge(D, 930.0, 210.0, 200.0);
+  float h = max(max(A, C), max(E, F)), k = crags(w * vec2(0.021, 0.0115), 7);
+  return h * (0.80 + 0.42 * k) + smoothstep(1.0, 14.0, h) * (crags(w * 0.075, 5) - 0.4) * 2.6 + smoothstep(0.0, 6.0, h) * fbm(q * 0.55, 3) * 0.5;
+}
+void main() {
+  vec2 q = landAt(vec2(vUv.x * 2.0 - 1.0, vUv.y)); float e = 0.45 + (66.0 - q.y) * 0.0012, h[3];
+  for (int i = 0; i < 3; i++) h[i] = ground(q + (i == 1 ? vec2(e, 0.0) : i == 2 ? vec2(0.0, e) : vec2(0.0)));
+  o = vec4(h[0], (h[0] - h[1]) / e, (h[0] - h[2]) / e, fbm(q * vec2(0.16, 0.05), 5));
+}`;
+    const SUNDIR = "normalize(vec3(0.66, 0.40, -0.42))";
+    const LS = `in vec2 vUv; out vec4 o; ${LANDMAP}
+void main() {
+  vec2 q = landAt(vec2(vUv.x * 2.0 - 1.0, vUv.y)); float h = textureLod(uLand, vUv, 0.0).r, lit = 1.0, sky = 0.0, s = 1.5; vec3 L = ${SUNDIR}; vec2 dir = L.xz / length(L.xz); float up = L.y / length(L.xz);
+  for (int i = 0; i < 40; i++) { float g = textureLod(uLand, landUv(q + dir * s), 0.0).r; lit = min(lit, 0.5 + 7.0 * (h + 0.3 + up * s - g) / s); s *= 1.12; s += 0.6; }
+  for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; vec2 v = vec2(cos(a), sin(a)); sky += clamp((textureLod(uLand, landUv(q + v * 5.0), 0.0).r - h) / 5.0, 0.0, 1.0) + clamp((textureLod(uLand, landUv(q + v * 16.0), 0.0).r - h) / 16.0, 0.0, 1.0); }
+  o = vec4(clamp(lit, 0.0, 1.0), clamp(1.0 - sky / 9.0, 0.0, 1.0), 0.0, 1.0);
+}`;
+    // Clouds, drawn once: how thick, and how much sun comes through from the upper right.
+    const LC = `in vec2 vUv; out vec4 o; ${NOISE}
+float puff(vec2 p, vec2 c, vec2 r) { vec2 q = (p - c) / r; q.y *= q.y < 0.0 ? 1.9 : 1.0; return 1.0 - dot(q, q); }
+float thick(vec2 p) {
+  float m = max(max(puff(p, vec2(0.296, 0.094), vec2(0.062, 0.027)), puff(p, vec2(0.246, 0.084), vec2(0.036, 0.017))), max(puff(p, vec2(0.505, 0.150), vec2(0.026, 0.012)), max(puff(p, vec2(-0.415, 0.135), vec2(0.060, 0.021)), puff(p, vec2(-0.335, 0.122), vec2(0.040, 0.014)))));
+  return clamp(max(m, -1.0) * 0.75 + (fbm(p * vec2(34.0, 46.0), 6) - 0.52) * 2.1, 0.0, 1.0);
+}
+void main() { vec2 p = vec2(vUv.x * 1.6 - 0.8, vUv.y * 0.4); float d = thick(p), s = 0.0; for (int i = 1; i < 6; i++) s += thick(p + vec2(0.0042, 0.0036) * float(i)); o = vec4(smoothstep(0.0, 0.55, d), exp(-s * 0.75), 0.0, 1.0); }`;
+    // A black sky with a sun too bright to have an edge. skyAt is the rose haze that lies on the hills only.
+    const SUN = `uniform vec2 uSun;
+vec2 seen(vec3 p) { return (p.xy - uEye.xy) / max(uEye.z - p.z, 0.01); }
+vec2 sunAt() { return vec2(uSun.x, uSun.y - 0.16 * (1.0 - uGold)); }
+vec3 skyAt(vec2 t) { vec2 s = t - sunAt(); float b = max(t.y, 0.0); return vec3(0.290, 0.034, 0.096) * exp(-b * 13.5) * (0.14 + 0.86 * exp(-abs(s.x) * 2.4)) + vec3(0.040, 0.0030, 0.0150) * exp(-b * 6.0 - abs(s.x) * 1.7); }
+float ray(float x) { float i = floor(x), f = x - i; f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
+vec3 glare(vec2 t, float least) {
+  vec2 s = t - sunAt(); float r = max(length(s), least), a = atan(s.x, -s.y), beam = ray(a * 4.0 + 20.0) * 0.65 + ray(a * 9.0 + 50.0) * 0.35;
+  beam = mix(1.0, 0.45 + 1.1 * beam, smoothstep(0.02, 0.12, r) * (0.5 + 0.5 * cos(a)));
+  return vec3(4.2, 2.9, 3.3) * exp(-pow(r / 0.021, 2.0)) + vec3(1.30, 0.62, 0.78) * exp(-r * 27.0) + vec3(0.40, 0.055, 0.150) * exp(-r * 15.0) * beam;
+}
+`;
+    const TV = `layout(location=0) in vec2 aP; ${COMMON} ${LANDMAP} out vec3 vP; out vec2 vQ; void main() { vec2 q = landAt(aP); vQ = vec2(aP.x * 0.5 + 0.5, aP.y); vP = vec3(q.x, textureLod(uLand, vQ, 0.0).r - 0.3, q.y); gl_Position = uVP * vec4(vP, 1.0); }`;
+    const TF = `in vec3 vP; in vec2 vQ; out vec4 o; uniform sampler2D uLand, uLit; ${COMMON} ${SUN} void main() {
+  vec4 m = texture(uLand, vQ); vec2 lit = texture(uLit, vQ).rg; vec3 N = normalize(vec3(m.y, 1.0, m.z)), V = normalize(uEye - vP), L = ${SUNDIR}; float d = distance(vP, uEye); vec2 t = seen(vP);
+  // turf on the easy ground, bare rock where it is steep
+  float rock = smoothstep(0.80, 0.55, N.y + (m.a - 0.45) * 0.5); vec3 tone = mix(vec3(0.105, 0.030, 0.050), vec3(0.230, 0.130, 0.145), rock) * (0.25 + 1.55 * m.a);
+  float sun = max(dot(N, L), 0.0) * lit.x, edge = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0) * lit.x;
+  vec3 c = tone * (vec3(1.0, 0.36, 0.47) * 5.2 * sun * sun * (0.55 + 0.45 * smoothstep(-0.75, 0.25, t.x)) + (vec3(0.034, 0.006, 0.020) + 0.24 * skyAt(vec2(t.x, 0.02))) * lit.y * lit.y * (0.55 + 0.45 * N.y)) + vec3(0.9, 0.24, 0.42) * edge * 0.10;
+  // each range is paler than the one in front of it
+  c = mix(c, skyAt(vec2(t.x, 0.015)) * 0.50, 1.0 - exp(-max(d - 260.0, 0.0) * 0.00150)); c += glare(t, 0.07) * 0.42 * smoothstep(0.35, 1.0, uGold);   // light spills over the hills, but the sun itself stays behind them
+  // the glow of the crowd itself, low down
+  c += vec3(0.12, 0.018, 0.028) * exp(-max(vP.y, 0.0) / 4.5) * exp(-d * 0.0026);
+  o = vec4(mix(withAir(vec3(0.0008, 0.0002, 0.0005), vP), c, uGold), 1.0); }`;
+    const KF = `in vec2 vUv; in vec3 vP; out vec4 o; uniform vec4 uSize; uniform sampler2D uCloud; ${COMMON} ${SUN} void main() {
+  vec3 c = WINE * (0.05 + 0.40 * exp(-max(vP.y, 0.0) * 0.005)) * (1.0 - uGold); vec2 t = seen(vP), s = t - sunAt(); float r = length(s);
+  vec3 k = vec3(0.0), g = glare(t, 0.0); vec2 q = vec2(t.x - uSun.x + 0.397, t.y); vec2 m = texture(uCloud, vec2((q.x + 0.8 + uT * 0.00012) / 1.6, q.y / 0.4)).rg * step(q.y, 0.395) * step(0.005, q.y);
+  // lit edges towards the sun, plum in the thick of it
+  vec3 cloud = mix(vec3(0.085, 0.012, 0.036), vec3(1.25, 0.52, 0.68), m.y) * (0.16 + 1.25 * exp(-r * 4.2));
+  k = mix(k + g, cloud + g * 0.55, m.x * ${tall ? "0.0" : "0.88"});   // upright, the title fills the sky, so it is left clear
+  o = vec4(c + uGold * k, 1.0); }`;
+    const DV = `layout(location=0) in vec4 iA; ${COMMON} ${LANDMAP} uniform float uR, uPx; uniform vec4 uWave; out vec3 vC; void main() { float ground = textureLod(uLand, landUv(iA.xy), 0.0).r; vec3 p = vec3(iA.x, ground + mix(1.9, 0.3, smoothstep(60.0, 220.0, -iA.y)) + 0.35 * iA.w, iA.y); p.y += uWave.z * uWave.z * (0.12 + 1.1 * iA.z) * distance(p.xz, uEye.xz); float r = distance(p.xz, vec2(${P0[0]}, ${P0[1]})), k = smoothstep(0.0, 0.16 * r + 3.0, uR - r * (0.92 + 0.16 * iA.z)); vec4 q = uVP * vec4(p, 1.0); gl_Position = q; float s = uPx * 0.170 / q.w; gl_PointSize = clamp(s, 1.5, 7.0); float w = 1.0 + uWave.y * exp(-pow((p.x / (0.6 * distance(p, uEye)) - uWave.x) * 2.6, 2.0));
+  float d = distance(p, uEye), f = exp(-d * uHaze * 0.42), size = 0.35 + 1.5 * pow(fract(iA.z * 7.7 + iA.w * 3.3), 5.0); vec3 c = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.58, 0.12), clamp(f * 1.7 - 0.12, 0.0, 1.0)); vC = c * k * w * size * (1.0 - smoothstep(2.0, 9.0, ground)) * (0.78 + 0.22 * sin(uT * (0.8 + iA.z) + iA.w * 40.0)) * min(s / 1.5, 1.0) * mix(1.1, 3.0, f) * (1.0 - smoothstep(0.50, 0.95, uWave.z)); }`;
+    // Further back a stone is a few pixels: still upright, pointed, and lighter on one side.
+    const PTV = `layout(location=0) in vec4 iA; ${COMMON} uniform float uPx; out vec3 vC; flat out vec2 vK; void main() { vec4 q = uVP * vec4(iA.xyz, 1.0); gl_Position = q; float s = clamp(uPx * 0.185 / q.w, 1.5, 16.0); gl_PointSize = s; vK = vec2(s, fract(iA.x * 7.31 + iA.z * 3.17)); float f = exp(-distance(iA.xyz, uEye) * uHaze * 0.42); vC = mix(vec3(1.0, 0.10, 0.34), vec3(1.0, 0.50, 0.105), clamp(f * 1.7 - 0.12, 0.0, 1.0)) * iA.w * mix(0.8, 1.25, f); }`;
+    const PTF = `in vec3 vC; flat in vec2 vK; out vec4 o; void main() {
+  vec2 p = (gl_PointCoord - 0.5) * vec2(2.0, -2.0); float s = vK.x, lean = (vK.y - 0.5) * 0.5, big = smoothstep(3.0, 6.5, s); p.x -= p.y * lean;
+  float soft = 2.2 / s, tip = p.x - (vK.y - 0.5) * 0.24, w = min(0.40, (0.96 - p.y) * 0.62), body = smoothstep(soft, -soft, abs(tip) - w) * smoothstep(-0.95 - soft, -0.80, p.y), dotted = smoothstep(1.0, 0.25, length(p));
+  float ridge = smoothstep(-soft, soft, tip - 0.07 + 0.14 * vK.y), facet = mix(1.15, 0.38, ridge) * mix(1.0, 1.7, smoothstep(0.30, 0.42, p.y) * (1.0 - ridge)) * mix(1.25, 0.72, smoothstep(-0.8, 0.8, p.y));
+  o = vec4(vC * mix(dotted, body * facet, big), 1.0); }`;
     const DF = `in vec3 vC; out vec4 o; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float a = max(0.0, 1.0 - dot(q, q)); o = vec4(vC * a, 0.0); }`;
     const QV = `layout(location=0) in vec2 aP; out vec2 vUv; void main() { vUv = aP * 0.5 + 0.5; gl_Position = vec4(aP, 0.0, 1.0); }`;
     const DN = `in vec2 vUv; out vec4 o; uniform sampler2D uA; uniform vec2 uPx; uniform float uFirst; vec3 T(vec2 u) { vec4 q = texture(uA, u); vec3 c = q.rgb * (uFirst > 0.5 ? mix(0.10, 1.0, clamp(q.a, 0.0, 1.0)) : 1.0); return uFirst > 0.5 ? (any(isnan(c)) || any(isinf(c)) ? vec3(0.0) : clamp(c, 0.0, 60.0)) : c; }
@@ -523,6 +643,11 @@ vec3 surf(vec2 u) {
   if (k == 4) { float d = 0.5 + 0.5 * cos(6.28318 * (u.x * 38.0 + u.y * 38.0)), warp = Q, f = F; return vec3(big * 0.026 + d * 0.0060 + warp * 0.0020, 0.78, 0.38 + 0.42 * d * (0.55 + 0.9 * warp) + 0.80 * f); }
   if (k == 5) { vec2 g = abs(fract(u * 9.0) - 0.5) * 2.0; float rip = smoothstep(0.80, 0.95, max(g.x, g.y)), cr = abs(F - 0.47), t = 0.5 + 0.25 * (cos(6.28318 * u.x * 60.0) + cos(6.28318 * u.y * 60.0)); return vec3(smoothstep(0.0, 0.12, cr) * 0.008 + rip * 0.0045 + t * 0.0012, 0.42 + 0.12 * t, 0.86 + 0.14 * t + 0.16 * rip); }
   if (k == 6) { float pore = smoothstep(0.42, 0.12, C), f = F, line = Q; return vec3(f * 0.012 - pore * 0.0030 + line * 0.0022, 0.42 + 0.20 * f + 0.10 * pore, 0.80 + 0.44 * f - 0.10 * pore); }
+  // Polished facets with fine striations and cloudy mineral inclusions.
+  if (k == 9) {
+    float veil = 1.0 - smoothstep(0.0, 0.065, abs(big + 0.13 * F - 0.54));
+    return vec3(0.0018 * F + 0.00018 * Q, 0.13 + 0.16 * F + 0.10 * veil, 0.84 + 0.18 * big + 0.23 * veil);
+  }
   if (k == 7) { float f = F, g = vn(u, ivec2(60), 29), pit = smoothstep(0.30, 0.10, C) * step(0.55, Q), crack = 1.0 - smoothstep(0.0, 0.012, abs(big - 0.47)); vec2 j = min(fract(u * 2.0), 1.0 - fract(u * 2.0)); float cut = 1.0 - smoothstep(0.004, 0.010, min(j.x, j.y)); return vec3(g * 0.0040 - pit * 0.0022 - crack * 0.0015 - cut * 0.006, clamp(0.24 + 0.62 * f + 0.3 * pit, 0.2, 0.95), (0.62 + 0.62 * f + 0.25 * g) * (1.0 - 0.45 * max(crack, cut))); }
   vec2 a = vec2(u.x * 4.0, u.y * 2.0); ivec2 id = ivec2(floor(a)); vec2 f = fract(a), e = min(f, 1.0 - f) * vec2(0.5, 1.0); float lip = smoothstep(0.006, 0.030, min(e.x, e.y)), bolt = 1.0 - smoothstep(0.010, 0.016, length(e - 0.055)), scr = F, br = Q, own = hs(id, 64, 51);
   return vec3(lip * 0.012 + bolt * 0.004 + br * 0.0005, clamp(0.34 + 0.40 * scr + 0.12 * br, 0.2, 0.9), (0.72 + 0.34 * own + 0.30 * scr) * (0.45 + 0.55 * lip) + 0.10 * bolt);
@@ -558,7 +683,7 @@ void main() {
 }`;
     const list = { mat: [QV, MT], slope: [QV, MS], floor: [OV, OF], body: [PV, PF], close: [`#define NEAR
 ${PV}`, `#define NEAR
-${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge: [SV, EF], plate: [SV, CF], land: [TV, TF], sky: [SV, KF], dots: [DV, DF], pts: [PTV, DF], down: [QV, DN], up: [QV, UP], fin: [QV, FN] };
+${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge: [SV, EF], plate: [SV, CF], land: [TV, TF], landH: [QV, LH], landS: [QV, LS], cloud: [QV, LC], sky: [SV, KF], dots: [DV, DF], pts: [PTV, PTF], down: [QV, DN], up: [QV, UP], fin: [QV, FN] };
     const nap2 = (ms) => new Promise((r) => setTimeout(r, ms)), par = gl.getExtension("KHR_parallel_shader_compile"), P = {};
     for (const k in list) {
       const p = gl.createProgram();
@@ -836,7 +961,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (dead) return null;
     }
     gl.bindVertexArray(null);
-    const gemV = gl.createVertexArray(), gemN = STONE.length / 6;
+    const gemV = gl.createVertexArray(), STONE = cutStone(CUT), gemN = STONE.length / 6;
     gl.bindVertexArray(gemV);
     buf(new Float32Array(STONE));
     gl.enableVertexAttribArray(0);
@@ -863,18 +988,22 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       return { v, b };
     };
     const land = (() => {
-      const nx = small ? 120 : 200, nz = small ? 60 : 84, a = [], ix = [];
-      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) a.push(i / nx * 2 - 1, j / nz);
+      const nx = small ? 300 : 640, nz = small ? 130 : 210, a = new Float32Array((nx + 1) * (nz + 1) * 2), ix = new Uint32Array(nx * nz * 6);
+      let na = 0, ni = 0;
+      for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+        a[na++] = i / nx * 2 - 1;
+        a[na++] = j / nz;
+      }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
         const q = j * (nx + 1) + i;
-        ix.push(q, q + 1, q + nx + 1, q + 1, q + nx + 2, q + nx + 1);
+        for (const k of [q, q + 1, q + nx + 1, q + 1, q + nx + 2, q + nx + 1]) ix[ni++] = k;
       }
       const v = gl.createVertexArray();
       gl.bindVertexArray(v);
-      buf(new Float32Array(a));
+      buf(a);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      buf(new Uint32Array(ix), gl.ELEMENT_ARRAY_BUFFER);
+      buf(ix, gl.ELEMENT_ARRAY_BUFFER);
       return { v, n: ix.length };
     })();
     gl.bindVertexArray(null);
@@ -955,7 +1084,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
     };
     // the surfaces are made here rather than downloaded
     const matT = (() => {
-      const N = small ? 256 : 512, L = 9, t = gl.createTexture(), f = gl.createFramebuffer(), h = gl.createTexture(), hf = gl.createFramebuffer();
+      const N = small ? 256 : 512, L = 10, t = gl.createTexture(), f = gl.createFramebuffer(), h = gl.createTexture(), hf = gl.createFramebuffer();
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, h);
       gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, N, N);
@@ -988,6 +1117,43 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (ANI) gl.texParameterf(gl.TEXTURE_2D_ARRAY, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 2);
       return t;
     })();
+    await calm(40);
+    if (dead) return null;
+    // the mountains, the sunlight on them and the clouds, each drawn once
+    const bake = (o, f, w, h, from) => {
+      const t = gl.createTexture(), b = gl.createFramebuffer();
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texStorage2D(gl.TEXTURE_2D, Math.floor(Math.log2(Math.max(w, h))) + 1, f, w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, b);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      gl.viewport(0, 0, w, h);
+      gl.disable(gl.BLEND);
+      gl.disable(gl.DEPTH_TEST);
+      gl.useProgram(o.p);
+      if (from) {
+        gl.bindTexture(gl.TEXTURE_2D, from);
+        gl.uniform1i(o.u.uLand, 0);
+      }
+      gl.bindVertexArray(quad);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      gl.bindVertexArray(null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteFramebuffer(b);
+      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+      if (ANI) gl.texParameterf(gl.TEXTURE_2D, ANI.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+      return t;
+    };
+    const LW = small ? 1024 : 2048, landT = bake(P.landH, gl.RGBA16F, LW, LW / 2);
+    await calm(40);
+    if (dead) return null;
+    const litT = bake(P.landS, gl.RGBA8, LW, LW / 2, landT);
+    await calm(40);
+    if (dead) return null;
+    const cloudT = bake(P.cloud, gl.RGBA8, LW, LW / 4);
     await calm(40);
     if (dead) return null;
     let pen = null;
@@ -1104,12 +1270,6 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (fw !== FW || fh !== FH) {
         FW = cv.width = fw;
         FH = cv.height = fh;
-        if (RT.p) {
-          gl.deleteTexture(RT.pt);
-          gl.deleteFramebuffer(RT.p);
-        }
-        RT.pt = tex(FW, FH);
-        RT.p = fbo(RT.pt);
       }
       if (RT.ms) {
         gl.deleteFramebuffer(RT.ms);
@@ -1149,16 +1309,16 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
     let w2 = 0, h2 = 0;
     const cam = { x: 0, y: 0, z: 0, h: 0 }, vp = new Float32Array(16);
     function look(p, t, lean) {
-      const A = W / H, cover = coverAt(A), D1 = tall ? Math.min(78, Math.max(51, SW * 1.1 / (2 * TAN * A))) : Math.max(60, SW * 1.12 / (2 * TAN * A)), k = sm5(p, ...B.pull), cr = sm5(p, ...B.crane), up = sm5(p, 8, 9.9), dn = sm(p, 6.6, 7.35), few = sm5(p, 7.75, 8.6), last2 = sm5(p, 11.2, 12.6), push = sm5(p, 3.75, 4.3) * (1 - sm5(p, 4.75, 5.45));
-      let z = mix(cover, D1, k) - push * (tall ? 3 : 6) + cr * (tall ? 3 : 7), y2 = mix(SY, 1.8, k) + cr * 2.1, h = mix(0.5, tall ? 0.3 : 0.235, k) - push * 0.02 + cr * 0.035, x = tall ? 0 : Math.sin(lin(p, 1.6, 5.6) * Math.PI * 2) * 2.2 * k * (1 - cr);
+      const A = W / H, D1 = tall ? Math.min(78, Math.max(51, SW * 1.1 / (2 * TAN * A))) : Math.max(60, SW * 1.12 / (2 * TAN * A)), cr = sm5(p, ...B.crane), up = sm5(p, 8, 9.9), dn = sm(p, 6.6, 7.35), few = sm5(p, 7.75, 8.6), last2 = sm5(p, 11.2, 12.6), push = sm5(p, 3.75, 4.3) * (1 - sm5(p, 4.75, 5.45));
+      let z = D1 - push * (tall ? 3 : 6) + cr * (tall ? 3 : 7), y2 = 1.8 + cr * 2.1, h = (tall ? 0.3 : 0.235) - push * 0.02 + cr * 0.035, x = tall ? 0 : Math.sin(lin(p, 1.6, 5.6) * Math.PI * 2) * 2.2 * (1 - cr);
       z = mix(z, tall ? 55.4 : 54.9, dn) + up * 9 + few * 2.2;
       y2 = mix(y2, 1.8, dn) + up * 2.2 + few * 0.5 + last2 * 1.2;
-      h = mix(mix(h, 0.4, dn), tall ? 0.42 : 0.385, up) - last2 * 0.02;
+      h = mix(mix(h, 0.4, dn), tall ? 0.42 : 0.385, up) - last2 * 0.02 - 1.12 * sm5(p, ...B.tilt);
       x = mix(x, tall ? 0.5 : 0.25, dn);
       // Frame the speaker at the right of the photo, then center the whole screen.
       const room = Math.max(0,SW*.5-z*TAN*A);
-      cam.x = Math.min(room*.98,SW*(tall?.37:.25)) + x + (Math.sin(t * 0.21) * 0.1 + lean * mix(1.2, 0.35, dn)) * k;
-      cam.y = y2 + Math.sin(t * 0.17 + 1) * 0.04 * k;
+      cam.x = Math.min(room*.98,SW*(tall?.37:.25)) + x + (Math.sin(t * 0.21) * 0.1 + lean * mix(1.2, 0.35, dn));
+      cam.y = y2 + Math.sin(t * 0.17 + 1) * 0.04;
       cam.z = z;
       cam.h = h;
       const n = 0.25, f = 1400, fy = 1 / TAN, fx = fy / A, s = 2 * h - 1;
@@ -1184,6 +1344,11 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (g.uOn) gl.uniform1f(g.uOn, U2.on);
       if (g.uGold) gl.uniform1f(g.uGold, U2.gold);
       if (g.uHaze) gl.uniform1f(g.uHaze, U2.haze);
+      for (const [k, i, t] of [["uLand", 4, landT], ["uLit", 5, litT], ["uCloud", 6, cloudT]]) if (g[k]) {
+        gl.uniform1i(g[k], i);
+        bind(i, t);
+      }
+      if (g.uSun) gl.uniform2f(g.uSun, TAN * W / H * (tall ? 0.63 : 0.72), tall ? 0.318 : 0.168);
       if (g.uMat) {
         gl.uniform1i(g.uMat, 3);
         bind(3, matT, gl.TEXTURE_2D_ARRAY);
@@ -1202,15 +1367,59 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
     };
     const slot = new Uint8Array(MAX2), vis = new Uint16Array(MAX2), count = new Uint32Array(64), at = new Uint32Array(65), put = new Uint32Array(64), WN = KINDS.length * 6, wCount = new Uint32Array(WN), wAt = new Uint32Array(WN + 1), wPut = new Uint32Array(WN);
     let info = {};
-    function draw(p, t, lean = 0, foot = 0, box = null) {
+    // The stones that make the first date. Each has a place on the numeral, seen through the camera
+    // of the dates scene. They are the number for the whole first day, and the camera then flies in between them.
+    const role = new Int16Array(CX.length);
+    let spots = null, places = null, placedFor = 0;
+    const flights = new Float32Array(64 * 32 * 4);
+    function castFive(A, k) {
+      if (placedFor !== A) {
+        placedFor = A;
+        const half = TAN * A, pick = [], r = rng(515), across = (j) => (CX[j] - cam.x) / (cam.z - CZ[j]);
+        for (let j = 0; j < CX.length; j++) {
+          const d = cam.z - CZ[j];
+          if (d < 3.2 || d > 48 || Math.abs(across(j)) > half * 0.92) continue;
+          if (j !== FIRST && d < cam.z - P0[1] && Math.abs(CX[j] - cam.x - (P0[0] - cam.x) / (cam.z - P0[1]) * d) < 1.5) continue;
+          pick.push(j);
+        }
+        pick.sort((a, b) => a === FIRST ? -1 : b === FIRST ? 1 : crowd[a].s - crowd[b].s);
+        pick.length = Math.min(pick.length, small ? 900 : 1880);
+        pick.sort((a, b) => across(a) - across(b));
+        // as many places as there are hands in sight: the fewer the stones, the larger they are
+        spots = fivePoints(pick.length, r).sort((a, b) => a[0] - b[0]).map((v) => [...v, r() - 0.5, r() - 0.5, r()]);
+        places = spots.map((v) => [0, 0, 1, 0, 0, v[4]]);
+        role.fill(-1);
+        spots.forEach((v, i) => role[pick[i]] = i);
+      }
+      const m = dayCamera(Math.max(0, k), A, small).VP, burst = sm(k, 0.225, 0.29), dive = sm(k, 0.198, 0.246), v = window.summitFive.pose(cw, ch);
+      spots.forEach(([x0, y0, z0, size, , glowed, ex, ey, ez], i) => {
+        // they open out round the camera as it comes through
+        const x = x0 + ex * 0.22 * burst, y = y0 + ey * 0.22 * burst, z = z0 + ez * 0.20 * burst, behind2 = m[3] * x + m[7] * y + m[11] * z + m[15], w = Math.max(0.05, behind2), T = places[i];
+        // first as the numeral stands, then on into the flight through it
+        const a = x0 * 5.71, b = y0 * 5.71, c = z0 * 5.71 + 4.4, on = v.at(a, b, c), D = 10 - 0.3 * (c - 4.4);
+        T[0] = mix(on[0], (m[0] * x + m[4] * y + m[8] * z + m[12]) / w, dive);
+        T[1] = mix(on[1], (m[1] * x + m[5] * y + m[9] * z + m[13]) / w, dive);
+        T[2] = mix(D, w * 5.5, dive);
+        T[3] = mix(size * 5.71 * v.unit * on[2] * 2 * TAN * D, size * 5.5 * clamp3((behind2 - 0.06) / 0.12), dive);
+        T[4] = glowed;
+      });
+    }
+    const wrap1 = (v) => v - Math.floor(v);
+    function draw(p, t, lean = 0, foot = 0, box = null, day2 = -1) {
       size();
       if (!W) return;
       look(p, t, lean);
+      if (p > B.rise) castFive(W / H, day2);
+      const assembling = p > 15 && p < 16.9 && window.summitFive.ready;
+      if (assembling) {
+        flights.fill(0);
+        window.summitFive.track(spots, flights);
+      }
       const c = cam, A = W / H, S2 = B.show, dissolveLead = 0.14, dissolveTail = 0.54;
       let i = 0;
       while (i < S2.length && p > S2[i] + dissolveTail) i++;
       const a = Math.min(i, MAIN.length - 1), b = Math.min(i + 1, MAIN.length - 1), wipe = i < S2.length ? sm(p, S2[i] - dissolveLead, S2[i] + dissolveTail) : 0, drift = lin(p, i ? S2[i - 1] : 0, i < S2.length ? S2[i] : S2[i - 1] + 1.5);
-      const off = sm(p, ...B.black), on = (1 - off) * sm(p, 0.35, 1), rad = p < B.spread[0] ? 0 : 0.9 * Math.exp(lin(p, ...B.spread) * 6.9);
+      const off = sm(p, ...B.black), on = 1 - off, rad = p < B.spread[0] ? 0 : 0.9 * Math.exp(lin(p, ...B.spread) * 6.9);
       for (let k = 0; k < 15; k++) U2.L[k] = mix(lights2[a][k], lights2[b][k], wipe);
       U2.t = t;
       U2.on = on;
@@ -1228,7 +1437,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         gl.uniform1i(u.uB, 1);
         gl.uniform1f(u.uBloom, bloom2);
         gl.uniform3f(u.uSrc, sw, sh, sw < FW ? 1 : 0);
-        gl.uniform1f(u.uFilm, sm(p, 0.1, 0.8));
+        gl.uniform1f(u.uFilm, 1);
         gl.uniform1f(u.uFoot, foot);
         gl.uniform1f(u.uShade, box ? sm(p, 5.7, 6) * (1 - sm(p, 6.6, 6.85)) : 0);
         if (box) gl.uniform4fv(u.uBox, box);
@@ -1236,20 +1445,6 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         bind(1, soft);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       };
-      if (p < 0.35) {
-        gl.bindFramebuffer(gl.FRAMEBUFFER, RT.p);
-        gl.viewport(0, 0, FW, FH);
-        gl.disable(gl.DEPTH_TEST);
-        gl.disable(gl.BLEND);
-        g = use(P.screen);
-        gl.uniform1i(g.uM, 0);
-        bind(0, mainT, gl.TEXTURE_2D_ARRAY);
-        gl.uniform4f(g.uSlide, a, b, wipe, drift * sm(p, 0.2, 1));
-        panel2(g, 0, SY, 0, 0, SW / 2, SH / 2, 1);
-        finish(RT.pt, FW, FH, 0, chain[0].t);
-        info = { n: 0, tris: 0, W, H, level };
-        return;
-      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ms);
       gl.viewport(0, 0, W, H);
       gl.clearColor(12e-4, 2e-4, 6e-4, 1);
@@ -1264,16 +1459,14 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         gl.bindVertexArray(quad);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         if (off < 1) {
-          if (p > 0.34) {
-            g = use(P.back);
-            panel2(g, 0, 24, -19, 0, 130, 40, 1);
-          }
+          g = use(P.back);
+          panel2(g, 0, 24, -19, 0, 130, 40, 1);
           g = use(P.screen);
           gl.uniform1i(g.uM, 0);
           bind(0, mainT, gl.TEXTURE_2D_ARRAY);
           gl.uniform4f(g.uSlide, a, b, wipe, drift * sm(p, 0.2, 1));
-          panel2(g, 0, SY, 0, 0, SW / 2, SH / 2, 1 - off, -sm(p,.4,1.55));
-          const so = sm(p, 1.05, 1.5) * (1 - off);
+          panel2(g, 0, SY, 0, 0, SW / 2, SH / 2, 1 - off, -1);
+          const so = 1 - off;
           if (sideT && so > 0) {
             bind(0, sideT, gl.TEXTURE_2D_ARRAY);
             for (const s of [-1, 1]) {
@@ -1299,7 +1492,6 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
           g = use(P.sky);
           panel2(g, 0, 480, -1080, 0, 1500, 520, 1);
           g = use(P.land);
-          gl.uniform1f(g.uSink, 0);
           gl.bindVertexArray(land.v);
           gl.drawElements(gl.TRIANGLES, land.n, gl.UNSIGNED_INT, 0);
         }
@@ -1308,8 +1500,8 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       let n = 0, nG = 0, nP = 0, nM = 0;
       count.fill(0);
       wCount.fill(0);
-      const gAt = 0, hAt = GEMS * 8;
-      if (p > 0.55) {
+      const gAt = 0, hAt = GEMS * 8, up = 2 * c.h - 1, below = up < -1.1, rose = 0.85 * sm(day2, 0.205, 0.264);
+      {
         const cx = c.x, cz = c.z, aisle = p > 7, toward = (P0[0] - cx) / dF, dim = p > B.black[1] ? 0.6 : 1;
         let stars = 0, most = 64 * level * level;
         for (let j = 0; j < CX.length && n < MAX2; j++) {
@@ -1380,7 +1572,9 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
           people[o + 2] = q.cs;
           people[o + 3] = q.ss;
           people[o + 4] = q.s;
-          people[o + 5] = bend ? -bend : li;
+          // The stone leaves the hand, nearest first, and takes its light with it.
+          const J = vis[i2], home = p > B.rise ? role[J] : -1, u = p > B.rise && lit > 0.01 ? clamp3((p - B.rise - (q.first ? 0 : 0.1 + 0.55 * clamp3(d / 45) + 0.5 * q.t)) / 2.65) : 0, away = u > 0 ? sm(u, 0, 0.55) : 0;
+          people[o + 5] = bend ? -bend : li * (1 - away);
           people[o + 6] = sway;
           people[o + 7] = q.dress;
           people[o + 8] = ca;
@@ -1401,19 +1595,63 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
             people[o + 12] = hx;
             people[o + 13] = hy;
             people[o + 14] = hz;
-            if (lit > 0.01) {
+            if (u > 0) {
+              const r1 = wrap1(q.s * 7.13 + q.t), r2 = wrap1(q.s * 3.71 + q.t * 5.3), r3 = wrap1(q.t * 9.7 + q.s), d0 = Math.max(0.5, c.z - hz), join = home < 0 ? 0 : sm5(u, 0.40, 1), a2 = away * away;
+              let sx = (hx - c.x) / (d0 * TAN * A), sy = (hy - c.y) / (d0 * TAN) + up;
+              sx = mix(sx, sx * 0.6 + (r1 - 0.5) * 1.0, a2);
+              sy = mix(sy, home < 0 ? -0.9 + 2.3 * r2 : -0.25 + 1.05 * r2, away);
+              let D = Math.exp(mix(Math.log(d0), Math.log(home < 0 ? 14 + 26 * r3 : 8 + 13 * r3), away));
+              if (home >= 0) {
+                const T = places[home], turn = Math.sin(Math.PI * join) * 0.16, ph = r3 * 6.28 + join * 4;
+                sx = mix(sx, T[0], join) + turn * Math.cos(ph) / A;
+                sy = mix(sy, T[1], join) + turn * Math.sin(ph);
+                D = mix(D, T[2], join);
+              }
+              const X3 = c.x + sx * D * TAN * A, Y3 = c.y + (sy - up) * D * TAN, Z3 = c.z - D;
+              if (home >= 0 && nG < GEMS) {
+                let growth = 0;
+                if (assembling) {
+                  // Each facet cluster follows its own hand until the last part of its flight.
+                  growth = sm(p, 15.05 + .54 * r1, 16.25 + .54 * r1) * sm(join, .45, .99);
+                  flights[4 * home] = sx;
+                  flights[4 * home + 1] = sy;
+                  flights[4 * home + 2] = growth;
+                  flights[4 * home + 3] = 1;
+                }
+                if (growth < 1) {
+                  const m = gAt + nG++ * 8;
+                  data[m] = X3;
+                  data[m + 1] = Y3;
+                  data[m + 2] = Z3;
+                  data[m + 3] = mix(mix(0.122 * (q.first ? 1.25 : 1), 0.17, away), places[home][3], join) * (1 - sm(growth, .12, 1));
+                  data[m + 4] = q.s;
+                  {
+                    const turn3 = (q.s * 6 + (1 - (1 - u) * (1 - u)) * (3 + 5 * r1)) % 6.2831853, lean3 = mix(away * 1.7 * (r2 - 0.5), places[home][5], join);
+                    data[m + 5] = turn3 + 8 * Math.round((lean3 + 3.2) * 400);
+                  }
+                  data[m + 6] = mix(mix(li, 0.95, away), places[home][4], join) * (1 + .48 * join * (1 - sm(day2, .16, .19)));
+                  data[m + 7] = away + rose;
+                }
+              } else {
+                const m = nM++ * 4;
+                mid[m] = X3;
+                mid[m + 1] = Y3;
+                mid[m + 2] = Z3;
+                mid[m + 3] = li * (0.45 + q.t) * (1 + 1.1 * U2.gold * (1 - away)) * (1 - sm(u, 0.45, 0.95));
+              }
+            } else if (lit > 0.01) {
               if (l === 3 || nG >= GEMS) {
                 const m = nM++ * 4;
                 mid[m] = hx;
                 mid[m + 1] = hy;
                 mid[m + 2] = hz;
-                mid[m + 3] = li * (0.45 + q.t);
+                mid[m + 3] = li * (0.45 + q.t) * (1 + 1.1 * U2.gold);
               } else {
                 const m = gAt + nG++ * 8;
                 data[m] = hx;
                 data[m + 1] = hy + 0.018 * q.sc;
                 data[m + 2] = hz;
-                data[m + 3] = 0.112 * (0.4 + 0.6 * lit) * (q.first ? 1.25 : 1);
+                data[m + 3] = 0.122 * (0.4 + 0.6 * lit) * (q.first ? 1.25 : 1);
                 data[m + 4] = q.s;
                 data[m + 5] = q.s * 6;
                 data[m + 6] = li;
@@ -1449,7 +1687,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       gl.bufferData(gl.ARRAY_BUFFER, data.byteLength, gl.DYNAMIC_DRAW);
       for (const [o, many] of [[gAt, nG], [hAt, nP]]) if (many) gl.bufferSubData(gl.ARRAY_BUFFER, o * 4, data, o, many * 8);
       let tris = 0;
-      if (n) {
+      if (n && !below) {
         const suit = (o) => {
           g = use(o);
           gl.uniform4f(g.uFirst, P0[0] + 0.1, 2.08, P0[1], 0);
@@ -1487,10 +1725,10 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         gl.frontFace(gl.CCW);
         gl.disable(gl.CULL_FACE);
       }
-      behind();
+      if (up > -1.75) behind();
       if (nG) {
         g = use(P.gem);
-        gl.uniform1f(g.uStone, 0);
+        gl.uniform4fv(g.uCut, CUT.flat()); gl.uniform1i(g.uTurns, p > 14 ? 2 : 3);
         gl.bindVertexArray(gemV);
         instAt(0);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, gemN, nG);
@@ -1515,11 +1753,11 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         gl.bufferData(gl.ARRAY_BUFFER, mid, gl.DYNAMIC_DRAW, 0, nM * 4);
         gl.drawArrays(gl.POINTS, 0, nM);
       }
-      if (rad > 20) {
+      if (rad > 20 && p < 15.6) {
         g = use(P.dots);
         gl.uniform1f(g.uR, rad);
         gl.uniform1f(g.uPx, H / (2 * TAN));
-        gl.uniform4f(g.uWave, wx, wa, 0, 0);
+        gl.uniform4f(g.uWave, wx, wa, sm(p, 12.5, 15.6), 0);
         gl.bindVertexArray(farP.v);
         gl.drawArrays(gl.POINTS, 0, NF);
       }
@@ -1531,7 +1769,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST);
       gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]);
       gl.bindVertexArray(quad);
-      const bloom = mix(0.1, 0.26, off) * sm(p, 0.3, 0.9);
+      const bloom = mix(0.1 - 0.03 * U2.gold, 0.26, off) * sm(p, 0.3, 0.9);
       let cur = chain[0].t;
       if (bloom > 0) {
         gl.useProgram(P.down.p);
@@ -1573,7 +1811,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       draw,
       // the first use of a program is slow on some machines: use each once before anyone is looking
       async warm() {
-        for (const p of [0, 3, 7.7, 9.4]) {
+        for (const p of [0, 3, 7.7, 9.4, 14.5]) {
           await calm();
           if (dead) break;
           draw(p, 1);
@@ -1627,7 +1865,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       }
     };
   }
-  var clamp3, mix, lin, sm, sm5, SINE, sine, rng, B, P0, LIGHTS, STONE;
+  var clamp3, mix, lin, sm, sm5, SINE, sine, rng, B, P0, LIGHTS, CUT, cutStone;
   var init_night = __esm({
     "source:src\\js\\gl\\night.js"() {
       init_night_frame();
@@ -1655,13 +1893,35 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
         return ((t ^ t >>> 14) >>> 0) / 4294967296;
       };
-      B = { pull: [0.35, 1.75], show: [1.5, 2.35, 3.75, 4.6, 5.45], crane: [5.5, 7], black: [6.95, 7.2], one: 7.35, spread: [7.75, 9.7], sat: 9.75, sun: 10.25 };
+      B = { show: [1.5, 2.35, 3.75, 4.6, 5.45], crane: [5.5, 7], black: [6.95, 7.2], one: 7.35, spread: [7.75, 9.7], sat: 9.75, sun: 10.25, rise: 12.2, tilt: [12.95, 15.5] };
       P0 = [0.55, 50.4];
       LIGHTS = {
         wide: [[1.4787, 0.4893, 0.7111, 0.1777, 0.0305, 0.0728, 1.1884, 0.3955, 0.5262, 0.417, 0.1285, 0.2664, 1.458, 0.4436, 0.5557], [0.134, 0.0195, 0.1004, 0.3283, 0.1176, 0.3512, 0.1214, 0.012, 0.0643, 0.999, 0.3671, 0.8245, 1.2689, 0.5467, 0.9809], [1.1165, 0.1187, 0.4071, 0.8348, 0.0874, 0.3041, 0.6655, 0.0685, 0.2405, 0.299, 0.028, 0.1065, 0.1763, 0.0144, 0.061], [0.1447, 0.0235, 0.0595, 0.1182, 0.0142, 0.0429, 0.3145, 0.0927, 0.1468, 0.1154, 0.0104, 0.0425, 0.1132, 88e-4, 0.0434], [0.3266, 0.0513, 0.1151, 2.1081, 0.6383, 1.0415, 0.1889, 0.0302, 0.0809, 0.4087, 0.0694, 0.1407, 0.7656, 0.1693, 0.298], [0.1725, 0.0148, 0.0609, 1.0412, 0.3495, 0.6181, 0.1449, 0.0115, 0.0532, 3.7547, 1.4789, 2.3635, 0.2225, 0.0203, 0.0704]],
         tall: [[0.4772, 0.0808, 0.1625, 0.2298, 0.0387, 0.0826, 1.4096, 0.4787, 0.6217, 1.0192, 0.3078, 0.4121, 0.331, 0.0966, 0.1977], [0.1797, 0.0401, 0.1707, 1.7649, 0.7016, 1.1711, 0.1647, 0.0189, 0.0713, 1.2509, 0.2319, 1.0906, 2.082, 0.821, 1.3845], [2.3365, 0.7348, 1.3608, 1.7123, 0.4303, 0.9232, 3.7547, 1.4789, 2.3635, 3.7547, 1.4789, 2.3635, 0.8914, 0.0959, 0.3376], [0.1022, 65e-4, 0.0358, 0.3056, 0.0584, 0.1111, 0.1122, 0.0128, 0.0451, 0.1027, 7e-3, 0.0374, 0.1783, 0.0277, 0.0667], [1.4547, 0.3455, 0.5764, 2.4543, 0.7726, 1.1872, 0.1517, 0.02, 0.0609, 2.6599, 0.9021, 1.4127, 1.4598, 0.4433, 0.7328], [0.1218, 86e-4, 0.0439, 0.1235, 88e-4, 0.0451, 0.1643, 0.0136, 0.0581, 0.1243, 88e-4, 0.0438, 0.1262, 9e-3, 0.0454]]
       };
-      STONE = [0.065, 0.336, -0.222, 0.765, -9e-3, -0.645, 0.243, 0.193, -8e-3, 0.765, -9e-3, -0.645, 0.241, -0.307, -4e-3, 0.765, -9e-3, -0.645, 0.065, 0.336, -0.222, 0.765, -9e-3, -0.645, 0.241, -0.307, -4e-3, 0.765, -9e-3, -0.645, 0.069, -0.185, -0.209, 0.765, -9e-3, -0.645, 0.23, -0.338, 0.014, 0.854, -1e-3, 0.521, 0.241, -0.307, -4e-3, 0.854, -1e-3, 0.521, 0.243, 0.193, -8e-3, 0.854, -1e-3, 0.521, 0.23, -0.338, 0.014, 0.854, -1e-3, 0.521, 0.243, 0.193, -8e-3, 0.854, -1e-3, 0.521, 0.16, 0.353, 0.13, 0.854, -1e-3, 0.521, 0.23, -0.338, 0.014, 0.854, -1e-3, 0.521, 0.16, 0.353, 0.13, 0.854, -1e-3, 0.521, 0.107, 0.219, 0.216, 0.854, -1e-3, 0.521, 0.23, -0.338, 0.014, 0.854, -1e-3, 0.521, 0.107, 0.219, 0.216, 0.854, -1e-3, 0.521, 0.103, -0.193, 0.222, 0.854, -1e-3, 0.521, -0.063, -0.358, 0.183, -0.24, 0.016, 0.971, 0.103, -0.193, 0.222, -0.24, 0.016, 0.971, 0.107, 0.219, 0.216, -0.24, 0.016, 0.971, -0.063, -0.358, 0.183, -0.24, 0.016, 0.971, 0.107, 0.219, 0.216, -0.24, 0.016, 0.971, -0.2, 0.27, 0.139, -0.24, 0.016, 0.971, -0.063, -0.358, 0.183, -0.24, 0.016, 0.971, -0.2, 0.27, 0.139, -0.24, 0.016, 0.971, -0.187, -0.211, 0.15, -0.24, 0.016, 0.971, -0.187, -0.211, 0.15, -0.985, -0.023, 0.172, -0.2, 0.27, 0.139, -0.985, -0.023, 0.172, -0.208, 0.325, 0.099, -0.985, -0.023, 0.172, -0.187, -0.211, 0.15, -0.985, -0.023, 0.172, -0.208, 0.325, 0.099, -0.985, -0.023, 0.172, -0.243, 0.035, -0.141, -0.985, -0.023, 0.172, -0.187, -0.211, 0.15, -0.985, -0.023, 0.172, -0.243, 0.035, -0.141, -0.985, -0.023, 0.172, -0.236, -0.225, -0.136, -0.985, -0.023, 0.172, -0.236, -0.225, -0.136, -0.229, -0.025, -0.973, -0.243, 0.035, -0.141, -0.229, -0.025, -0.973, 0.063, 0.339, -0.221, -0.229, -0.025, -0.973, -0.236, -0.225, -0.136, -0.229, -0.025, -0.973, 0.063, 0.339, -0.221, -0.229, -0.025, -0.973, 0.065, 0.336, -0.222, -0.229, -0.025, -0.973, -0.236, -0.225, -0.136, -0.229, -0.025, -0.973, 0.065, 0.336, -0.222, -0.229, -0.025, -0.973, 0.069, -0.185, -0.209, -0.229, -0.025, -0.973, -0.236, -0.225, -0.136, -0.229, -0.025, -0.973, 0.069, -0.185, -0.209, -0.229, -0.025, -0.973, -0.114, -0.386, -0.161, -0.229, -0.025, -0.973, 6e-3, 0.5, 6e-3, 0.764, 0.6, -0.235, 0.16, 0.353, 0.13, 0.764, 0.6, -0.235, 0.243, 0.193, -8e-3, 0.764, 0.6, -0.235, 6e-3, 0.5, 6e-3, 0.764, 0.6, -0.235, 0.243, 0.193, -8e-3, 0.764, 0.6, -0.235, 0.065, 0.336, -0.222, 0.764, 0.6, -0.235, 6e-3, 0.5, 6e-3, 0.764, 0.6, -0.235, 0.065, 0.336, -0.222, 0.764, 0.6, -0.235, 0.063, 0.339, -0.221, 0.764, 0.6, -0.235, -0.208, 0.325, 0.099, -0.11, 0.57, 0.815, -0.2, 0.27, 0.139, -0.11, 0.57, 0.815, 0.107, 0.219, 0.216, -0.11, 0.57, 0.815, -0.208, 0.325, 0.099, -0.11, 0.57, 0.815, 0.107, 0.219, 0.216, -0.11, 0.57, 0.815, 0.16, 0.353, 0.13, -0.11, 0.57, 0.815, -0.208, 0.325, 0.099, -0.11, 0.57, 0.815, 0.16, 0.353, 0.13, -0.11, 0.57, 0.815, 6e-3, 0.5, 6e-3, -0.11, 0.57, 0.815, 0.063, 0.339, -0.221, -0.661, 0.524, -0.537, -0.243, 0.035, -0.141, -0.661, 0.524, -0.537, -0.208, 0.325, 0.099, -0.661, 0.524, -0.537, 0.063, 0.339, -0.221, -0.661, 0.524, -0.537, -0.208, 0.325, 0.099, -0.661, 0.524, -0.537, 6e-3, 0.5, 6e-3, -0.661, 0.524, -0.537, -0.114, -0.386, -0.161, 0.436, -0.565, -0.7, 0.069, -0.185, -0.209, 0.436, -0.565, -0.7, 0.241, -0.307, -4e-3, 0.436, -0.565, -0.7, -0.114, -0.386, -0.161, 0.436, -0.565, -0.7, 0.241, -0.307, -4e-3, 0.436, -0.565, -0.7, 0.23, -0.338, 0.014, 0.436, -0.565, -0.7, -0.114, -0.386, -0.161, 0.436, -0.565, -0.7, 0.23, -0.338, 0.014, 0.436, -0.565, -0.7, 0.013, -0.5, 0.01, 0.436, -0.565, -0.7, 0.23, -0.338, 0.014, 0.433, -0.594, 0.678, 0.103, -0.193, 0.222, 0.433, -0.594, 0.678, -0.063, -0.358, 0.183, 0.433, -0.594, 0.678, 0.23, -0.338, 0.014, 0.433, -0.594, 0.678, -0.063, -0.358, 0.183, 0.433, -0.594, 0.678, 0.013, -0.5, 0.01, 0.433, -0.594, 0.678, 0.013, -0.5, 0.01, -0.772, -0.614, 0.164, -0.063, -0.358, 0.183, -0.772, -0.614, 0.164, -0.187, -0.211, 0.15, -0.772, -0.614, 0.164, 0.013, -0.5, 0.01, -0.772, -0.614, 0.164, -0.187, -0.211, 0.15, -0.772, -0.614, 0.164, -0.236, -0.225, -0.136, -0.772, -0.614, 0.164, 0.013, -0.5, 0.01, -0.772, -0.614, 0.164, -0.236, -0.225, -0.136, -0.772, -0.614, 0.164, -0.114, -0.386, -0.161, -0.772, -0.614, 0.164];
+      // six sides of unequal width, six faces to an off-centre point, and a rough broken foot
+      CUT = [0, 1, 2, 3, 4, 5].flatMap((i) => {
+        const a = i * Math.PI / 3 + [0.05, -0.07, 0.04, 0.08, -0.05, 0.02][i], x = Math.cos(a), z = Math.sin(a);
+        return [[x, 0.02, z, [0.215, 0.190, 0.225, 0.200, 0.218, 0.186][i]], [x * 0.80, 0.60, z * 0.80, 0.60 * 0.70 + x * 0.80 * 0.045 + [0, 0.035, 0.012, 0.050, 0.004, 0.030][i]]];
+      }).concat([[0.10, -0.99, 0.08, 0.47], [-0.62, -0.74, 0.26, 0.45]]);
+      cutStone = (cut) => {
+        const out = [], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+        for (const f of cut) {
+          const l = Math.hypot(f[0], f[1], f[2]), n = [f[0] / l, f[1] / l, f[2] / l], u = cross(n, Math.abs(n[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0]), ul = Math.hypot(...u), U = u.map((v) => v / ul), W = cross(n, U);
+          let poly = [[-2, -2], [2, -2], [2, 2], [-2, 2]].map(([a, b]) => [0, 1, 2].map((k) => n[k] * f[3] / l + U[k] * a + W[k] * b));
+          for (const g of cut) if (g !== f) {
+            const next = [];
+            poly.forEach((a, i) => {
+              const b = poly[(i + 1) % poly.length], da = dot(a, g) - g[3], db = dot(b, g) - g[3];
+              if (da <= 0) next.push(a);
+              if (da < 0 !== db < 0) next.push(a.map((v, k) => v + (b[k] - v) * da / (da - db)));
+            });
+            poly = next;
+          }
+          for (let i = 2; i < poly.length; i++) for (const v of [poly[0], poly[i - 1], poly[i]]) out.push(...v, ...n);
+        }
+        return out;
+      };
     }
   });
 
@@ -3639,18 +3899,78 @@ void main() {
       [1.32, ...by(0, 2, 1).slice(1).map((v, j) => v + [-0.35, -0.25, 0.1, 0, 0, 0, -0.05, 0][j])]
     ]);
   }
+  // true while the crystals of the night scene are the first number
+  let stoneFive = false;
+  let dayRoutes = null;
+  function dayCamera(k, aspect, small, dx = 0, dy = 0) {
+    init_days();
+    dayRoutes || (dayRoutes = [route(false), route(true)]);
+    const s = dayRoutes[small ? 1 : 0](k), eye = s.slice(0, 3);
+    eye[0] += dx;
+    eye[1] += dy;
+    return { eye, VP: mat4mul(new Float32Array(16), perspective(s[7] * Math.PI / 180, aspect, 0.03, 60), lookAt(eye, s.slice(3, 6), [Math.sin(s[6]), Math.cos(s[6]), 0])) };
+  }
+  // Places for stones on the crystal numeral of five.js, in its own coordinates over its height:
+  // along its edge, over its face and back along its sides.
+  function fivePoints(count, r) {
+    const line = document.createElementNS("http://www.w3.org/2000/svg", "path"), n = 420, p = [], size = 0.0275 * Math.sqrt(2150 / count), out = [];
+    line.setAttribute("d", window.summitFive.outline);
+    const run = line.getTotalLength(), unit = (v) => [(v.x - 250) / 571, (350 - v.y) / 571];
+    let area = 0;
+    for (let i = 0; i < n; i++) p.push(unit(line.getPointAtLength(run * i / n)));
+    p.forEach((a, i) => {
+      const b = p[(i + 1) % n];
+      area += a[0] * b[1] - b[0] * a[1];
+    });
+    const hand = Math.sign(area), edge = (d) => {
+      const i = Math.floor(d * n) % n, a = p[i], b = p[(i + 1) % n], f = d * n - Math.floor(d * n), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, hand * (b[1] - a[1]) / l, -hand * (b[0] - a[0]) / l];
+    };
+    const within = (x, y) => {
+      let k = false;
+      for (let i = 0, j = n - 1; i < n; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) k = !k;
+      return k;
+    };
+    const rimN = Math.round(count * 0.22), sideN = Math.round(count * 0.42), out3 = (nx, ny, loose) => Math.atan2(-nx, ny) + (r() - 0.5) * loose;
+    for (let i = 0; i < rimN; i++) {
+      const [x, y, nx, ny] = edge((i + 0.5) / rimN);
+      out.push([x - nx * size * 0.42, y - ny * size * 0.42, 0, size * (0.62 + 0.34 * r()), out3(nx, ny, 0.9), 0.62 + 0.16 * r()]);
+    }
+    // the sides, where they can be seen, sinking into shadow
+    for (let i = 0, tries = 0; i < sideN && tries < sideN * 30; tries++) {
+      const [x, y, nx, ny] = edge(r()), z = -0.02 - 1.3 * Math.pow(r(), 1.4);
+      if (nx * 0.16 + ny * 0.03 < 0.01 && r() > 0.06) continue;
+      out.push([x - nx * size * 0.35, y - ny * size * 0.35, z, size * (0.95 + 0.75 * r()), out3(nx, ny, 1.1), 0.30 * Math.exp(z * 2.4) * (0.7 + 0.6 * r())]);
+      i++;
+    }
+    // over the face, each new stone goes where there is most room
+    while (out.length < count) {
+      let best = null, most = -1;
+      for (let q = 0; q < 7; ) {
+        const x = (r() - 0.5) * 0.7, y = (r() - 0.5) * 1.02;
+        if (!within(x, y)) continue;
+        q++;
+        let room = 9;
+        for (const o of out) if (o[2] > -0.04) room = Math.min(room, (o[0] - x) ** 2 + (o[1] - y) ** 2);
+        if (room > most) most = room, best = [x, y];
+      }
+      out.push([...best, -0.012 - 0.018 * r(), size * (0.95 + 0.75 * r()), (r() - 0.5) * 6.2, 0.25 + 0.27 * r()]);
+    }
+    return out;
+  }
   function createDays(G, kit) {
     const { gl } = G, { solid: solid2, wake, head, rush, rushVa, count, empty } = kit, body = mesh(G, DAYS2);
     const part = new Float32Array(52), off = new Float32Array(39), spin = new Float32Array(52), way2 = new Float32Array(9), VP = new Float32Array(16), trail = new Float32Array((TAIL + 1) * 3);
-    const routes = [route(false), route(true)];
+    const lit = () => !document.documentElement.classList.contains("unlit");
     return {
-      day: (k) => k > -0.12 && k < K.a1 + 0.035 ? 0 : k > K.b0 - 0.035 && k < K.b1 + 0.035 ? 1 : k > K.c0 - 0.035 ? 2 : -1,
+      day: (k) => k > (lit() ? -0.012 : -0.12) && k < K.a1 + 0.035 ? 0 : k > K.b0 - 0.035 && k < K.b1 + 0.035 ? 1 : k > K.c0 - 0.035 ? 2 : -1,
       draw({ k, dy, view, aspect, turn, small, tex, time, ptr }) {
-        const s = routes[small ? 1 : 0](k), eye = s.slice(0, 3), at = s.slice(3, 6);
+        // The crystals stand in for the first number, so this camera must not stray from theirs.
+        const held = lit(), still = held ? Math.max(0, k) : k, sway = held ? smooth(k, 0.28, 0.34) : 1;
+        if (held) dy = Math.min(0, dy);
         const through = (a, b) => smooth(k, a - 0.055, a - 5e-3) * (1 - smooth(k, b - 0.015, b + 0.03)), inside = Math.max(through(K.in1, K.out1), through(K.in2, K.out2));
-        eye[0] += ptr[0] * 0.1 * (1 - inside);
-        eye[1] -= ptr[1] * 0.07 * (1 - inside);
-        mat4mul(VP, perspective(s[7] * Math.PI / 180, aspect, 0.03, 60), lookAt(eye, at, [Math.sin(s[6]), Math.cos(s[6]), 0]));
+        const seen3 = dayCamera(still, aspect, small, ptr[0] * 0.1 * (1 - inside) * sway, -ptr[1] * 0.07 * (1 - inside) * sway), eye = seen3.eye;
+        VP.set(seen3.VP);
         for (let c = 0; c < 4; c++) VP[c * 4 + 1] -= 2 * dy * VP[c * 4 + 3];
         off.fill(0);
         for (let i = 0; i < 3; i++) {
@@ -3667,7 +3987,7 @@ void main() {
         gl.enable(gl.CULL_FACE);
         gl.enable(gl.BLEND);
         gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        solid2.use({ uVP: VP, uPart: part, uOff: off, uSpin: spin, uWave: [0, 0], uWay: way2, uSun: [0, 0, 0, 0], uBars: 1.25, uIn: inside, uBev: 0.022, uT: tex, uFace: [1, 0.965, 0.98, 1], uEye: eye, uSpark: [...L, mix2(0.42, 1.2, inside)], uTurn: turn, uFlat: 0, uTime: time * 0.35 + k * 6, uPulse: 0.8, uFade: 7.5 });
+        solid2.use({ uVP: VP, uPart: part, uOff: off, uSpin: spin, uWave: [0, 0], uWay: way2, uSun: [0, 0, 0, 0], uBars: 1.25, uIn: inside, uBev: 0.022, uT: tex, uFace: stoneFive && k < 0.33 ? [0.62, 0.012, 0.19, 1] : [1, 0.965, 0.98, 1], uEye: eye, uSpark: [...L, mix2(0.42, 1.2, inside)], uTurn: turn, uFlat: 0, uTime: time * 0.35 + k * 6, uPulse: 0.8, uFade: 7.5 });
         gl.bindVertexArray(body.va);
         gl.drawArrays(gl.TRIANGLES, 0, body.count);
         gl.disable(gl.CULL_FACE);
@@ -4146,16 +4466,10 @@ void main() {
         pin,
         hero: b(".hero"),
         night: b(".night"),
-        l3: b(".lull--3"),
         events: b("#events"),
         speakers: b("#speakers"),
         brands: b("#speakers"),
         venue: b("#venue"),
-        register: b("#register"),
-        panel: b(".invitation"),
-        faq: b("#register"),
-        faqTitle: b("#register"),
-        faqHead: b("#register-h"),
         end: b("#contact"),
         days: b(".days"),
         endPic: b("#contact"),
@@ -4171,7 +4485,6 @@ void main() {
       P.heroRun = Math.max(1, P.hero.h - pin) / HOLD;
       P.nightEnd = P.night.y + (document.documentElement.classList.contains("unlit") ? 0 : P.night.h);
       P.daysRun = Math.max(1, P.days.h - pin);
-      P.l3Run = P.l3.h - pin;
       P.endS = small ? Math.min(P.pin * 0.8, W * 1.62) : Math.max(P.pin, W * 9 / 16);
       P.endB = P.end.y + P.end.h + 10*H;
       layLights();
@@ -4187,10 +4500,6 @@ void main() {
       add(P.speakers.y, small ? 0.5 : 0.92, small ? 0.03 : 0.12, RUBY, 0.01, 0, 1);
       add(P.brands.y, 0.3, 0, MAROON, 0, 0, 1.5);
       add(P.venue.y, 0.6, 0, MAROON, 0);
-      add(P.l3.y - 0.7 * H, 0.5, 0, MAROON, 0, 0, 1.4);
-      add(P.l3.y + P.l3Run, 0.5, 0, MAROON, 0, 0, 1.4);
-      add(P.register.y, small ? 0.5 : 0.7, 0.08, MAROON, 0.01, 0, 1.4);
-      add(P.faq.y, 0.2, 0.06, MAROON, 0, 0, 1);
       add(P.end.y, 0.5, 0.2, MAROON, 0.01, 0, 1.3);
       S2.sort((a, b) => a.y - b.y);
       lightKeys = S2;
@@ -4376,14 +4685,8 @@ void main() {
           if (f.hidden || yy < -0.2 * H || yy > 1.2 * H) continue;
           s.stones.push({ id: f.id, x: f.x + f.w / 2, y: yy, size: f.w / H * (1.08 + 0.1 * warm[f.id]), z: 0, q: turned(f.id, shapes[f.id].flip, { yaw: (yy / H - 0.5) * 0.9 + spinOf(f.id) }), light: 2.1 + warm[f.id] * 0.9, gold: warm[f.id], tone: 0.66 });
         }
-        const fy = P.faqHead.y + P.faqHead.h - y2;
-        if (P.faqTitle && fy > -0.9 * H && y2 + H > P.faq.y) {
-          const x = P.faqTitle.x, k = (y2 - P.faq.y) / H;
-          s.stones.push({ id: "ui-ux-arena", x: x + 0.13 * H, y: fy + 0.2 * H, size: 0.18, z: 0, light: 2, tone: 0.72, q: turned("ui-ux-arena", false, { yaw: k * 0.4 }) });
-          s.stones.push({ id: "fault-lines", x: x + 0.31 * H, y: fy + 0.27 * H - k * 0.03 * H, size: 0.11, z: 0, light: 2, tone: 0.72, q: turned("fault-lines", false, { yaw: k * -0.5, roll: 0.4 }) });
-        }
       }
-      s.show = stand.ready && (showOf("b", P.l3, P.l3Run, y2));
+      s.show = null;
       s.end = false;
       if (act === "idea") {
         s.logo = false;
@@ -4455,14 +4758,6 @@ void main() {
     };
     let lowRes = false;
     function draw(s, dt) {
-      if (s.show) {
-        drawShow(s.show);
-        scene(s, dt);
-        flat.copy(A.tex, view, true);
-        const { g } = s.show, a = P.panel;
-        if (g > 0 && g < 1) stand.grow({ g, view, to: [a.x * scale, (a.y - s.y) * scale, a.w * scale, a.h * scale], cut: CUT * scale });
-        return;
-      }
       const crystals = cut2 && s.stones.length > 0 && !s.photo;
       const hit = sweeping && s.logo ? sweepT - logo.times.slam : -1, ring = hit > 0 && hit < 0.9 ? [view[0] / 2, view[1] - P.logoY * scale, (0.1 + 1.5 * (1 - Math.pow(1 - hit / 0.9, 2.2))) * view[1], 0.075 * Math.pow(1 - hit / 0.9, 1.8)] : null;
       if (crystals || ring) {
@@ -4569,7 +4864,7 @@ ${view[0]} x ${view[1]}`;
     })]);
     resize();
     tuneFly();
-    [...flat.later, ...stand.programs].forEach((p) => p.begin());
+    flat.later.forEach((p) => p.begin());
     if (act === "idea") city().poster(`${F}idea${P.tall ? "-tall" : ""}.webp`);
     else if (still) standIn();
     async function finish() {
@@ -4638,24 +4933,6 @@ ${view[0]} x ${view[1]}`;
       }
       toScreen();
       dirty = true;
-    }
-    async function hall() {
-      try {
-        await compiled(stand.programs);
-        await loadStand(G, stand, { tall: P.tall, logo: logoTex, calm });
-        for (const y2 of [P.l3.y + P.l3Run]) {
-          await calm();
-          if (dead) return;
-          drawShow(state(y2).show);
-          stand.grow({ g: 0.5, view, to: [0, 0, 9, 9], cut: 1 });
-          gl.flush();
-        }
-        dirty = true;
-      } catch (e) {
-        if (dead) return;
-        console.error(e);
-        seen2.nohall?.();
-      }
     }
     let calmers = [];
     const calm = () => new Promise((r) => calmers.push(r));
@@ -4742,7 +5019,6 @@ ${view[0]} x ${view[1]}`;
     }
     const api = {
       finish,
-      hall,
       get hallReady() {
         return stand.ready;
       },
@@ -4912,12 +5188,8 @@ ${view[0]} x ${view[1]}`;
           if (y2 > at) bits |= 1 << i;
         });
         if (bits !== out.landed) seen2.landed?.(out.landed = bits, IDS);
-        const say2 = s.show?.show === "b" ? smooth(s.show.k, 0.27, 0.37) * (1 - smooth(s.show.k, 0.52, 0.62)) : 0;
-        if (say2 !== out.say) seen2.say?.(out.say = say2);
         const cap2 = s.show?.show === "a" ? smooth(s.show.k, 0.26, 0.36) * (1 - smooth(s.show.k, 0.9, 0.96)) : 0;
         if (cap2 !== out.cap) seen2.cap?.(out.cap = cap2);
-        const waiting = stand.ready && y2 > P.l3.y - H && y2 < P.l3.y + P.l3Run + 0.63 * H;
-        if (waiting !== out.panel) seen2.panel?.(out.panel = waiting);
       },
       lose() {
         dead = true;
@@ -4977,8 +5249,8 @@ ${view[0]} x ${view[1]}`;
       }
       const r = el.getBoundingClientRect();
       H = pin.offsetHeight;
-      top = r.top + scrollY + 1.55*H;
-      unit = Math.max(1, (r.height - 2.55*H) / LAST);
+      top = r.top + scrollY + 1.1*H;   // and .85*H at the end, held over the first day
+      unit = Math.max(1, (r.height - 2.95*H) / LAST);
       if (shape2 && scene) turned2(scene);
     }
     function turned2(old) {
@@ -5108,11 +5380,14 @@ ${view[0]} x ${view[1]}`;
       get p() {
         return p;
       },
+      get unit() {
+        return unit;
+      },
       point(x) {
         leanTo = clamp2(x * 2 - 1, -1, 1);
       },
       // returns true while the picture covers the whole screen
-      frame(t, dt, y2) {
+      frame(t, dt, y2, day2, covered) {
         if (Math.abs(y2 - y0) < 0.5) still += dt;
         else still = 0;
         y0 = y2;
@@ -5121,7 +5396,7 @@ ${view[0]} x ${view[1]}`;
           begin = null;
         }
         if (waiting.length && (still > 60 || t - waiting[0].at > waiting[0].wait || y2 > top - 2 * H)) waiting.shift().r();
-        const at = (y2 - top) / unit, inside = y2 >= top - 1.07*H && y2 < top + unit * LAST + H;
+        const at = (y2 - top) / unit, inside = y2 >= top - .62*H && y2 < top + unit * LAST + .84*H;
         const goal = clamp2(at, 0, LAST), far = Math.abs(goal - p) > 1.2 || !on;
         p = far ? goal : p + (goal - p) * (1 - Math.exp(-Math.min(dt, 60) / 70));
         if (Math.abs(goal - p) < 5e-4) p = goal;
@@ -5129,7 +5404,7 @@ ${view[0]} x ${view[1]}`;
           const k2 = inside && p >= b.from && p < b.to;
           if (k2 !== b.on) b.n.classList.toggle("is-on", b.on = k2);
         }
-        const k = Math.round(clamp2((p - 8.7) / 0.9) * 500) / 500, lift = Math.round(Math.max(0, y2 - top - unit * LAST + H));
+        const k = Math.round(clamp2((p - 8.7) / 0.9) * 500) / 500, lift = Math.round(sm2((p - 12.2) / 1.6) * 1000) / 1000;
         if (k !== shownK) {
           shownK = k;
           title.style.setProperty("--k", k);
@@ -5137,17 +5412,23 @@ ${view[0]} x ${view[1]}`;
         }
         if (lift !== liftY && inside) {
           liftY = lift;
-          words.style.transform = lift ? `translateY(${-lift}px)` : "";
-          foot = clamp2((lift / H - 0.5) * 2);
+          words.style.transform = lift ? `translateY(${-lift * 62}svh)` : "";
+          words.style.opacity = lift ? 1 - sm2(lift * 1.25) : "";
+          words.style.visibility = lift > 0.99 ? "hidden" : "";
         }
+        // the still of the hall stands in for the hall only
+        const still2 = p > 6.5 ? "none" : "";
+        if (pin.style.backgroundImage !== still2) pin.style.backgroundImage = still2;
         if (!scene || !inside) {
           show(false);
           if (!waiting.length) resting(dt);
           return false;
         }
+        // the finished numeral stands in front: nothing here can be seen
+        if (covered) return true;
         t0 || (t0 = t);
         lean += (leanTo - lean) * (1 - Math.exp(-dt / 300));
-        scene.draw(p, (t - t0) / 1e3 + 4, lean, foot, box);
+        scene.draw(p, (t - t0) / 1e3 + 4, lean, foot, box, day2);
         show(true);
         if (!far) govern(dt);
         return y2 <= top + unit * LAST;
@@ -5165,10 +5446,10 @@ ${view[0]} x ${view[1]}`;
     };
   }
 
-const LAST=12.6,clamp2=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),jump=top=>scrollTo({top,behavior:'instant'});
+const LAST=17,clamp2=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sm2=v=>{const x=clamp2(v);return x*x*(3-2*x)},jump=top=>scrollTo({top,behavior:'instant'});
 const siteFetch=(...args)=>fetch(...args);
 const root=document.documentElement, get=s=>document.querySelector(s);
-const canvas=get('[data-stage]'),crowd=get('.night'),finale=get('.finale'),say=get('[data-say]');
+const canvas=get('[data-stage]'),crowd=get('.night');
 const days=[...document.querySelectorAll('[data-day]')],stones=[...document.querySelectorAll('[data-stone-link]')];
 const narrow=matchMedia('(max-width:999px)');
 document.addEventListener('click',e=>{
@@ -5177,50 +5458,92 @@ document.addEventListener('click',e=>{
  const row=get('.event-list [data-site="'+link.dataset.programme+'"]');
  if(row){e.preventDefault();window.summitProgramme(row)}
 },true);
-let stage,night,stopped=false,prev=0,y0=0,bounds=[];
+const five=window.summitFive;
+let stage,night,stopped=false,prev=0,y0=0,bounds=[],still=0,down=0,behind=0;
 function fallback(error){
  if(stopped)return;
  stopped=true;
- root.classList.remove('gl','live','told');
- crowd.style.opacity='';crowd.style.removeProperty('--rose');say.removeAttribute('style');canvas.style.display='none';
- night?.lose();stage?.lose();
+ root.classList.remove('gl','live','told','landing');dispatchEvent(new Event('summit:layout'));
+ crowd.style.opacity='';canvas.style.display='none';
+ five.frame(0,0,0);night?.lose();stage?.lose();
  if(error)console.warn('Static chapters enabled',error);
 }
 function measure(){
  if(stopped)return;
  stage?.remeasure();night?.measure();
- bounds=[get('.cinema'),finale].map(el=>{
- const box=el.getBoundingClientRect();return [box.top+scrollY,box.bottom+scrollY];
- });
+ const box=get('.cinema').getBoundingClientRect();bounds=[box.top+scrollY,box.bottom+scrollY];
+}
+// The auditorium's name rides over it on the way there.
+let sign;
+function nameHall(){
+ const {p,view:c}=window.summitFlight||{};
+ const k=c&&five.grounded?clamp2((p-.025)/.05)*(1-clamp2((p-.2)/.07)):0;
+ if(!sign){if(!k)return;sign=document.createElement('div');sign.className='flight-name';sign.setAttribute('aria-hidden','true');sign.textContent='GP Birla Auditorium';get('.chapters').append(sign)}
+ sign.style.opacity=k;
+ if(!k)return;
+ // over the middle of the roof
+ const f=c.z/Math.max(.28,1+c.depth*c.targetY*Math.cos(c.yaw)),X=c.X+c.targetY*Math.sin(c.yaw)*f,Y=c.Y-(c.targetY*Math.cos(c.yaw)*c.slope+(13-c.targetZ)*c.up)*f;
+ sign.style.transform='translate('+X.toFixed(1)+'px,'+(Y-24).toFixed(1)+'px) translate(-50%,-100%)';
 }
 const seen={
  day:n=>days.forEach((li,i)=>li.classList.toggle('is-on',i===n)),
  landed:(bits,ids)=>stones.forEach(a=>a.parentNode.classList.toggle('is-landed',!!(bits&(1<<ids.indexOf(a.dataset.stoneLink))))),
- ready:()=>root.classList.add('told'),
- say:k=>{if(!root.classList.contains('nohall'))say.style.opacity=k},
- nohall:()=>{root.classList.add('nohall');say.removeAttribute('style');measure()}
+ ready:()=>root.classList.add('told')
 };
 function tick(t){
  if(stopped)return;
  try{
  const y=scrollY,h=innerHeight,dt=Math.min(75,t-prev||16);
  const ease=v=>{const x=clamp2(v);return x*x*(3-2*x)};
- const [start,end]=bounds[1], dateTop=stage.P.days.y;
- // Blend the last field of lights into the first date. The outer canvases
- // remain full-bleed so no hard mask edge moves across the viewport.
- const dissolve=ease((y-dateTop+.82*h)/(.78*h));
- const dates=dissolve*ease((bounds[0][1]-y-.08*h)/(.86*h));
- const hall=ease((y-start+.89*h)/(.95*h))*ease((end-y-.15*h)/(.95*h));
- const opacity=Math.max(dates,hall);
+ const dateTop=stage.P.days.y;
+ // The crystals are the first number. The solid scene takes over only as the
+ // camera flies in between them; without them it takes over as the day begins.
+ const forming=!root.classList.contains('unlit'),unit=night?.unit||h/2,set=stoneFive=!!night?.scene;
+ const dayK=(y-dateTop)/stage.P.daysRun;
+ const dissolve=!forming?ease((y-dateTop+.82*h)/(.78*h)):set?ease((dayK-.262)/.034):ease((y-dateTop+.68*unit)/(.6*unit));
+ const under=!forming?dissolve:set?ease((dayK-.2)/.03):ease((y-dateTop+.95*unit)/(.2*unit));
+ days[0]?.closest('.days').style.setProperty('--come',forming?ease((y-dateTop+.1*unit)/(.3*unit)):1);
+ const dates=under*ease((bounds[1]-y-.08*h)/(.86*h));
+ // once the three crystal numerals have loaded, the days are a journey through them and the solid scene is not needed
+ const riding=forming&&night?five.riding:0;
+ const opacity=riding===1?0:dates;
  canvas.style.opacity=opacity;
  const progress=y/Math.max(1,stage.P.hero.h);
- const forming=!root.classList.contains('unlit');
- const photoMix=forming?ease((progress-.72)/.62):1;
+ const photoMix=forming?ease((progress-.6)/.5):1;
  crowd.style.opacity=photoMix*(1-dissolve);
- const rose=forming?1-ease((progress-1.08)/.53):0;
- crowd.style.setProperty('--rose',rose);
 
- night?.frame(t,dt,y);
+ night?.frame(t,dt,y,dayK,five.cover);
+ // the crystals settle into the amber 5; from there the camera goes through it to the 6, and through that to the 7
+ if(forming&&night){
+ const at=night.p;
+ if(at>.5||dayK>-1&&dayK<1)five.load();
+ // After the 7 the camera drops to the campus and rises into the event map. The page makes room for
+ // that once it can be shown, while the visitor rests somewhere above it.
+ still=y===y0?still+dt:0;
+ if(five.grounded&&still>90&&y+h<=bounds[1]&&!root.classList.contains('landing')){
+ root.classList.add('landing');dispatchEvent(new Event('summit:layout'));
+ }
+ const route=window.summitDescent,path=route?.landing?route:null,to=path?clamp2((y-path.from)/(path.to-path.from)):0;
+ down=to===0||Math.abs(to-down)>.3||Math.abs(to-down)<.0002?to:down+(to-down)*(1-Math.exp(-dt/85));
+ // on a narrow screen the words would cross the number on their way up
+ days[0].closest('.days__pin').style.opacity=path&&narrow.matches?1-ease((down-.03)/.09):'';
+ const map=path&&window.venueMap.auditorium();
+ if(route&&y>route.end-2*h&&y<route.end+h)five.load();
+ if(route&&five.grounded)behind=Math.min(1,behind+dt/700);
+ // the campus stays behind the programme and leaves with it, as the flight to the hall begins
+ // the auditorium's painter waits underneath until both stand before the same door
+ const flight=window.summitFlight||{p:0};
+ const leave=route&&y<route.end+4*h?1-ease((flight.p-.34)/.085):0,late=route&&!path&&five.grounded&&y>route.end-.45*h,
+ come=late?ease((y-route.end+.45*h)/(.4*h))*ease(behind):path?1:0;
+ window.venueMap?.bare(five.grounded?come:0);
+ window.summitCovered=five.grounded&&come===1&&leave===1;
+ if(late){
+ const map=window.venueMap.auditorium();
+ five.frame(dt,1,1,come*leave,0,1,{x:route.x,y:route.y+route.end-Math.min(y,route.end+route.over),base:map.base,pose:map.pose,flight:flight.view&&flight});
+ }else five.frame(dt,ease((at-15.05)/1.8),dayK,Math.max(1-ease((dayK-.186)/.02),riding)*(path?leave:dayK>1?dates*(route&&five.grounded?ease((route.end-.45*h-y)/(.12*h)):1):1),
+ path?0:Math.max(0,y-dateTop-stage.P.daysRun),path&&down>0?down:null,path&&{x:path.x,y:path.y-Math.min(path.over,Math.max(0,y-path.end)),base:map.base,pose:map.pose,flight:flight.view&&flight});
+ }else five.frame(dt,0,0);
+ nameHall();
  stage.veil(opacity<.001);
  stage.frame(t,dt,y,(y-y0)/h/Math.max(.008,dt/1000)*.12);
  if(stage.live)root.classList.add('live');
@@ -5241,11 +5564,11 @@ async function start(){
  night=initNight(crowd,{small:narrow.matches,dark:()=>{root.classList.add('unlit');night=null;measure()}});
  measure();requestAnimationFrame(tick);
  const ro=new ResizeObserver(()=>measure());
- for(const el of document.querySelectorAll('.cinema,.section,#register,#seats,#hero'))ro.observe(el);
+ for(const el of document.querySelectorAll('.cinema,.section,#hero'))ro.observe(el);
  addEventListener('resize',()=>{if(!stopped){s.resize(narrow.matches);night?.measure(true);measure()}});
  addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){s.point(e.clientX/innerWidth,e.clientY/innerHeight);night?.point(e.clientX/innerWidth)}},{passive:true});
  document.addEventListener('pointerover',e=>s.touch(e.target.closest('[data-stone-link]')?.dataset.stoneLink||''));
- await s.finish();await night?.load();await s.hall();
+ await s.finish();await night?.load();
  }catch(error){fallback(error)}
 }
 start().catch(fallback);

@@ -299,45 +299,39 @@ function makeWorld(){
     cacheRotation();dots=[];graticule=[];
   }
   // All distances down the page are measured in viewports from the
-  // Ranchi landing. Changes in the form or FAQ move the next keyframe.
+  // Ranchi landing. Changes in the FAQ move the next keyframe.
   function orbitCamera(job,baseY,baseR){
     const {W:w,H:h,travel:d,journey:j}=job;
     const narrow=w<=h;
-    const pass=at(j.venue-.79,j.venue+.08,d);
-    const reading=at(0,min(.59,j.venue*.56),d);
-    const enrol=at(j.form-.97,j.form+.04,d);
-    const release=at(j.clearing-.85,j.clearing+.045,d);
+    const reading=at(0,min(.59,j.clearing*.4),d);
+    // the trails wind up behind the sponsors, then the globe comes forward once they have gone by
+    const winding=at(j.clearing*.35,j.clearing,d);
+    const release=at(j.clearing-.6,j.clearing+.3,d);
     const start=j.clearing-.34;
     const length=max(1.15,j.end-start);
     const m=sat((d-start)/length);
     const wrap=at(.065,.837,m);
     const home=at(.566,.989,m);
     const land=official?at(.773,.941,m):0;
-    const latch=at(max(j.form,j.clearing-1.02),j.clearing-.16,d);
+    const latch=at(j.clearing-.8,j.clearing-.04,d);
     const {finalY,finalR}=j;
-    // The FAQ pushes the limb toward the empty side of the screen. The
-    // badge orbits in front of it. The ticket then carries it back out.
-    function curve(a,b,c,e,f,l){
+    // The FAQ pushes the limb toward the empty side of the screen, where
+    // it stays behind the sponsors.
+    function curve(a,b,f,l){
       let v=lerp(a,b,reading);
-      v=lerp(v,c,pass);
-      v=lerp(v,e,enrol);
       v=lerp(v,f,release);
       return lerp(v,l,home);
     }
-    const drift=sin(PI*sat((d-j.venue)/max(.1,j.form-j.venue-1)));
-    const x=curve(w*.5,w*(narrow?1.11:.045),w*(narrow?.50:.72),w*(w<=840?1.08:.055),w*.5,w*.5);
-    const y=curve(baseY,h*.52,h*(narrow?.34:.49),h*.49,h*.506,finalY)
-      +h*.18*sin(PI*release)+h*.014*drift;
-    const passR=narrow?min(w*.465,h*.293):min(w*.267,h*.443);
-    const r=curve(baseR,min(h*.391,w*.39),passR,min(h*.424,w*.375),min(.325*h,.369*w),finalR);
-    const alpha=curve(1,narrow?.205:.23,.77,.205,1,1);
-    const heading=at(.075,j.venue+.28,d)*.39+at(j.venue-.2,j.form+.46,d)*.33+
-      at(j.form-.31,j.clearing+.52,d)*.28;
+    const x=curve(w*.5,w*(narrow?1.11:.045),w*.5,w*.5);
+    const y=curve(baseY,h*.52,h*.506,finalY)+h*.18*sin(PI*release);
+    const r=curve(baseR,min(h*.391,w*.39),min(.325*h,.369*w),finalR);
+    const alpha=curve(1,narrow?.205:.23,1,1);
+    const heading=at(.075,j.clearing,d)*.6+at(j.clearing-.6,j.clearing+.52,d)*.4;
     const forward=at(j.clearing-.54,j.clearing+.43,d);
-    const orbit=.33*reading+.72*pass+.48*enrol+.28*latch+.7*forward+.59*wrap;
-    return {x,y,r,alpha,reading,pass,enrol,release,heading,orbit,wrap,home,land,m,
+    const orbit=.33*reading+1.2*winding+.28*latch+.7*forward+.59*wrap;
+    return {x,y,r,alpha,reading,release,heading,orbit,wrap,home,land,m,
       route:1-at(.01,.349,d),grid:at(.06,.46,d),backdrop:at(.03,.4,d),
-      shell:at(.23,.766,m),thread:at(j.venue-.55,j.form+.35,d)};
+      shell:at(.23,.766,m),thread:winding};
   }
   // Project the geographic samples about the Earth's axis, from Ranchi
   // to the Europe/Africa view of the EDC artwork. Keep sparse, separate

@@ -7,13 +7,15 @@ import { Lineup } from "@/components/summit/Lineup";
 import { EventMap } from "@/components/summit/EventMap";
 import { Speakers } from "@/components/summit/Speakers";
 import { Venue } from "@/components/summit/Venue";
-import { Invitation } from "@/components/summit/Invitation";
-import { Registration } from "@/components/summit/Registration";
+import { Sponsors } from "@/components/summit/Sponsors";
+import { Faqs } from "@/components/summit/Faqs";
 import { Footer } from "@/components/summit/Footer";
 
 // The scroll and WebGL controllers share document state. Load them in order
 // after hydration and only once per document, including in React Strict Mode.
 const controllers = [
+  "ground",
+  "five",
   "chapters",
   "surface",
   "optics",
@@ -24,7 +26,6 @@ const controllers = [
   "auditorium",
   "stories",
   "scroll",
-  "lens",
   "dissolve",
 ];
 
@@ -88,8 +89,8 @@ export default function HomePage() {
           <EventMap />
           <Speakers />
           <Venue />
-          <Invitation />
-          <Registration />
+          <Sponsors />
+          <Faqs />
           <div className="earth-turn" aria-hidden="true" />
         </div>
       </main>
