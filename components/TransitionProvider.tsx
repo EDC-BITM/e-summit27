@@ -5,6 +5,7 @@ import React, {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -49,70 +50,75 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
     startExit,
   } = useCurvedWipeController();
 
-  // Trigger curved reveal whenever pathname changes after a pending App Router transition
-  useEffect(() => {
-    if (pendingRef.current === null) return;
+  // Settle the destination under the closed curtain, before the first paint.
+  useLayoutEffect(() => {
+    if (pendingRef.current !== pathname) return;
     pendingRef.current = null;
     window.clearTimeout(safetyTimerRef.current);
-
-    if (window.location.hash) {
-      const hashTarget = document.getElementById(window.location.hash.slice(1));
-      if (hashTarget) {
-        hashTarget.scrollIntoView({
-          behavior: prefersReducedMotion() ? "auto" : "smooth",
-        });
-      }
-    }
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (target) target.scrollIntoView({ behavior: "instant" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
 
     return runEnterReveal();
   }, [pathname, runEnterReveal, safetyTimerRef]);
 
-  // Recover cleanly if restored from browser back/forward cache
+  // History navigation can interrupt either half of an in-flight wipe.
   useEffect(() => {
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (!event.persisted) return;
+    const interrupt = () => {
+      if (!busyRef.current) return;
       pendingRef.current = null;
       resetImmediate();
     };
 
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) interrupt();
+    };
     window.addEventListener("pageshow", onPageShow);
-    return () => window.removeEventListener("pageshow", onPageShow);
-  }, [resetImmediate]);
+    window.addEventListener("popstate", interrupt);
+    return () => {
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("popstate", interrupt);
+    };
+  }, [busyRef, resetImmediate]);
 
   const navigate = useCallback(
     (rawHref: string) => {
-      if (!rawHref) return;
+      if (!rawHref || busyRef.current) return;
       if (rawHref.startsWith("#")) {
         const target = document.getElementById(rawHref.slice(1));
         if (target) {
-          target.scrollIntoView({ behavior: "smooth" });
+          target.scrollIntoView({ behavior: prefersReducedMotion() ? "instant" : "smooth" });
         }
         return;
       }
 
       const href = normalizeAppHref(rawHref);
-      const [targetPath, hash] = href.split("#");
+      const { pathname: targetPath, hash: fragment, search } = new URL(href, location.href);
+      const hash = fragment.slice(1);
       const currentPath = pathname || "/";
 
+      if (targetPath === currentPath && search !== location.search) {
+        router.push(href);
+        return;
+      }
       if (targetPath === currentPath) {
         if (hash) {
           const target = document.getElementById(hash);
           if (target) {
-            target.scrollIntoView({ behavior: "smooth" });
+            target.scrollIntoView({ behavior: prefersReducedMotion() ? "instant" : "smooth" });
           }
         } else {
-          window.scrollTo({ top: 0, behavior: "smooth" });
+          window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "instant" : "smooth" });
         }
         return;
       }
-
-      if (busyRef.current) return;
 
       if (prefersReducedMotion()) {
         router.push(href);
         return;
       }
 
+      if (targetPath !== "/") router.prefetch(href);
       pendingRef.current = targetPath;
       startExit(
         () => {
@@ -120,8 +126,10 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
             // Crossing back to Pages Router `/` triggers a document navigation.
             markPendingCurvedEnter(targetPath);
             pendingRef.current = null;
+            window.location.assign(href);
+            return;
           }
-          router.push(href);
+          router.push(href, { scroll: false });
         },
         () => {
           pendingRef.current = null;
@@ -197,9 +205,7 @@ export function TransitionLink({
       e.ctrlKey ||
       e.shiftKey ||
       e.altKey ||
-      href.startsWith("http") ||
-      href.startsWith("mailto:") ||
-      href.startsWith("tel:")
+      !shouldInterceptAnchor(e.currentTarget, href)
     ) {
       return;
     }
