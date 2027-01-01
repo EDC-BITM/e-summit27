@@ -2,7 +2,6 @@
 
 import {
   useCallback,
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -10,8 +9,7 @@ import {
 import {
   animateCurvedWipe,
   consumePendingCurvedEnter,
-  ENTER_MS,
-  EXIT_MS,
+  WIPE_MS,
   prefersReducedMotion,
   setCurvedWipeStatic,
   type CurtainPhase,
@@ -60,12 +58,12 @@ export function useCurvedWipeController() {
     hasIncomingEnterRef.current = false;
   }, [getTargets]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const html = document.documentElement;
     html.classList.remove("pt-leave", "pt-curtain-on", "pt-enter");
     if (curtainPhase === "exit") {
       html.classList.add("pt-leave", "pt-curtain-on");
-    } else if (curtainPhase === "enter" || curtainPhase === "revealing") {
+    } else if (curtainPhase === "enter") {
       html.classList.add("pt-enter");
     }
     return () => {
@@ -87,38 +85,15 @@ export function useCurvedWipeController() {
     }
 
     busyRef.current = true;
-    setCurvedWipeStatic(targets, "closed");
+    document.documentElement.classList.remove("pt-pre-enter");
     setCurtainPhase("enter");
-
-    let raf1 = 0;
-    let raf2 = 0;
-
-    raf1 = window.requestAnimationFrame(() => {
-      document.documentElement.classList.remove("pt-pre-enter");
-      raf2 = window.requestAnimationFrame(() => {
-        setCurtainPhase("revealing");
-        cancelAnimRef.current = animateCurvedWipe(
-          targets,
-          "enter",
-          ENTER_MS,
-          () => {
-            setCurvedWipeStatic(targets, "idle");
-            setCurtainPhase("idle");
-            busyRef.current = false;
-            hasIncomingEnterRef.current = false;
-            cancelAnimRef.current = null;
-          }
-        );
-      });
-    });
-
+    const cancel = animateCurvedWipe(targets, "enter", WIPE_MS, resetImmediate);
+    cancelAnimRef.current = cancel;
     return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-      cancelAnimRef.current?.();
-      cancelAnimRef.current = null;
+      cancel();
+      if (cancelAnimRef.current === cancel) cancelAnimRef.current = null;
     };
-  }, [getTargets]);
+  }, [getTargets, resetImmediate]);
 
   useLayoutEffect(() => {
     if (!didCheckIncomingRef.current) {
@@ -144,7 +119,7 @@ export function useCurvedWipeController() {
 
       const targets = getTargets();
       cancelAnimRef.current?.();
-      cancelAnimRef.current = animateCurvedWipe(targets, "exit", EXIT_MS, () => {
+      cancelAnimRef.current = animateCurvedWipe(targets, "exit", WIPE_MS, () => {
         cancelAnimRef.current = null;
         window.clearTimeout(safetyTimerRef.current);
         safetyTimerRef.current = window.setTimeout(() => {
