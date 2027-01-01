@@ -1,18 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import {
-  INVITATION_LINE_1,
-  INVITATION_LINE_2,
-  INVITATION_LINE_3,
-  MULTIPLAYER_CURSORS,
-} from "@/lib/buildathon/heroConfig";
-
-export interface SandStageProps {
-  /** Shared clock in seconds synced with the master timeline. */
-  getElapsedSec: () => number;
-  active: boolean;
-}
+import { MULTIPLAYER_CURSORS } from "@/lib/buildathon/heroConfig";
 
 interface SandGrain {
   ox: number;
@@ -87,59 +76,26 @@ function hexToRgb(hex: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
-function sampleSandFromText(
-  width: number,
-  height: number,
+function sampleLogo(
+  logo: HTMLImageElement,
   cursorTargets: Array<{ x: number; y: number; color: [number, number, number] }>,
-  lowPower: boolean,
-  resolvedFont: string
+  lowPower: boolean
 ): SandGrain[] {
+  const size = Math.round(logo.clientWidth);
+  if (!size || !logo.naturalWidth) return [];
   const off = document.createElement("canvas");
-  off.width = Math.max(1, Math.round(width));
-  off.height = Math.max(1, Math.round(height));
+  off.width = off.height = size;
   const octx = off.getContext("2d");
   if (!octx) return [];
-
-  const line1Size = clamp(width * 0.062, 30, 86);
-  const line2Size = clamp(width * 0.056, 26, 78);
-  const line3Size = clamp(width * 0.056, 26, 78);
-  const fontFamily = resolvedFont || "system-ui, sans-serif";
-
-  const cx = width * 0.5;
-  const centerY = height * 0.47;
-  const cy1 = centerY - line2Size * 1.38;
-  const cy2 = centerY + line2Size * 0.02;
-  const cy3 = centerY + line2Size * 1.18;
-
-  octx.clearRect(0, 0, off.width, off.height);
-  octx.textAlign = "center";
-  octx.textBaseline = "middle";
-
-  // Sample exact letter geometry matching .bd-invitation CSS
-  octx.font = `900 ${line1Size}px ${fontFamily}`;
-  octx.fillStyle = "#fff8e6";
-  octx.fillText(INVITATION_LINE_1, cx, cy1);
-
-  octx.font = `900 ${line2Size}px ${fontFamily}`;
-  octx.fillStyle = "#f05c93";
-  octx.fillText(INVITATION_LINE_2, cx, cy2);
-
-  octx.font = `900 ${line3Size}px ${fontFamily}`;
-  octx.fillStyle = "#f05c93";
-  octx.fillText(INVITATION_LINE_3, cx, cy3);
-
-  const img = octx.getImageData(0, 0, off.width, off.height).data;
-  const step = lowPower ? 3 : 2;
+  const height = size * logo.naturalHeight / logo.naturalWidth;
+  octx.drawImage(logo, 0, (size - height) / 2, size, height);
+  const img = octx.getImageData(0, 0, size, size).data;
   const maxGrains = lowPower ? 2100 : 6600;
-
-  const candidates: Array<{ x: number; y: number; r: number; g: number; b: number; a: number }> =
-    [];
-
-  const minX = Math.max(0, Math.floor(cx - width * 0.47));
-  const maxX = Math.min(off.width - 1, Math.ceil(cx + width * 0.47));
-  const minY = Math.max(0, Math.floor(cy1 - line1Size * 0.85));
-  const maxY = Math.min(off.height - 1, Math.ceil(cy3 + line3Size * 0.85));
-
+  const candidates: Array<{ x: number; y: number; r: number; g: number; b: number; a: number }> = [];
+  const minX = 0, minY = 0, maxX = size - 1, maxY = size - 1;
+  const step = 1;
+  const originX = (window.innerWidth - size) / 2;
+  const originY = window.innerHeight * .43 - size / 2;
   for (let y = minY; y <= maxY; y += step) {
     for (let x = minX; x <= maxX; x += step) {
       const idx = (y * off.width + x) * 4;
@@ -174,8 +130,8 @@ function sampleSandFromText(
     // Distribute across the 24 cursors smoothly while keeping local coherence
     const bestIdx = grains.length % Math.max(1, cursorTargets.length);
     const tCursor = cursorTargets[bestIdx] ?? {
-      x: width * 0.5,
-      y: height * 0.5,
+      x: originX + size / 2,
+      y: originY + size / 2,
       color: [255, 92, 151] as [number, number, number],
     };
 
@@ -192,12 +148,12 @@ function sampleSandFromText(
     const targetY = tCursor.y + shapeOffset.dy;
 
     grains.push({
-      ox: c.x + (r1 - 0.5) * 1.2,
-      oy: c.y + (rand2 - 0.5) * 1.2,
-      x: c.x,
-      y: c.y,
-      px: c.x,
-      py: c.y,
+      ox: originX + c.x + (r1 - 0.5) * 1.2,
+      oy: originY + c.y + (rand2 - 0.5) * 1.2,
+      x: originX + c.x,
+      y: originY + c.y,
+      px: originX + c.x,
+      py: originY + c.y,
       vx: 32 + r1 * 115 + normX * 55,
       vy: -28 + (rand2 - 0.45) * 85,
       size: r1 > 0.88 ? 1.85 : 0.85 + rand2 * 0.8,
@@ -205,9 +161,9 @@ function sampleSandFromText(
       mass: 0.72 + rand2 * 0.56,
       seed: r1 * Math.PI * 2,
       shimmerRate: 4 + rand2 * 6,
-      r: clamp(Math.round(c.r + quartzShift), 140, 255),
-      g: clamp(Math.round(c.g + quartzShift * 0.7), 65, 252),
-      b: clamp(Math.round(c.b + quartzShift * 0.85), 95, 248),
+      r: clamp(Math.round(c.r + quartzShift), 0, 255),
+      g: clamp(Math.round(c.g + quartzShift * 0.7), 0, 255),
+      b: clamp(Math.round(c.b + quartzShift * 0.85), 0, 255),
       alpha: c.a * (0.68 + rand2 * 0.32),
       targetX,
       targetY,
@@ -217,20 +173,24 @@ function sampleSandFromText(
   return grains;
 }
 
-export function SandToCursorsCanvas({ getElapsedSec, active }: SandStageProps) {
+export function SandToCursorsCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    if (!active) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const parent = canvas.parentElement;
-    const rect = (parent ?? canvas).getBoundingClientRect();
+    // Use the overlay's CSS clock so hydration delay cannot offset the handoff.
+    const clock = parent?.getAnimations()[0];
+    if (!parent || !clock) return;
+    // Frame 4240 of the swarm timeline corresponds to 5.3 simulation seconds.
+    const getElapsedSec = () => Number(clock.currentTime) * 5.3 / 3500;
+    const rect = parent.getBoundingClientRect();
     const W = Math.max(320, rect.width || window.innerWidth);
-    const H = Math.max(480, rect.height || window.innerHeight);
+    const H = rect.height || window.innerHeight;
 
     const lowPower =
       window.innerWidth < 768 ||
@@ -251,8 +211,14 @@ export function SandToCursorsCanvas({ getElapsedSec, active }: SandStageProps) {
       color: hexToRgb(spec.color),
     }));
 
-    const resolvedFont = getComputedStyle(canvas).fontFamily;
-    const grains = sampleSandFromText(W, H, cursorTargets, lowPower, resolvedFont);
+    const logo = parent.querySelector<HTMLImageElement>(".bd-load-logo");
+    if (!logo) return;
+    let grains: SandGrain[] = [];
+    const sample = () => {
+      grains = sampleLogo(logo, cursorTargets, lowPower);
+    };
+    if (logo.complete) sample();
+    else logo.addEventListener("load", sample, { once: true });
     let lastT = getElapsedSec();
     let rafId = 0;
 
@@ -338,7 +304,7 @@ export function SandToCursorsCanvas({ getElapsedSec, active }: SandStageProps) {
           }
         }
 
-        // Shift tint organically from letter sand toward warm white/magenta cursor dust
+        // Shift tint organically from cursor particles toward warm white/magenta cursor dust
         const shimmer = 0.78 + 0.22 * Math.sin(t * g.shimmerRate + g.seed);
         const alpha = clamp(g.alpha * shimmer * globalAlphaMult, 0, 1);
         const sz = g.size * lerp(1, 0.88, convergeEase);
@@ -360,6 +326,7 @@ export function SandToCursorsCanvas({ getElapsedSec, active }: SandStageProps) {
       const dt = nowT - lastT;
       lastT = nowT;
       stepSimulation(nowT, dt);
+      if (nowT > HANDOFF_FADE_END) return;
       rafId = window.requestAnimationFrame(loop);
     };
 
@@ -367,12 +334,11 @@ export function SandToCursorsCanvas({ getElapsedSec, active }: SandStageProps) {
     rafId = window.requestAnimationFrame(loop);
 
     return () => {
+      logo.removeEventListener("load", sample);
       window.cancelAnimationFrame(rafId);
       ctx.clearRect(0, 0, W, H);
     };
-  }, [active, getElapsedSec]);
-
-  if (!active) return null;
+  }, []);
 
   return <canvas ref={canvasRef} className="bd-sand-canvas" aria-hidden="true" />;
 }
