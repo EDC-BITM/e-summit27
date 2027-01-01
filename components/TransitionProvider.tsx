@@ -1,7 +1,23 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
+import {
+  markPendingCurvedEnter,
+  normalizeAppHref,
+  prefersReducedMotion,
+  shouldInterceptAnchor,
+} from "@/lib/curved-wipe";
+import { useCurvedWipeController } from "@/lib/useCurvedWipeController";
+import { CurvedWipeCurtain } from "@/components/CurvedWipeCurtain";
+
+export { normalizeAppHref };
 
 interface TransitionContextValue {
   navigate: (href: string) => void;
@@ -15,103 +31,53 @@ export function usePageTransition() {
   return useContext(TransitionContext);
 }
 
-export function normalizeAppHref(href: string): string {
-  if (!href) return "/";
-  const clean = href.trim();
-  if (clean === "index.html" || clean === "/index.html" || clean === "../index.html") {
-    return "/";
-  }
-  const map: Record<string, string> = {
-    "pages/speakers.html": "/speakers",
-    "/pages/speakers.html": "/speakers",
-    "speakers.html": "/speakers",
-    "pages/events.html": "/events",
-    "/pages/events.html": "/events",
-    "events.html": "/events",
-    "pages/sponsors.html": "/sponsors",
-    "/pages/sponsors.html": "/sponsors",
-    "sponsors.html": "/sponsors",
-    "pages/venue.html": "/venue",
-    "/pages/venue.html": "/venue",
-    "venue.html": "/venue",
-    "pages/contact.html": "/contact",
-    "/pages/contact.html": "/contact",
-    "contact.html": "/contact",
-  };
-  const [base, hash] = clean.split("#");
-  const normalizedBase = map[base] || (base.startsWith("/") ? base : `/${base}`);
-  return hash ? `${normalizedBase}#${hash}` : normalizedBase;
-}
-
-const EXIT_MS = 580;
-const ENTER_MS = 840;
-
 export function TransitionProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const curtainRef = useRef<HTMLDivElement>(null);
-  const busyRef = useRef(false);
   const pendingRef = useRef<string | null>(null);
-  const [curtainPhase, setCurtainPhase] = useState<"idle" | "exit" | "enter" | "revealing">("idle");
+  const {
+    curtainPhase,
+    curtainRef,
+    mainPathRef,
+    rimPathRef,
+    brandRef,
+    ruleRef,
+    busyRef,
+    safetyTimerRef,
+    resetImmediate,
+    runEnterReveal,
+    startExit,
+  } = useCurvedWipeController();
 
-  // Sync html transition classes cleanly
-  useEffect(() => {
-    const html = document.documentElement;
-    html.classList.remove("pt-leave", "pt-curtain-on", "pt-enter");
-    if (curtainPhase === "exit") {
-      html.classList.add("pt-leave", "pt-curtain-on");
-    } else if (curtainPhase === "enter" || curtainPhase === "revealing") {
-      html.classList.add("pt-enter");
-    }
-    return () => {
-      html.classList.remove("pt-leave", "pt-curtain-on", "pt-enter");
-    };
-  }, [curtainPhase]);
-
-  // Trigger enter wipe whenever pathname changes after a pending transition
+  // Trigger curved reveal whenever pathname changes after a pending App Router transition
   useEffect(() => {
     if (pendingRef.current === null) return;
     pendingRef.current = null;
+    window.clearTimeout(safetyTimerRef.current);
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    let raf1 = 0;
-    let raf2 = 0;
-    let timer = 0;
-
-    raf1 = window.requestAnimationFrame(() => {
-      if (window.location.hash) {
-        const hashTarget = document.getElementById(window.location.hash.slice(1));
-        if (hashTarget) {
-          hashTarget.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth" });
-        }
+    if (window.location.hash) {
+      const hashTarget = document.getElementById(window.location.hash.slice(1));
+      if (hashTarget) {
+        hashTarget.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+        });
       }
+    }
 
-      if (prefersReduced) {
-        setCurtainPhase("idle");
-        busyRef.current = false;
-        return;
-      }
+    return runEnterReveal();
+  }, [pathname, runEnterReveal, safetyTimerRef]);
 
-      setCurtainPhase("enter");
-      raf2 = window.requestAnimationFrame(() => {
-        setCurtainPhase("revealing");
-      });
-
-      timer = window.setTimeout(() => {
-        setCurtainPhase("idle");
-        busyRef.current = false;
-      }, ENTER_MS);
-    });
-
-    return () => {
-      window.cancelAnimationFrame(raf1);
-      window.cancelAnimationFrame(raf2);
-      window.clearTimeout(timer);
+  // Recover cleanly if restored from browser back/forward cache
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      pendingRef.current = null;
+      resetImmediate();
     };
-  }, [pathname]);
+
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [resetImmediate]);
 
   const navigate = useCallback(
     (rawHref: string) => {
@@ -142,24 +108,27 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
 
       if (busyRef.current) return;
 
-      const prefersReduced =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      if (prefersReduced) {
+      if (prefersReducedMotion()) {
         router.push(href);
         return;
       }
 
-      busyRef.current = true;
       pendingRef.current = targetPath;
-      setCurtainPhase("exit");
-
-      window.setTimeout(() => {
-        router.push(href);
-      }, EXIT_MS);
+      startExit(
+        () => {
+          if (targetPath === "/") {
+            // Crossing back to Pages Router `/` triggers a document navigation.
+            markPendingCurvedEnter(targetPath);
+            pendingRef.current = null;
+          }
+          router.push(href);
+        },
+        () => {
+          pendingRef.current = null;
+        }
+      );
     },
-    [pathname, router]
+    [busyRef, pathname, router, startExit]
   );
 
   // Intercept any standard internal <a> clicks cleanly if they point to another route
@@ -178,22 +147,9 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       const target = e.target as HTMLElement | null;
       const anchor = target?.closest?.("a");
       if (!anchor) return;
-      if (anchor.hasAttribute("data-no-transition")) return;
-      if (anchor.target && anchor.target !== "_self") return;
-      if (anchor.hasAttribute("download")) return;
 
-      const rawHref = anchor.getAttribute("href");
-      if (!rawHref) return;
-      if (
-        rawHref.startsWith("mailto:") ||
-        rawHref.startsWith("tel:") ||
-        rawHref.startsWith("javascript:") ||
-        rawHref.startsWith("http://") ||
-        rawHref.startsWith("https://")
-      ) {
-        return;
-      }
-      if (rawHref.startsWith("#")) return;
+      const rawHref = anchor.getAttribute("href") ?? "";
+      if (!shouldInterceptAnchor(anchor, rawHref)) return;
 
       e.preventDefault();
       navigate(rawHref);
@@ -203,44 +159,33 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
     return () => document.removeEventListener("click", onDocumentClick);
   }, [navigate]);
 
-  const curtainClass =
-    curtainPhase === "exit"
-      ? "pt-curtain is-active"
-      : curtainPhase === "enter"
-      ? "pt-curtain pt-curtain--enter"
-      : curtainPhase === "revealing"
-      ? "pt-curtain pt-curtain--enter is-revealing"
-      : "pt-curtain";
-
   return (
     <TransitionContext.Provider value={{ navigate }}>
       {children}
-      <div
-        ref={curtainRef}
-        className={curtainClass}
-        aria-hidden="true"
-      >
-        <div className="pt-curtain__brand">
-          <img
-            className="pt-curtain__logo"
-            src="/assets/images/esummit-logo-transition.png"
-            alt=""
-            width={180}
-            height={60}
-          />
-          <span className="pt-curtain__rule" />
-        </div>
-      </div>
+      <CurvedWipeCurtain
+        phase={curtainPhase}
+        curtainRef={curtainRef}
+        mainPathRef={mainPathRef}
+        rimPathRef={rimPathRef}
+        brandRef={brandRef}
+        ruleRef={ruleRef}
+      />
     </TransitionContext.Provider>
   );
 }
 
-interface TransitionLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
+interface TransitionLinkProps
+  extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   href: string;
   children: React.ReactNode;
 }
 
-export function TransitionLink({ href, onClick, children, ...rest }: TransitionLinkProps) {
+export function TransitionLink({
+  href,
+  onClick,
+  children,
+  ...rest
+}: TransitionLinkProps) {
   const { navigate } = usePageTransition();
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
