@@ -332,7 +332,7 @@
   function onScroll(){
     if(scrollY>2&&(opening||root.classList.contains('arriving')))finish();
     const replay=scrollY<=2&&!reduce.matches;
-    const description=replay?'EDC BIT Mesra, replay intro':'EDC BIT Mesra, home';
+    const description=replay?'Entrepreneurship Development Cell, BIT Mesra, replay intro':'Entrepreneurship Development Cell, BIT Mesra, home';
     if(logo.getAttribute('aria-label')!==description)logo.setAttribute('aria-label',description);
     const title=replay?'Replay intro':'Home';
     if(logo.title!==title)logo.title=title;
