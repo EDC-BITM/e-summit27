@@ -964,8 +964,6 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
   :where(:scope).depth #contact .mail{font-size:min(6.2vw,11svh)}
 }
 
-.summit-pages{display:flex;flex-wrap:wrap;gap:1rem 2rem;margin-top:3rem}
-.summit-pages a:hover{color:var(--pink)}
 
 /* Events in one frame: the heading, the whole map and all eight events. Rows share
    the height that is left, and close up a little when one of them is opened. */
@@ -1172,4 +1170,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .flagship-drop a:hover svg{transform:translateX(4px)}
 .flagship-drop a:focus-visible{outline-offset:-4px;border-radius:1rem}
 @media(max-width:570px){.flagship-button{font-size:.75rem;padding:.5rem .85rem;gap:.4rem}}
+
+/* Without the closing animation the seal is simply shown in its own colours */
+@media(prefers-reduced-motion:reduce){.contact-seal{content:url('/summit/mark.svg#original')}}
 }

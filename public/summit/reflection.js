@@ -314,7 +314,7 @@ function makeWorld(){
     const m=sat((d-start)/length);
     const wrap=at(.065,.837,m);
     const home=at(.566,.989,m);
-    const land=official?at(.773,.941,m):0;
+    const land=official?job.seal||0:0;
     const latch=at(j.clearing-.8,j.clearing-.04,d);
     const {finalY,finalR}=j;
     // The FAQ pushes the limb toward the empty side of the screen, where
@@ -557,7 +557,7 @@ function makeWorld(){
     return sets;
   }
   function paintBands(g,sets,cam,cx,cy,r,behind){
-    const opacity=1-at(.903,.968,cam.m)*(official?1:0);
+    const opacity=1-at(.7,1,cam.land);
     if(opacity<=0)return;
     for(const row of sets){
       if(row.behind!==behind)continue;
@@ -613,7 +613,31 @@ function makeWorld(){
   // Use the actual EDC mark as the texture on a shallow spherical cap.
   // The silver base and the saturated enamel catch different amounts of
   // the same moving light. Read pixels once, then reuse the colour buffer.
-  let lens=null;
+  let lens=null,truth=null,blended;
+  // The finished seal turns from the site's pink into EDC's own colours.
+  function colours(level){
+    if(!truth||level<=0)return official;
+    if(level>=1)return truth;
+    if(!blended){blended=blank();blended.width=blended.height=524}
+    const c=blended.getContext('2d');
+    c.globalCompositeOperation='copy';c.globalAlpha=1;c.drawImage(official,0,0);
+    c.globalCompositeOperation='source-atop';c.globalAlpha=level;c.drawImage(truth,0,0);
+    return blended;
+  }
+  function tintLens(level){
+    if(!lens.truth)level=0;
+    if(lens.level===level)return;
+    lens.level=level;
+    if(level<=0){lens.rgba=lens.pink;return}
+    if(level>=1){lens.rgba=lens.truth;return}
+    const a=lens.pink,b=lens.truth,out=lens.mixed||(lens.mixed=new Uint32Array(a.length));
+    const pair=0xff00ff,v=(level*256)|0,u=256-v;
+    for(let i=0;i<a.length;i++){
+      const p=a[i],q=b[i];
+      out[i]=p|q?(((p&pair)*u+(q&pair)*v>>>8)&pair|((((p>>>8)&pair)*u+((q>>>8)&pair)*v>>>8)&pair)<<8):0;
+    }
+    lens.rgba=out;
+  }
   function prepareSeal(radius,scale){
     if(!official||lens===false)return;
     // Bucket by the rendered diameter. Avoid large readbacks or texture
@@ -629,8 +653,6 @@ function makeWorld(){
     try{
       const stamp=blank();stamp.width=stamp.height=524;
       const c=stamp.getContext('2d',{willReadFrequently:true});
-      c.drawImage(official,0,0,524,524);
-      const pixels=c.getImageData(0,0,524,524).data;
       const output=blank();
       output.width=output.height=n;
       const ctx=output.getContext('2d');
@@ -644,24 +666,32 @@ function makeWorld(){
           .19*exp(-(d-.29)*(d-.29)*263);
       }
       const little=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
-      const rgba=new Uint32Array(pixels.buffer);
-      if(!little)for(let i=0;i<rgba.length;i++){
-        const j=4*i;
-        rgba[i]=pixels[j]|pixels[j+1]<<8|pixels[j+2]<<16|pixels[j+3]<<24;
-      }
-      lens={rgba,output,ctx,frame,spec,n};
+      const read=pic=>{
+        c.clearRect(0,0,524,524);c.drawImage(pic,0,0,524,524);
+        const pixels=c.getImageData(0,0,524,524).data,rgba=new Uint32Array(pixels.buffer);
+        if(!little)for(let i=0;i<rgba.length;i++){
+          const j=4*i;
+          rgba[i]=pixels[j]|pixels[j+1]<<8|pixels[j+2]<<16|pixels[j+3]<<24;
+        }
+        return rgba;
+      };
+      const pink=read(official);
+      lens={rgba:pink,pink,truth:truth&&read(truth),level:0,output,ctx,frame,spec,n};
     }catch{lens=false}
   }
-  function turnSeal(g,cx,cy,r,aim,gain,scale){
+  function turnSeal(g,cx,cy,r,aim,gain,scale,level){
     prepareSeal(r,scale);
     const dx=aim.x*gain,dy=aim.y*gain,power=aim.light*gain;
     if(!lens){
       // Retain the official artwork if pixel readback is unavailable.
       g.save();g.translate(cx+r*.038*dx,cy+r*.032*dy);g.rotate(dx*.054);
       g.scale(cos(dx*.23),cos(dy*.21));
-      g.drawImage(official,-261*r/248,-261*r/248,524*r/248,524*r/248);
+      g.drawImage(colours(level),-261*r/248,-261*r/248,524*r/248,524*r/248);
       g.restore();return;
     }
+    tintLens(level);
+    // every enamel takes the light once the blue, green, yellow and purple are back
+    const gloss=.36*level;
     const {rgba:p,output,ctx,frame,spec,n}=lens,out=frame.data;
     const yaw=dx*.244,pitch=dy*.203,sy=sin(yaw),cyaw=cos(yaw);
     const sp=sin(pitch),cp=cos(pitch),pivot=.724;
@@ -698,7 +728,7 @@ function makeWorld(){
           const g1=((((q2>>>8)&pair)*(256-fx)+((q3>>>8)&pair)*fx)>>>8)&pair;
           const rb=(r0*(256-fy)+r1*fy)>>>8,ga=(g0*(256-fy)+g1*fy)>>>8;
           const red=rb&255,green=ga&255,blue=rb>>>16;
-          const enamel=sat((red-green-56)*.013);
+          const enamel=max(gloss,sat((red-green-56)*.013));
           const key=spec[(768.5+256*(u+line))|0];
           const bounce=spec[(768.5+256*(returnLight-.31*u))|0];
           const specular=power*(key+.37*bounce)*(.045+.937*enamel);
@@ -721,20 +751,21 @@ function makeWorld(){
   // A moving specular reflection reveals the original logo a strip at
   // a time. Both sides of the highlight keep their own opaque finish.
   let polish;
-  function resolveMark(g,cx,cy,r,progress,aim,gain,scale){
+  function resolveMark(g,cx,cy,r,progress,aim,gain,scale,level){
     if(aim&&gain>.0001&&progress>=1){
       g.globalAlpha=1;
-      turnSeal(g,cx,cy,r,aim,gain,scale);
+      turnSeal(g,cx,cy,r,aim,gain,scale,level);
       return;
     }
     const k=r/248;
-    let face=official;
+    const seal=colours(level);
+    let face=seal;
     if(progress<1){
       if(!polish){polish=blank();polish.width=polish.height=524}
       const c=polish.getContext('2d');
       const x=lerp(-148,840,progress);
       c.clearRect(0,0,524,524);
-      c.drawImage(official,0,0,524,524);
+      c.drawImage(seal,0,0,524,524);
       c.save();
       c.globalCompositeOperation='source-atop';
       const stripe=c.createLinearGradient(x-138,0,x+56,60);
@@ -891,7 +922,7 @@ function makeWorld(){
     }
     if(bands)paintBands(g,bands,cam,cx,cy,r,false);
     }
-    if(land>0&&official)resolveMark(g,cx,cy,r,land,job.aim,at(.941,.999,cam.m),job.k);
+    if(land>0&&official)resolveMark(g,cx,cy,r,land,job.aim,at(.941,.999,cam.m),job.k,job.colour||0);
     if(cam&&cam.alpha<1){
       g.globalAlpha=1-cam.alpha;g.fillStyle='#070609';g.fillRect(0,0,w,h);
     }
@@ -905,6 +936,7 @@ function makeWorld(){
   }
   return {
     emblem(pic){official=pic;lens=null},
+    colour(pic){truth=pic;lens=null},
     prepare(){nightLights();mapEarth();buildRibbons();castSurface(true)},
     draw(g,job,steady){width=job.W;height=job.H;globe(g,job.exit,job.foot,job,steady)}
   };

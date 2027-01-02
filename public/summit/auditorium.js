@@ -16,7 +16,7 @@ function auditoriumScene(){
   const smooth=(a,b,v)=>{const n=cap((v-a)/(b-a));return n*n*(3-2*n)};
   let W,H,k=1,from,end,start,baseLine,topLine,measure,t=-1,prevY=-1,settling=false,layout;
   let depart,landAt,foot,journey,exit=0,prepared=false;
-  let gridOpen=false,high=1,low=1,polish=0;
+  let gridOpen=false,high=1,low=1,polish=0,seal=0,colour=0,turning=false;
   // A critically damped spring is independent of frame rate. Only request
   // frames while the pointer, the camera or the highlight is moving.
   let pointer=null;
@@ -110,7 +110,15 @@ function auditoriumScene(){
       spring(pitch,approach*v/sqrt(1+v*v),dt);
       spring(light,approach,dt);
     }else if(light.x||light.v)relax();
-    if(!initial&&t===prev&&(!t||y===prevY)&&!steering)return settling;
+    // The arrows are around the globe (see wrap in reflection.js). From here the rest plays by
+    // itself, with no more scrolling: the finish turns into the logo, then the logo takes on its
+    // real colours. Scrolling back up takes both away before the arrows unwind.
+    const begin=journey.clearing-.34,wound=(t-2-begin)/max(1.15,journey.end-begin);
+    const formed=wound>=.84,was=seal+colour;
+    seal=min(cap(seal+(formed?dt/.8:-dt/.3)),smooth(.77,.84,wound));
+    colour=min(cap(colour+(!formed?-dt/.3:seal===1?dt/2.3:0)),smooth(.79,.84,wound));
+    turning=formed?colour<1:seal+colour>0;
+    if(!initial&&t===prev&&(!t||y===prevY)&&!steering&&!turning&&seal+colour===was)return settling;
     prevY=y;
     if(initial||prev<2||t<2){
       hold(t>.689&&t<1.116&&(!gridOpen||y<end));
@@ -171,6 +179,7 @@ function auditoriumScene(){
       session.summitFlight={p:t,view,x,y:v,opening,clip};
     }else session.summitFlight={p:1};
     if(steering&&light.x>0)job.aim={x:yaw.x,y:pitch.x,light:light.x};
+    if(seal){job.seal=smooth(0,1,seal);job.colour=smooth(0,1,colour)}
     // nothing to paint while the 3D campus covers all of it
     job.interior=!exit&&t>=.38&&session.summitCovered;
     const covered=!exit&&t<.38&&session.summitCovered;
@@ -179,7 +188,7 @@ function auditoriumScene(){
     if(k<high&&!settling&&!covered)polish=setTimeout(()=>{
       if(!settling&&t>0&&!document.hidden){density(high);engine.paint({...job,k:high})}
     },175);
-    return settling;
+    return settling||turning;
   }
   function reset(){
     clearTimeout(polish);
@@ -189,10 +198,10 @@ function auditoriumScene(){
     show.style.opacity=show.style.pointerEvents='';
     track.style.translate='';
     show.style.removeProperty('--cue');show.style.removeProperty('--bill');
-    session.venueMap.pause(false);t=prevY=-1;settling=false;
+    session.venueMap.pause(false);t=prevY=-1;settling=turning=false;seal=colour=0;
   }
   // layout is measured with the gallery back in the page
-  return {engine,fit,draw,reset,aim,free(){hold(false)},get opaque(){return t>.093&&!(gridOpen&&t>.77&&exit<.114)},get covers(){return t>.093&&t<.70||t>1.122&&t<1.827},get stageY(){return gridOpen?max(prevY,end):end},get settling(){return settling}};
+  return {engine,fit,draw,reset,aim,free(){hold(false)},get opaque(){return t>.093&&!(gridOpen&&t>.77&&exit<.114)},get covers(){return t>.093&&t<.70||t>1.122&&t<1.827},get stageY(){return gridOpen?max(prevY,end):end},get settling(){return settling||turning}};
 }
 
 // The way from the open map to the auditorium's door, p from 0 to about .56. The painter of the
@@ -906,6 +915,7 @@ function scenePainter(screen){
   return {
     logo(image){mark=image},
     emblem(image){world.emblem(image)},
+    colour(image){world.colour(image)},
     atlas(map){
       atlasScale=map.atlasScale;cs=cos(map.angle);sn=sin(map.angle);
       atlas={...map,project,paintAtlas};
@@ -939,6 +949,8 @@ function scenePainter(screen){
 // single pending pose so rapid reversals never replay stale scroll input.
 function sceneEngine(screen){
   const mark=document.querySelector('.summit-art'),official=document.querySelector('.contact-seal');
+  // the same artwork without the pink, on the same 524 px square
+  const real=new Image();
   let latest,waiting;
   let thread,local,locked=false,started=false,linked=false,sourceURL;
   let landReady=false,preparing=false;
@@ -967,6 +979,18 @@ function sceneEngine(screen){
     createImageBitmap(sample).then(pic=>{
       if(!thread){pic.close();return}
       thread.postMessage({emblem:pic},[pic]);
+      if(latest?.travel)paint(latest);
+    }).catch(fallback);
+  }
+  function realColours(){
+    if(!real.naturalWidth)return;
+    const sheet=document.createElement('canvas');
+    sheet.width=sheet.height=524;
+    sheet.getContext('2d').drawImage(real,-25,-46,570,642);
+    if(local){local.colour(sheet);if(latest?.travel)paint(latest);return}
+    createImageBitmap(sheet).then(pic=>{
+      if(!thread){pic.close();return}
+      thread.postMessage({colour:pic},[pic]);
       if(latest?.travel)paint(latest);
     }).catch(fallback);
   }
@@ -1015,6 +1039,7 @@ function sceneEngine(screen){
     screen.dataset.renderer='local';
     local=scenePainter(screen);
     if(official.complete)emblem();
+    realColours();
     if(mark.complete)logo();
     landReady=false;syncMap();
     if(latest)local.paint(latest);
@@ -1025,6 +1050,8 @@ function sceneEngine(screen){
     if(started)return;
     started=true;
     if(!official.complete)session.listen(official, 'load',emblem,{once:true});
+    real.onload=session.guard(realColours);
+    real.src='/summit/assets/edc-colour.webp';
     session.listen(window, 'summit:atlas',syncMap,{once:true});
     session.listen(window, 'summit:woods',()=>{landReady=false;syncMap()});
     if(!mark.complete)session.listen(mark, 'load',logo,{once:true});
@@ -1041,6 +1068,7 @@ function sceneEngine(screen){
           }else if(data.atlas)scene.atlas(data.atlas);
           else if(data.logo)scene.logo(data.logo);
           else if(data.emblem)scene.emblem(data.emblem);
+          else if(data.colour)scene.colour(data.colour);
           else if(data.prepare)scene.prepare();
           else if(data.job){
             scene.paint(data.job);
