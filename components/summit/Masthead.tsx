@@ -1,5 +1,7 @@
 import { TransitionLink } from "@/components/TransitionProvider";
 import { EdcBrand } from "@/components/layout/EdcBrand";
+import { FlagshipMenu } from "./FlagshipMenu";
+
 export function Masthead() {
   return (
     <>
@@ -7,7 +9,7 @@ export function Masthead() {
         Skip to summit details
       </a>
       <header className="mast">
-        <a href="#home" className="brand" aria-label="Entrepreneurship Development Cell, BIT Mesra, home">
+        <a href="#home" className="brand" aria-label="EDC BIT Mesra, Entrepreneurship Development Cell, home">
           <EdcBrand />
         </a>
         <nav id="nav" aria-label="Primary navigation">
@@ -15,9 +17,11 @@ export function Masthead() {
           <TransitionLink href="/events" data-section="events">Events</TransitionLink>
           <TransitionLink href="/speakers" data-section="speakers">Speakers</TransitionLink>
           <TransitionLink href="/venue" data-section="venue">Venue</TransitionLink>
+          <TransitionLink href="/sponsors" data-section="sponsors">Sponsors</TransitionLink>
           <TransitionLink href="/contact" data-section="contact">Contact</TransitionLink>
         </nav>
         <div className="header-ops">
+          <FlagshipMenu />
           <button
             className="menu"
             aria-controls="nav"

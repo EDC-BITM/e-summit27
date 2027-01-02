@@ -251,5 +251,5 @@ function createOptics(canvas){
     draw(...pose){if(local)local.draw(...pose);else{latest=pose;flush()}}
   };
 }
-Object.assign(session, { createOptics });
+Object.assign(session, { createOptics, edcSamples });
 }

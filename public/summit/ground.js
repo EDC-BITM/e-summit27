@@ -65,7 +65,7 @@ vec4 see(vec3 P){vec3 v=R*(P-pivot);float w=1.-q*v.z;at=P;away=w/max(q,1e-5);ret
       return Math.hypot(a+X*t-x,b+Y*t-y);
     };
     // lawns, courts, the sports ground
-    const open=[[0,-100,36,138],[-42,-522,100,106],[133,-65,36,66],[-158,-275,16,41],[-158,-570,66,66],[0,0,90,40]];
+    const open=[[0,-100,36,138],[-42,-522,100,106],[133,-65,36,66],[-158,-275,16,41],[-158,-570,66,66],[0,0,90,40],[33,67,20,38],[-1.5,45,21,13]];
     const built=(x,y,m)=>open.some(([a,b,w,d])=>Math.abs(x-a)<w/2+m&&Math.abs(y-b)<d/2+m)||
       scene.blocks.some(b=>Math.abs(x-b.x)<b.w/2+m&&Math.abs(y-b.y)<b.d/2+m)||
       scene.roads.some(p=>p.some((q,i)=>i&&near(x,y,p[i-1],q)<m+3.4));
@@ -233,7 +233,7 @@ void main(){
     hall=await program(`layout(location=0)in vec3 p;layout(location=1)in vec3 n;layout(location=2)in vec3 f;
 ${VIEW}out vec3 N;out vec2 face;flat out float kind;
 void main(){N=n;face=f.xy;kind=f.z;gl_Position=see(vec3(p.x,p.y*tall,p.z));}`,`${LIB}
-in vec3 at;in float away;in vec3 N;in vec2 face;flat in float kind;uniform mat3 R;uniform float air,lit;uniform sampler2D sign;out vec4 o;
+in vec3 at;in float away;in vec3 N;in vec2 face;flat in float kind;uniform mat3 R;uniform float air,lit;uniform float opening;uniform sampler2D sign;out vec4 o;
 #define C(r,g,b) lin(vec3(r,g,b)/255.)
 #define IN(v,a,b,w) (smoothstep(a-w,a+w,v)*(1.-smoothstep(b-w,b+w,v)))
 void main(){
@@ -249,11 +249,12 @@ void main(){
   vec3 pane=mix(C(20.,22.,38.),C(112.,90.,116.),smoothstep(3.7,6.2,h)*(1.-.6*smoothstep(6.2,7.3,h)));
   float m=IN(fract(u*4.+.5),.45,.55,e.x*4.)+IN(h,4.70,4.80,e.y)+IN(h,6.15,6.25,e.y);
   c=mix(c,mix(pane,C(10.,9.,18.),min(1.,m)),IN(h,3.63,7.33,e.y));
-  float a=abs(h-mix(4.06,7.08,u)),b=abs(h-mix(7.08,4.06,u)),w=e.y+e.x*3.;
-  c=mix(c,cream,(1.-smoothstep(.32-w,.32+w,min(a,b)))*IN(h,3.63,7.4,e.y));
-  c=mix(c,cream,IN(h,3.57,3.99,e.y)+IN(h,7.18,7.6,e.y));
-  c=mix(c,C(83.,52.,56.),IN(u,.077,.1,e.x));
-  c=mix(c,cream,(1.-smoothstep(.077-e.x,.077+e.x,u)));
+  // Cast the projecting frame's shadow onto the recessed glass.
+  float diagonal=min(abs(h-mix(3.94,6.96,u)),abs(h-mix(6.96,3.94,u)));
+  c*=1.-.52*(1.-smoothstep(.3,.56,diagonal))*IN(h,3.6,7.5,e.y);
+  c*=.58+.42*smoothstep(0.,.15,min(u,1.-u));
+  c*=.65+.35*smoothstep(0.,.38,abs(h-7.16));
+  c+=C(255.,169.,92.)*.29*exp(-h*.75-abs(u-.09)*9.);
   c=mix(c,C(196.,122.,118.),smoothstep(10.72-e.y,10.72+e.y,h));
   c+=C(255.,151.,97.)*.16*exp(-pow((u-.24)*3.,2.)-pow(h-3.1,2.)*.5);
   c*=1.-(.17+.66*(1.-max(0.,side)));
@@ -270,13 +271,33 @@ void main(){
   c=mix(c,C(255.,240.,199.),texture(sign,vec2(u,1.-clamp((h-1.3)/1.6,0.,1.))).r);
  }else if(kind<4.5){
   c=mix(C(24.,14.,22.),C(120.,62.,60.),exp(-pow(abs(abs(u)-1.2)*1.3,2.))*.7);
+  float edge=abs(u)-opening;
+  float reflection=abs(fract((edge+.12*h)*1.7)-.5);
+  c+=C(159.,126.,154.)*.13*(1.-smoothstep(.02,.14,reflection))*IN(h,.26,3.43,e.y);
+  c+=C(255.,151.,79.)*.52*exp(-abs(h-3.4)*3.5)*(.65+.35*cos(u*6.283));
+  float handle=IN(edge,.14,.20,e.x)*IN(h,1.2,2.25,e.y);
+  float trim=IN(edge,-.03,.03,e.x)*IN(h,.26,3.43,e.y);
+  c=mix(c,C(226.,174.,130.),max(handle,trim)*IN(abs(u),0.,2.04,e.x));
   c+=C(255.,185.,113.)*.55*IN(abs(u),2.16,2.58,e.x);
  }else if(kind<5.5){
-  // the low wing: two cross braces over a dark deck
-  float v=fract(u*2.),t=clamp((h-4.3)/2.95,0.,1.),w=e.y+e.x*5.;
-  float bar=1.-smoothstep(.14-w*.3,.14+w*.3,min(abs(t-mix(.08,.9,v)),abs(t-mix(.9,.08,v))));
-  c=mix(mix(C(38.,24.,34.),C(150.,72.,86.),step(h,4.35)),cream,max(max(bar*step(4.3,h),step(6.95,h)),step(4.3,h)*(1.-smoothstep(.06,.06+e.x*2.,v))));
- }else c=cream;
+  c=mix(C(120.,54.,69.),C(27.,22.,36.),smoothstep(4.1,4.36,h));
+ }else if(kind<6.5){
+  // Raised concrete, with a narrow highlight along the upper arris.
+  c=cream*(.68+.32*max(0.,side));
+  c+=C(255.,222.,178.)*.23*smoothstep(.84,1.,u);
+ }else if(kind<7.5){
+  c=C(101.,67.,65.);
+ }else if(kind<8.5){
+  c=mix(C(84.,39.,54.),C(213.,131.,113.),smoothstep(10.98,11.34,h));
+ }else if(kind<9.5){
+  c=mix(C(64.,43.,51.),C(135.,102.,92.),step(.5,N.y));
+ }else if(kind<10.5){
+  c=C(255.,206.,140.)*1.5;
+ }else{
+  vec2 fan=vec2((u-.71)*2.,h-7.85);
+  float vents=IN(u,.06,.43,e.x)*IN(h,7.38,8.26,e.y)*smoothstep(.28,.6,fract(h*6.));
+  c=mix(C(119.,99.,98.),C(36.,32.,43.),max(vents,1.-smoothstep(.37,.43,length(fan))));
+ }
  float f=air*(1.-exp(-away*.0040));
  o=keep(mix(c,AIR,f)*lit*close_in());
 }`);
@@ -306,7 +327,7 @@ void main(){
     g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);
     for(const k of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);
     g.useProgram(tree);g.uniform1i(names.tree.leaves,8);
-    names.box=find(box,common);names.floor=find(floor,[...common,'soil','outer','area','way','guide']);names.sky=find(sky,common);names.hall=find(hall,[...common,'sign']);
+    names.box=find(box,common);names.floor=find(floor,[...common,'soil','outer','area','way','guide']);names.sky=find(sky,common);names.hall=find(hall,[...common,'sign','opening']);
     g.useProgram(floor);g.uniform1i(names.floor.soil,5);g.uniform1i(names.floor.outer,6);
 
     const wide=min(2400,g.getParameter(g.MAX_TEXTURE_SIZE)),flat=document.createElement('canvas');
@@ -368,15 +389,62 @@ void main(){
         for(const [x,y,h,s] of [[a,b,lo,u],[c,d,lo,v],[c,d,hi,v],[a,b,lo,u],[c,d,hi,v],[a,b,hi,u]])put(x,h,y,n,s,h,kind);
       };
       const lid=(points,h,kind)=>{for(let i=1;i<points.length-1;i++)for(const [x,y] of [points[0],points[i],points[i+1]])put(x,h,y,[0,1,0],x,y,kind)};
-      for(let i=0;i<=12;i++)wall(rim(i-.5,1.01),rim(i+.5,1.01),0,11.32,0);
+      // Extrude a sloping beam along a bay. Heights refer to its centreline.
+      function beam(a,b,lo,hi,width,depth,kind=6){
+        const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);
+        const nx=-dy/l,ny=dx/l;
+        const quad=(p,q,r,s,material)=>{
+          for(const v of [p,q,r,p,r,s])put(...v,[nx,0,ny],(v[1]-(v[0]===p[0]&&v[2]===p[2]?lo:hi))/width+.5,v[1],material);
+        };
+        const section=([x,y],h)=>{
+          const p=[x,h-width/2,y],q=[x,h+width/2,y];
+          return [p,q,[x-nx*depth,q[1],y-ny*depth],[x-nx*depth,p[1],y-ny*depth]];
+        };
+        const [p,q,r,s]=section(a,lo),[t,u,v,w]=section(b,hi);
+        quad(p,t,u,q,kind);quad(q,u,v,r,kind);quad(s,w,t,p,7);
+        quad(p,q,r,s,7);quad(t,u,v,w,7);
+      }
+      function brace(a,b,lo,hi){
+        beam(a,b,lo,hi,.59,.19);
+        beam(a,b,hi,lo,.59,.19);
+      }
+      function block(x,y,w,d,lo,hi,kind){
+        const corners=[[x,y],[x+w,y],[x+w,y+d],[x,y+d]];
+        for(let i=0;i<4;i++)wall(corners[i],corners[(i+1)%4],lo,hi,kind);
+        lid(corners,hi,kind===11?9:kind);
+      }
+      for(let i=0;i<=12;i++){
+        wall(rim(i-.5,1.01),rim(i+.5,1.01),0,11.32,0);
+        const a=rim(i-.5,1.032),b=rim(i+.5,1.032);
+        brace(a,b,4.04,7.1);
+        for(const h of [3.78,7.39])beam(a,b,h,h,.42,.28);
+        const [x,y]=rim(i-.5,1.026);
+        block(x-.18,y-.18,.36,.36,0,11.05,6);
+        wall(rim(i-.5,1.035),rim(i+.5,1.035),10.96,11.34,8);
+      }
       wall(rim(12.5),rim(-.5),0,11.32,2);
       lid(Array.from({length:14},(_,i)=>rim(i-.5,1.035)),11.34,1);
       const [cutX,cutY]=rim(-.5),deck=-11.27;
       wall([deck,5.15],[deck,cutY],0,7.26,2);wall([deck,cutY],[cutX,cutY],0,7.26,2);wall([deck,cutY+.08],[cutX,cutY+.08],0,7.33,5);
       lid([[deck,5.15],[cutX,5.15],[cutX,cutY],[deck,cutY]],7.23,1);
+      const mid=(deck+cutX)/2;
+      for(const x of [deck,mid]){
+        brace([x,cutY+.31],[x+mid-deck,cutY+.31],4.61,6.96);
+        block(x-.14,cutY,.28,.37,4.25,7.34,6);
+      }
+      beam([deck,cutY+.35],[cutX,cutY+.35],7.17,7.17,.33,.34);
+      for(let i=0;i<2;i++)block(deck+1.35+i*2.3,7.1,2.06,2.19,7.24,8.43,11);
+      // Broad stone steps and recessed downlights under the entrance canopy.
+      for(let i=0;i<4;i++){
+        const h=.24-i*.06,d=12+i*.32;
+        block(-3.72, i?d-.32:10.85,7.44,i?.32:1.15,h-.06,h,9);
+        wall([-3.72,d+.005],[3.72,d+.005],h-.018,h,10);
+      }
+      block(-2.87,10.33,5.74,1.79,3.48,3.85,7);
+      for(let i=-2;i<=2;i++)block(i-.07,11.79,.14,.14,3.425,3.48,10);
       wall([-12.09,12.22],[-12.09,12.47],0,3.89,2);wall([-12.09,12.47],[-3.21,11.55],0,3.89,3);
       wall([-2.6,11.05],[2.6,11.05],0,3.6,4,-2.6,2.6);
-      wall([-2.87,12.12],[2.87,12.12],3.48,3.86,6);lid([[-2.87,10.33],[2.87,10.33],[2.87,12.12],[-2.87,12.12]],3.86,1);
+      wall([-2.87,12.13],[2.87,12.13],3.48,3.86,6);lid([[-2.87,10.33],[2.87,10.33],[2.87,12.12],[-2.87,12.12]],3.86,1);
       rotunda=g.createVertexArray();g.bindVertexArray(rotunda);buffer(mesh);corners=mesh.length/9;
       for(let i=0;i<3;i++){g.vertexAttribPointer(i,3,g.FLOAT,false,36,i*12);g.enableVertexAttribArray(i)}
       const board=document.createElement('canvas');board.width=1024;board.height=184;
@@ -436,11 +504,11 @@ void main(){
     return {R:turned(TURN,LEAN),q:0,pivot:[x*c+z*s,0,-x*s+z*c],S:[2/u,2/v],off:[0,0],rise:1,eye:null};
   };
   // On the way to the auditorium: the painter's own camera. It measures distance along the ground.
-  function follow({p,view:c,x,y},w,h){
+  function follow({p,view:c,x,y,opening},w,h){
     const lean=min(.999,c.slope),flat=Math.sqrt(1-lean*lean),tall=c.up/flat,R=turned(c.yaw,Math.asin(lean));
     const late=ease(.17,.345,p),still=R.slice();
     R[2]=sin(c.yaw);R[5]=0;R[8]=cos(c.yaw);
-    return {R,sky:still,q:c.depth,pivot:[x,c.targetZ*tall,y+c.targetY],S:[2*c.z/w,2*c.z/h],off:[2*c.X/w-1,1-2*c.Y/h],rise:1,eye:null,
+    return {R,opening,sky:still,q:c.depth,pivot:[x,c.targetZ*tall,y+c.targetY],S:[2*c.z/w,2*c.z/h],off:[2*c.X/w-1,1-2*c.Y/h],rise:1,eye:null,
       tall,air:ease(.05,.7,c.turn),dusk:late,haze:NIGHT.map((n,i)=>mix(n,[.0090,.0050,.0095][i],late)),
       guide:ease(0,.05,p)*(1-ease(.2,.31,p))};
   }
@@ -466,11 +534,12 @@ void main(){
     g.activeTexture(g.TEXTURE5);g.bindTexture(g.TEXTURE_2D,map);
     g.activeTexture(g.TEXTURE6);g.bindTexture(g.TEXTURE_2D,outer);
     put(box,names.box);g.bindVertexArray(cube);g.drawArraysInstanced(g.TRIANGLES,0,30,count);
-    put(hall,names.hall);g.bindVertexArray(rotunda);g.drawArrays(g.TRIANGLES,0,corners);
+    put(hall,names.hall);g.uniform1f(names.hall.opening,cam.opening||0);g.bindVertexArray(rotunda);g.drawArrays(g.TRIANGLES,0,corners);
     put(tree,names.tree);g.bindVertexArray(wood);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,trees);
     put(floor,names.floor);g.uniform4fv(names.floor.area,area);g.uniform1f(names.floor.guide,way.length?cam.guide||0:0);if(way.length)g.uniform2fv(names.floor.way,way.flat());g.bindVertexArray(plane);g.drawArrays(g.TRIANGLE_STRIP,0,4);
     g.bindVertexArray(null);
-    // the 7 hangs in front of all of it, with a depth of its own
+    // the 7 hangs in front of all of it, with a depth of its own; its stars go behind the roofs
+    cam.skyline?.();
     g.clear(g.DEPTH_BUFFER_BIT);
   }
   return {build,camera,hang,draw,flat,follow,get ready(){return ready}};

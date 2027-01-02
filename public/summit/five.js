@@ -20,12 +20,17 @@ session.summitFive=(()=>{
   let ground=null,fall=null,goal=null,held='';
   const u={};
   let anchors,flightMap,flights;
+  // the crystals of the 7, one by one, and the picture of what stands in front of its sky
+  const stones=new Map(),su={};
+  let stars,roofs,behind;
+  // which landing sites have crystals of the numeral to bring
+  const owned=new Uint8Array(2048);
   // Bind each whole crystal (including its secondary material passes) to
   // the closest landing site in the front view. Keep front and side layers distinct.
   function track(spots,positions){
     flights=positions;
     if(anchors===spots||!spots.length)return;
-    anchors=spots;
+    anchors=spots;owned.fill(0);
     const sites=spots.map(([x,y,z])=>[x*5.71,y*5.71,z*5.71+4.4]);
     const bins=new Map(),key=(x,y)=>Math.floor(x*3)+128*Math.floor(y*3);
     sites.forEach(([x,y,z],i)=>{
@@ -48,6 +53,7 @@ session.summitFive=(()=>{
           const d=(x-p[0]-.166*dz)**2+(y-p[1]-.025*dz)**2+.002*dz*dz;
           if(d<best){best=d;owner=i}
         }
+        owned[owner]=1;
         do{ids[j++]=owner}while(j<ids.length&&src[j*4]===src[k]&&src[j*4+1]===src[k+1]&&src[j*4+2]===src[k+2]);
       }
       g.bindVertexArray(item.vao);
@@ -58,7 +64,22 @@ session.summitFive=(()=>{
     }
     g.bindVertexArray(null);
   }
+  // The 7 comes apart over the campus, from the top down. Each crystal has its own star: a fixed
+  // direction from the eye, so that the sky stays put while the camera moves. burst: 0 whole, 1 all stars.
+  const SCATTER=`
+uniform float burst,north;
+float dice(vec3 p){p=fract(p*vec3(.1031,.1030,.0973)*37.);p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float loosened(vec3 p){return clamp((burst-.34*clamp(.5-dot(p,vec3(-.06,.115,.035)),0.,1.)-.13*dice(p+3.))/.53,0.,1.);}
+vec3 starOf(vec3 p,vec3 eye){
+ float turn=north+p.x*.16+(dice(p+7.)-.5)*2.5,high=.06+1.22*dice(p+11.);
+ return eye+64.*vec3(sin(turn)*cos(high),sin(high),-cos(turn)*cos(high));
+}
+vec3 drift(vec3 p,vec3 eye,float t){
+ float go=t*t*(1.8-.8*t),a=dice(p+17.)*6.283+t*3.4;
+ return mix(p,starOf(p,eye),go)+vec3(cos(a),sin(a*1.3),sin(a))*1.5*t*(1.-t);
+}`;
   const SCENE=`
+uniform float coreMesh;uniform highp sampler2D skyline;
 flat in vec4 gem;uniform float clock,shown;in vec3 pos,obj,seen;out vec4 color;uniform vec3 tint;uniform float glow,side;
 uniform mat3 R;uniform sampler2D rimMap;uniform highp sampler3D mineral;
 vec3 V=vec3(0,0,1);
@@ -98,6 +119,11 @@ vec3 lamp(vec3 N,vec3 L,vec3 rgb,float rough,vec3 base){
  return rgb*nl*(spec+base*(1.-F)*.12);
 }
 void main(){
+ if(burst>0.){
+  if(texelFetch(skyline,ivec2(gl_FragCoord.xy),0).r<1.)discard;
+  // the glass inside goes with the crystals that covered it
+  if(coreMesh>.5&&loosened(floor(obj*3.)/3.)>.02)discard;
+ }
  V=normalize(-seen);
  vec3 n=normalize(cross(dFdx(seen),dFdy(seen)));
  vec4 vein=texture(mineral,obj*vec3(.12,.16,.07)),grain=texture(mineral,obj*.78);
@@ -207,10 +233,14 @@ void main(){
     const own=turned(YAW*(1-line)+spun*free,PITCH*(1-line)+tipped*free);
     if(fall!==null&&ground?.ready&&riding===1){
       const last={eye:[eye[0],eye[1],eye[2]+2*gap],yaw:YAW,pitch:PITCH,lens,small,x,y},cam=goal.flight?ground.follow(goal.flight,w,h):ground.camera(fall,w,h,last,goal);
-      const over=1-ease((cam.rise-.16)/.16),hung=over>0?ground.hang(cam,last):null;
+      // the stars stay lit until the camera has turned down and the sky is out of the picture
+      const over=1-ease((cam.rise-.6)/.15),hung=over>0?ground.hang(cam,last):null;
+      // the way to the 7 from the street, which the stars are spread around
+      const spot=hung&&fall>.4?ground.hang(ground.camera(.57,w,h,last,goal),last):null;
+      const back3=n=>spot.R[n*3]*spot.place[0]+spot.R[n*3+1]*spot.place[1]+spot.R[n*3+2]*spot.place[2];
       return {
         cam,x:cam.off[0],y:cam.off[1],sx:hung?hung.scale[0]:1,sy:hung?hung.scale[1]:1,unit:px/h,at:()=>[0,0,0],
-        numerals:numerals.map((_,i)=>i===2&&hung?{R:hung.R,place:hung.place,shown:over}:{shown:0})
+        numerals:numerals.map((_,i)=>i===2&&hung?{R:hung.R,place:hung.place,shown:over,burst:clamp((fall-.425)/.2),north:spot?Math.atan2(back3(0),-back3(2)):0}:{shown:0})
       };
     }
     return {
@@ -294,7 +324,14 @@ pen.putImageData(mask,0,0)
       g.bindVertexArray(null);
       // only the first is flown together from the crowd, crystal by crystal
       n.items.push({vao,ni,id,sources:n===numerals[0]?sources:null});
+      if(n===numerals[2]&&id!==25)for(let i=0;i<sources.length;i+=4)stones.set(sources[i]+','+sources[i+1]+','+sources[i+2],[sources[i]/6000,sources[i+1]/6000,sources[i+2]/6000,sources[i+3]/32767]);
       await rest(8);
+    }
+    if(n===numerals[2]){
+      const list=[...stones.values()];
+      stones.clear();n.stars=list.length;n.sky=g.createVertexArray();
+      g.bindVertexArray(n.sky);buffer(g.ARRAY_BUFFER,new Float32Array(list.flat()));
+      g.vertexAttribPointer(0,4,g.FLOAT,false,0,0);g.enableVertexAttribArray(0);g.bindVertexArray(null);
     }
     n.map=outlineMap(n.outline);
     n.ready=true;
@@ -321,10 +358,21 @@ flat out vec4 gem;out vec3 pos,obj,seen;
 uniform mat3 R;uniform vec3 place;uniform vec2 scale,offset;
 uniform highp sampler2D trajectories;
 uniform float assembly,coreMesh;
+${SCATTER}
 void main(){
  gem=vec4(source.xyz/6000.,source.w/32767.);
  obj=xyz/6000.;pos=R*obj;
  if(assembly<1.&&coreMesh>.5)pos.z*=smoothstep(.78,1.,assembly);
+ if(burst>0.&&coreMesh<.5){
+   float t=loosened(gem.xyz);
+   if(t>0.){
+     // it tumbles away and shrinks to a point of light
+     vec3 axis=normalize(vec3(dice(gem.xyz+23.),dice(gem.xyz+29.),dice(gem.xyz+31.))-.5),v=(obj-gem.xyz)*(1.-smoothstep(.35,.9,t));
+     float a=t*(4.+7.*dice(gem.xyz+37.)),c=cos(a),s=sin(a);
+     v=v*c+cross(axis,v)*s+axis*dot(axis,v)*(1.-c);
+     pos=R*(drift(gem.xyz,-place*R,t)+v);
+   }
+ }
  seen=pos+place;
  float w=-seen.z;
  vec2 at=seen.xy*scale+offset*w;
@@ -341,14 +389,37 @@ void main(){
    }
  }
  gl_Position=vec4(at,(w*90.3-54.)/89.7,w);
-}`,SCENE);
+}`,SCENE.replace('uniform mat3 R;',SCATTER+'\nuniform mat3 R;'));
+      stars=await program(`layout(location=0)in vec4 gem;
+uniform mat3 R;uniform vec3 place;uniform vec2 scale,offset;uniform float clock,shown,dot1;out vec4 light;
+${SCATTER}
+void main(){
+ float t=loosened(gem.xyz),k=dice(gem.xyz+41.),big=pow(k,9.);
+ vec3 seen=R*drift(gem.xyz,-place*R,t)+place;
+ float w=-seen.z;
+ gl_Position=t<=0.||w<.6?vec4(2.,2.,2.,1.):vec4(seen.xy*scale+offset*w,0.,w);
+ // a spark as it leaves, a star once it is there
+ float spark=smoothstep(.06,.3,t)*(1.-smoothstep(.45,1.,t)),calm=smoothstep(.4,1.,t);
+ gl_PointSize=dot1*(2.2+1.6*spark+calm*(3.6*big+.5*k));
+ float twinkle=.78+.22*sin(clock*(.9+2.2*k)+k*600.);
+ vec3 hue=mix(vec3(1.,.50,.13),mix(vec3(1.,.80,.66),vec3(1.,.62,.28),step(.72,gem.w)),calm);
+ light=vec4(hue*shown*twinkle*(.95*spark+calm*(.13+.34*k*k+.55*big)),calm*big);
+}`,`in vec4 light;out vec4 color;uniform highp sampler2D skyline;
+void main(){
+ if(texelFetch(skyline,ivec2(gl_FragCoord.xy),0).r<1.)discard;
+ vec2 p=gl_PointCoord*2.-1.;
+ float a=exp(-dot(p,p)*3.2)*(1.-smoothstep(.75,1.,length(p)));
+ color=vec4(light.rgb*a,light.a*a*.12);
+}`);
+      for(const n of ['place','shown','burst','north','R','scale','offset','clock','dot1','skyline'])su[n]=g.getUniformLocation(stars,n);
+      g.useProgram(stars);g.uniform1i(su.skyline,10);
       post=await program(`out vec2 uv;void main(){uv=vec2(gl_VertexID==1?2.:0.,gl_VertexID==2?2.:0.);gl_Position=vec4(uv*2.-1.,0.,1.);}`,POST);
-      for(const n of ['place','shown','trajectories','assembly','coreMesh','R','scale','offset','power','clock','tint','glow','rimMap','mineral'])u[n]=g.getUniformLocation(scene,n);
+      for(const n of ['burst','north','skyline','place','shown','trajectories','assembly','coreMesh','R','scale','offset','power','clock','tint','glow','rimMap','mineral'])u[n]=g.getUniformLocation(scene,n);
       for(const n of ['below','backdrop','img','depth','px','middle'])u[n]=g.getUniformLocation(post,n);
-      g.useProgram(scene);g.uniform1i(u.trajectories,4);g.uniform1i(u.rimMap,2);g.uniform1i(u.mineral,3);g.uniform1f(u.power,LIGHT);
+      g.useProgram(scene);g.uniform1i(u.skyline,10);g.uniform1i(u.trajectories,4);g.uniform1i(u.rimMap,2);g.uniform1i(u.mineral,3);g.uniform1f(u.power,LIGHT);
       g.useProgram(post);g.uniform1i(u.img,0);g.uniform1i(u.depth,1);
       await bring(numerals[0]);
-      F=g.createFramebuffer();tex=[g.createTexture(),g.createTexture()];
+      F=g.createFramebuffer();tex=[g.createTexture(),g.createTexture()];behind=g.createFramebuffer();roofs=g.createTexture();
       size();draw();g.flush();
       grab();
       state='ready';
@@ -418,6 +489,12 @@ void main(){
       g.texImage2D(g.TEXTURE_2D,0,i?g.DEPTH_COMPONENT24:g.RGBA8,c.width,c.height,0,i?g.DEPTH_COMPONENT:g.RGBA,i?g.UNSIGNED_INT:g.UNSIGNED_BYTE,null);
       g.framebufferTexture2D(g.FRAMEBUFFER,i?g.DEPTH_ATTACHMENT:g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);
     });
+    g.bindFramebuffer(g.FRAMEBUFFER,behind);
+    g.activeTexture(g.TEXTURE10);g.bindTexture(g.TEXTURE_2D,roofs);
+    for(const k of [g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.NEAREST);
+    g.texImage2D(g.TEXTURE_2D,0,g.DEPTH_COMPONENT24,c.width,c.height,0,g.DEPTH_COMPONENT,g.UNSIGNED_INT,null);
+    g.framebufferTexture2D(g.FRAMEBUFFER,g.DEPTH_ATTACHMENT,g.TEXTURE_2D,roofs,0);
+    g.bindFramebuffer(g.FRAMEBUFFER,F);
   }
 
   const TINT=[[1,.34,.055],[.91,.2,.03],[1,.57,.23],[.57,.124,.018],[1,.44,.13],[.39,.084,.023],[1,.39,.085]],GLOW=[.1,.13,.06,.04,.53,.025,2.5];
@@ -429,6 +506,11 @@ void main(){
     held=view;
     g.viewport(0,0,c.width,c.height);
     g.bindFramebuffer(g.FRAMEBUFFER,F);g.enable(g.DEPTH_TEST);g.enable(g.CULL_FACE);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);
+    if(s.cam&&s.numerals[2].burst)s.cam.skyline=()=>{
+      g.bindFramebuffer(g.DRAW_FRAMEBUFFER,behind);
+      g.blitFramebuffer(0,0,c.width,c.height,0,0,c.width,c.height,g.DEPTH_BUFFER_BIT,g.NEAREST);
+      g.bindFramebuffer(g.FRAMEBUFFER,F);
+    };
     if(s.cam){ground.draw(s.cam,fall,c.width,c.height);g.enable(g.CULL_FACE)}
     g.useProgram(scene);
     g.uniform1f(u.assembly,mix);
@@ -438,17 +520,23 @@ void main(){
       g.texSubImage2D(g.TEXTURE_2D,0,0,0,64,32,g.RGBA,g.FLOAT,flights);
     }
     g.uniform2f(u.scale,s.sx,s.sy);g.uniform2f(u.offset,s.x,s.y);g.uniform1f(u.clock,clock);
-    s.numerals.forEach(({R,place,shown},i)=>{
+    s.numerals.forEach(({R,place,shown,burst=0,north=0},i)=>{
       const n=numerals[i];
       shown*=i?n.seen:1;
       if(!n.ready||!shown)return;
       g.activeTexture(g.TEXTURE2);g.bindTexture(g.TEXTURE_2D,n.map);
-      g.uniformMatrix3fv(u.R,false,R);g.uniform3fv(u.place,place);g.uniform1f(u.shown,shown);
+      g.uniformMatrix3fv(u.R,false,R);g.uniform3fv(u.place,place);g.uniform1f(u.shown,shown);g.uniform1f(u.burst,burst);g.uniform1f(u.north,north);
       for(const {vao,ni,id} of n.items){
         const m=id%8;g.uniform1f(u.coreMesh,id===25?1:0);
         g.bindVertexArray(vao);g.uniform3fv(u.tint,TINT[m]);g.uniform1f(u.glow,GLOW[m]+(id>=8&&id<24?.29:0));
-        g.drawElements(g.TRIANGLES,ni,g.UNSIGNED_INT,0);
+        if(burst<1)g.drawElements(g.TRIANGLES,ni,g.UNSIGNED_INT,0);
       }
+      if(!burst)return;
+      g.useProgram(stars);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE);g.depthMask(false);
+      g.uniformMatrix3fv(su.R,false,R);g.uniform3fv(su.place,place);g.uniform2f(su.scale,s.sx,s.sy);g.uniform2f(su.offset,s.x,s.y);
+      g.uniform1f(su.shown,shown);g.uniform1f(su.burst,burst);g.uniform1f(su.north,north);g.uniform1f(su.clock,clock);g.uniform1f(su.dot1,Math.max(1,c.height/900));
+      g.bindVertexArray(n.sky);g.drawArrays(g.POINTS,0,n.stars);
+      g.depthMask(true);g.disable(g.BLEND);g.useProgram(scene);
     });
     g.bindVertexArray(null);g.bindFramebuffer(g.FRAMEBUFFER,null);
     g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,tex[0]);g.generateMipmap(g.TEXTURE_2D);
@@ -491,6 +579,7 @@ void main(){
     outline:FIVE,load,pose,track,
     get ready(){return state==="ready"},
     // how much of it is in view; 1 means nothing behind it can be seen
+    owned,
     get cover(){return alpha===1&&mix===1?1:0},
     // 0 to 1 as the journey through all three takes over
     get riding(){return state==='ready'?riding:0},
@@ -506,6 +595,8 @@ void main(){
       riding=Math.min(...numerals.map(n=>n.seen));
       const next=day<.3||!riding?0:day<.77?1:2;
       if(next!==up){up=next;spun=tipped=0;dragging=null}
+      const clip=map?.flight?.clip||'';
+      if(c.style.clipPath||clip)c.style.clipPath=clip;
       k=day;rise=off;fall=map?down:null;goal=map;mix=want*numerals[0].seen;
       // it can be turned by hand while the camera holds
       const holds=(a,b)=>ease((k-a)/.03)*(1-ease((k-b)/.035));

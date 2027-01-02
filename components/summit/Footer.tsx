@@ -1,4 +1,3 @@
-import { TransitionLink } from "@/components/TransitionProvider";
 /* eslint-disable @next/next/no-img-element */
 export function Footer() {
   return (
@@ -15,19 +14,6 @@ export function Footer() {
         <a className="mail" href="mailto:edc-bitmesra@bitmesra.ac.in">
           edc-bitmesra@bitmesra.ac.in
         </a>
-        <div
-          className="summit-pages mono"
-          role="navigation"
-          aria-label="Summit pages"
-        >
-          <TransitionLink href="/events">All events</TransitionLink>
-          <TransitionLink href="/buildathon">Build-a-thon</TransitionLink>
-          <TransitionLink href="/investor-summit">Investor’s Summit</TransitionLink>
-          <TransitionLink href="/speakers">Speakers</TransitionLink>
-          <TransitionLink href="/sponsors">Sponsors</TransitionLink>
-          <TransitionLink href="/venue">Venue</TransitionLink>
-          <TransitionLink href="/contact">Contact</TransitionLink>
-        </div>
         <div className="foot mono">
           <span>© 2027 EDC BIT Mesra</span>
           <div>

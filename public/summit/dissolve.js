@@ -15,8 +15,11 @@ const { requestAnimationFrame } = session;
   const cells=document.createElement('canvas'),c=cells.getContext('2d',{willReadFrequently:true});
   const image=new Image();
   let w,h,ratio,origin,pixels,grain,frame,particles,seq=0,queued=0,prev=-1,ready=false;
+  // Reading the logo's pixels takes a while: once, after the intro
+  let held=true;
+  (window.summitSettled?.()??Promise.resolve()).then(session.guard(()=>{held=false;measure()}));
   function measure(){
-    if(!logo.naturalWidth||!ctx||reduce.matches)return;
+    if(held||!logo.naturalWidth||!ctx||reduce.matches)return;
     const box=hero.getBoundingClientRect(),r=logo.getBoundingClientRect();
     w=hero.clientWidth;h=hero.clientHeight;
     if(!w||!h||!r.width)return;
@@ -124,6 +127,6 @@ const { requestAnimationFrame } = session;
   document.fonts.ready.then(session.guard(measure));
   session.listen(reduce, 'change',()=>{measure();request()});
   session.resize(measure).observe(hero);
-  measure();
+  session.summitReady=true;
 })();
 }

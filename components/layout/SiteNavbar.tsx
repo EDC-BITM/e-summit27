@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/events", label: "Events" },
   { href: "/speakers", label: "Speakers" },
   { href: "/venue", label: "Venue" },
+  { href: "/sponsors", label: "Sponsors" },
   { href: "/contact", label: "Contact" },
 ];
 
@@ -64,7 +65,7 @@ export function SiteNavbar() {
       ref={headerRef}
       className={`site-mast${isScrolled ? " is-scrolled" : ""}${isOpen ? " is-open" : ""}`}
     >
-      <TransitionLink href="/" className="site-mast__brand" aria-label="Entrepreneurship Development Cell, BIT Mesra, home">
+      <TransitionLink href="/" className="site-mast__brand" aria-label="EDC BIT Mesra, Entrepreneurship Development Cell, home">
         <EdcBrand />
       </TransitionLink>
 

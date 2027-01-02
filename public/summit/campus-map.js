@@ -1,9 +1,9 @@
 export function initCampusMap(session) {
 const { clearTimeout, setTimeout, cancelAnimationFrame, requestAnimationFrame } = session;
 /* BIT Mesra inner campus. Hand-modelled in local drawing coordinates, with
-   the main building as origin. Road topology and landmarks follow the
-   institute campus layout (linked under the view). The small hall footprints
-   are separated for legibility, with positions checked against OSM.
+   the main building as origin, about 3.1 m to the unit. Road topology and
+   landmarks follow the institute campus layout (linked under the view). From
+   the main building south, footprints are those of that plan and of OSM.
    These are schematic highlights, not live walking directions. */
 function campusGuide(wrap,reduce,choose){
   'use strict';
@@ -22,13 +22,14 @@ function campusGuide(wrap,reduce,choose){
   const drive=[gate,[-79,-465],[-54,-386],[-33,-320],[0,-260],avenue];
   const east=[...center,[100,-100],[100,18]],west=[...drive,[-52,-170],[-52,-27],[-52,18]];
   const sites={
-    rd:['R&D Building',66,-1,16,[...center,[100,-26],[66,-26],[66,-1]],3.65],
+    rd:['R&D Building',62.5,-1.5,12,[...center,[100,-26],[62.5,-26],[62.5,-1.5]],3.9],
     gp:['G.P. Birla Auditorium',64,-360,12,[...north,[77,-387],[77,-374],[64,-374],[64,-360]],3.28],
-    lh1:['LH-1',-11,72,12,[...west,[-37,18],[-37,72],[-11,72]],4.6],
-    cat:['CAT Hall',-30,43,15,[...west,[-37,18],[-37,43],[-30,43]],4.55],
-    lh3:['LH-3',27,53,13,[...east,[48,18],[48,53],[27,53]],4.36],
+    lh1:['LH-1',-20.2,25.4,10,[...west,[-20.2,18],[-20.2,25.4]],5.2],
+    // neither the plan nor OSM names CAT Hall: it stands on the unnamed footprint beside LH-1 until its place is confirmed
+    cat:['CAT Hall',-37,26,8,[...west,[-37,18],[-37,26]],5.2],
+    lh3:['LH-3',17.3,27.2,10,[...east,[23.2,18],[23.2,27.2],[17.3,27.2]],5.2],
     main:['Main Building',0,0,28,[...drive,upper,[0,-27],[0,-4]],3.2],
-    sac:['Student Activity Centre',65,65,12,[...east,[65,18],[65,65]],4.05],
+    sac:['Student Activity Centre',19,53.6,6,[...east,[23.2,18],[23.2,46],[21,48],[19,48],[19,53.6]],5.2],
     lawn:['Upper Lawn',0,-63,2,[...drive,upper,[0,-63]],3.2]
   };
   const keys=Object.keys(sites);
@@ -132,31 +133,40 @@ function campusGuide(wrap,reduce,choose){
     rect(-57,-518,19,50,'#231626','#ff99a9ad');loop(-57,-518,5,5,'#ff99a9ad',.5);
     for(let i=0;i<3;i++){rect(-15,-545+i*22,19,18,'#301529');rect(-15,-545+i*22,12,13,'#542344')}
     loop(-158,-570,33,33,'#f65f98a0',.8,'#581839');rect(-158,-570,6,24,'#8c3d5b');
+    // NCC ground, the raised lawn before Bioengineering and the workshop yard.
+    rect(33,67,20,38,'#3a1d31','#ae466e66',.9);rect(-.3,67,4.4,12,'#5a1f42','#f181ae6e',.5);
+    rect(-1.5,45,21,13,'#331529');rect(56,70.5,6,17,'#3f1a32','#f181ae4d',.5);
+    // Narrow drives between the departments, over which the light strands run closer together.
+    const drives=[
+      [[-14.9,18],[-15.4,36],[-16.6,48],[-17,57],[-15.6,58.4],[11,58],[14.2,56],[14.8,48]],
+      [[-16.6,48],[21,48],[23.2,46],[23.2,18]],
+      [[-4.2,58.3],[-4.2,75],[3.6,75],[3.6,58.1]]
+    ];
     const roads=[
       [[-189,-643],...drive,upper,[0,-27]],
       [[-116,-553],[-116,-465],[-146,-465],[-146,-386],[-119,-386],[-119,-170],[0,-170],cross,[152,-170],[190,-140],[190,120]],
       [[-146,-465],[-79,-465],[100,-465],[158,-465]],
       [[-54,-386],[-119,-386]],[[10,-387],[155,-387]],
       [[100,-465],[100,-387],[100,-344],ring,cross,[100,18],[100,89],[189,89]],
-      [[-52,-170],[-52,18],[190,18]],[[50,-170],[50,18],[50,72]],
+      [[-52,-170],[-52,18],[190,18]],[[50,-170],[50,18],[46.5,84],[49.5,89],[100,89]],
       [[-52,-27],[190,-27]], [[-52,-100],[190,-100]],
-      [[-37,18],[-37,86],[50,86],[65,86],[65,18]],
-      [[-37,60],[50,60]],[[123,-100],[123,-26]],
+      [[123,-100],[123,-26]],
       [[45,-387],[45,-344],[100,-344]],[[77,-387],[77,-344]],
       [[-49,-386],[-49,-170]],[[-119,-300],[-49,-300]],[[-119,-209],[-49,-209]],
-      [[-96,-465],[-96,-386]],[[190,18],[249,18],[249,76]]
+      [[-96,-465],[-96,-386]],[[190,18],[249,18],[249,76]],
+      ...drives
     ];
-    roads.forEach((p,i)=>{const n=i<5?6.3:4.7;plan(p,'#140819',n+2.5);plan(p,'#f9d5eece',n);plan(p,'#60425b',n-1.56);plan(p,'#fbd7ebbb',.58)});
+    roads.forEach((p,i)=>{const n=drives.includes(p)?2.6:i<5?6.3:4.7;plan(p,'#140819',n+(n<3?1:2.5));plan(p,'#f9d5eece',n);plan(p,'#60425b',n-(n<3?.9:1.56));if(n>3)plan(p,'#fbd7ebbb',.58)});
     for(const [x,y] of [ring,upper]){loop(x,y,8,8,'#dba1bb',1,'#63384b');loop(x,y,5,5,'#c74677',.9,'#1b0e1b')}
     for(let i=-157;i< -26;i+=6.3)for(const x of [-15,15,-4.5,4.5]){const [u,v]=project(x,i);circle(u,v-1,1.5,'#b84a78');circle(u,v-1.9,.78,'#ffd6df')}
     // A metallic roof, shaded side faces, recessed windows and parapets
     // give each footprint height. Sort by orthographic depth, back to front.
     ground.getContext('2d').drawImage(surface,0,0);
     let blocks=[];
-    function build(x,y,w,d,z,type=0){blocks.push({x,y,w,d,z,type})}
-    function hall(x,y,w,d,z){
-      build(x,y,w,d,z,1);build(x,y-1,w*.8,d*.69,z+1.45,1);
-      build(x,y+d*.49,w*.53,3.6,z*.54,2);
+    function build(x,y,w,d,z,type=0,site){blocks.push({x,y,w,d,z,type,site})}
+    function hall(site,x,y,w,d,z){
+      build(x,y,w,d,z,1,site);build(x,y-d*.05,w*.8,d*.69,z+1.45,1,site);
+      build(x,y+d*.49,w*.53,min(3.6,d*.2),z*.54,2,site);
     }
     for(const x of [-32,32])for(const y of [-135,-64]){
       build(x,y,8,58,11);
@@ -178,19 +188,28 @@ function campusGuide(wrap,reduce,choose){
     build(75,-137,18,6,12);build(75,-116,19,6,12);
     for(let i=0;i<4;i++)for(const j of [61,90,113,160])build(j,-89+17*i,8,10,6+rand()*4);
     for(let i=0;i<8;i++){build(177,-87+i*10,8,6,5);build(203,-68+i*11,9,6,5)}
-    for(let i=0;i<3;i++)for(const x of [115,138,156,177])build(x,-16+i*12,8,7,6);
-    for(let i=0;i<6;i++)build(140+i*8,42,5,22,5);
     // Three courtyards and the projecting clock tower of the main building.
     towerBlocks.forEach(([x,y,w,d,z])=>{
       blocks.push({x,y,w,d,z,type:z===24||z===28?2:1,main:true});
     });
-    hall(65,-2,17,25,13);build(79,-8,10,11,8,1);
-    build(71,9,18,6,8);build(-39,26,18,6,11);
-    for(const i of [0,1,2]){build(-19+i*19,27,13,9,10,1);build(-30+i*15,89,11,7,8)}
-    hall(-26,44,17,18,12);hall(-11,72,20,11,10);hall(26,51,21,11,11);hall(65,65,16,20,10);
-    build(-9,49,7,13,7);build(8,45,12,11,9);
-    for(const x of [8,24,40])build(x,74,9,15,8);
-    for(const y of [31,45,61,75])build(83,y,15,8,8);
+    // East of it: R&D, the canteen and the bank, three laboratories, then the staff houses.
+    hall('rd',62.5,-1.5,15,16.4,11);build(56.8,11.5,7.8,7,4);build(66.5,12.4,6.6,6.6,4);
+    for(const y of [-13.8,-1.6,10.4]){build(85.2,y-2.9,6.6,2,5);build(85.2,y+2.9,6.6,2.2,5);build(85.8,y,2.4,3.8,5)}
+    build(109,-1.4,10.4,6.4,8);build(171,27,8,6,5);
+    for(const y of [-15.6,-5,5])build(141.6,y,5.4,7.6,5);
+    for(const x of [153,163])for(const y of [-14,-1])build(x,y,3.9,10.6,7);
+    // South of it: the lecture halls either side of Production Engineering, whose workshops run on around a yard.
+    hall('lh1',-20.2,25.4,7,7.4,8);hall('lh3',17.3,27.2,7.6,10,8);hall('cat',-37,26,7.4,6.2,6);
+    build(-2.8,29.6,19.6,9.6,8);build(-7.9,40.4,8.8,8,4.5);build(5.2,40.4,8,8,4.5);
+    build(-1.5,52.6,21.4,4,4.5);build(-5,54.9,4,1,3.6);
+    build(19,53.6,3.8,7,4.6,1,'sac');
+    // Animal house, Chemical Engineering, Pharmacy around its court, Bioengineering and its shed.
+    build(37.5,38,8.4,8.4,4);build(-9.3,65,4.6,10,6.4);
+    build(12.2,61.6,11.4,3.6,8.6);build(12.2,70.3,11.4,4,8.6);build(8,65.9,3,5,8.6);build(16.4,65.9,3,5,8.6);
+    build(-1,81.2,20,5.4,8.6);for(const x of [-8,-.3,6.4])build(x,78,x<-1||x>1?5.6:3,1.2,8.6);
+    build(2.4,89.4,4.8,3.8,3.6);
+    // Bus shed, music room and the NCC office.
+    build(54.4,46.8,4.6,11,3);build(60,56.7,8.8,4.1,3.6);build(61,70.5,3.4,17,3.6);
     for(let i=0;i<18;i++)build(130+25*(i%3),-130+15*Math.floor(i/3),10,7,6);
     function extrude({x,y,w,d,z,type,birla}){
       if(birla){
@@ -859,7 +878,7 @@ function campusGuide(wrap,reduce,choose){
     for(const k of keys){
       const [,x,y]=sites[k];
       const own=k==='lawn'?[{x:0,y:-93,w:44,d:134,z:0}]:
-        scene.blocks.filter(b=>b.type>0&&(k==='main'?b.main:!b.main&&hypot(b.x-x,b.y-y)<16));
+        scene.blocks.filter(b=>b.type>0&&(k==='main'?b.main:k==='gp'?b.birla:b.site===k));
       const near=k==='lawn'?-60:max(...own.map(depth));
       venues[k]={own,front:scene.blocks.filter(b=>!own.includes(b)&&depth(b)>near&&hypot(b.x-x,b.y-y)<95)};
     }
@@ -1013,7 +1032,12 @@ function campusGuide(wrap,reduce,choose){
     g.globalAlpha=1;
   }
   function paintLabels(){
-    const labelBox=[];
+    // The heading and caption are printed over the map: no name goes behind them.
+    const sheet=canvas.getBoundingClientRect();
+    const labelBox=[...document.querySelectorAll('#events .kicker,#events-h,.map-bar .compass,.map-caption,.map-bar .draft')].map(n=>{
+      const r=n.getBoundingClientRect();
+      return [r.left-sheet.left,r.top-sheet.top,r.width,r.height];
+    });
     const wide=room[2]-room[0],high=room[3]-room[1],close=wide<475||high<340;
     const labels=[
       ['Main Building',0,-11,'main',-1,-1],['G.P. Birla',64,-360,'gp',1,-1],
