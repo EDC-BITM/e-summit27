@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "@/app_styles/subpages.css";
 import "@/app_styles/events.css";
-import { SubpageBackground } from "@/components/SubpageBackground";
+import "@/app_styles/events-stage.css";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EventsExperience } from "@/components/EventsExperience";
 
@@ -12,7 +12,6 @@ export const metadata: Metadata = {
 export default function EventsPage() {
   return (
     <div className="subpage-root events-root">
-      <SubpageBackground />
       <EventsExperience />
       <SiteFooter />
     </div>

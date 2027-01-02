@@ -1,0 +1,38 @@
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  font: 400 clamp(.82rem, 1.1vw, 1rem)/1.26 var(--site-font);
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.brand img {
+  width: 2.35em;
+  height: auto;
+  transition: filter .4s, transform .5s cubic-bezier(.21,.69,.23,1);
+}
+
+a:is(:hover, :focus-visible) .brand img {
+  filter: drop-shadow(0 0 8px #ff397b75);
+  transform: scale(1.055);
+}
+
+.brand strong, .brand small {
+  display: block;
+  font-size: inherit;
+}
+
+.brand strong { font-weight: 600 }
+
+@media (max-width: 800px) {
+  .brand {
+    font-size: clamp(.625rem, 3.4vw, .9rem);
+    gap: .7em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand img { transition: none }
+}

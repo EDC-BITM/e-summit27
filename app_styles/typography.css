@@ -1,0 +1,14 @@
+@font-face {
+  font-family: "Clash Display";
+  src: url("/fonts/ClashDisplay-Variable.woff2") format("woff2");
+  font-weight: 200 700;
+  font-display: swap;
+}
+
+:root {
+  --site-font: "Clash Display", Arial, sans-serif;
+}
+
+body, button, input, textarea, select {
+  font-family: var(--site-font);
+}

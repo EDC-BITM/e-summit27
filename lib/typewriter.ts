@@ -1,11 +1,15 @@
+import { afterPageReveal } from "./curved-wipe";
+
 export interface TypewriterOptions {
   root?: Document | HTMLElement;
 }
 
 /* E-Summit '27 — Zero-layout-shift typewriter reveal for [data-typewriter] page headings */
 const activeTimers: number[] = [];
+const pendingStarts: Array<() => void> = [];
 
 function clearTimers(list: number[] = activeTimers) {
+  pendingStarts.splice(0).forEach(cancel => cancel());
   for (let i = 0; i < list.length; i++) {
     window.clearTimeout(list[i]);
   }
@@ -95,11 +99,6 @@ function animateHeading(titleEl: HTMLElement | null, timers: number[]) {
   }
 
   let idx = 0;
-  const entering =
-    document.documentElement.classList.contains("pt-enter") ||
-    Boolean(document.querySelector(".pt-curtain--enter"));
-  // Wait for the sweeping enter curtain to uncover the left-aligned hero heading
-  const initialDelay = entering ? 420 : 120;
   const baseDelay = chars.length <= 16 ? 72 : 34;
 
   function step() {
@@ -129,14 +128,15 @@ function animateHeading(titleEl: HTMLElement | null, timers: number[]) {
     }
   }
 
-  timers.push(window.setTimeout(step, initialDelay));
+  return afterPageReveal(() => timers.push(window.setTimeout(step, 120)));
 }
 
 function init(root: Document | HTMLElement = document) {
   clearTimers(activeTimers);
   const headings = root.querySelectorAll<HTMLElement>("[data-typewriter]");
   for (let i = 0; i < headings.length; i++) {
-    animateHeading(headings[i], activeTimers);
+    const cancel = animateHeading(headings[i], activeTimers);
+    if (cancel) pendingStarts.push(cancel);
   }
 }
 
