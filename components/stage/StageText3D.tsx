@@ -32,10 +32,10 @@ export function StageText3D() {
   }, [materials]);
 
   return (
-    <Center top position={[0, 18.9, 18]}>
+    <Center position={[0, 98.5, -67.2]}>
       <Text3D
         font="/fonts/saira-condensed-800.typeface.json"
-        size={7.2}
+        size={6.8}
         height={2.2}
         curveSegments={4}
         bevelEnabled

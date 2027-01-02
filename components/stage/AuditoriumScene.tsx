@@ -6,6 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import type { Remaining } from "@/lib/useCountdown";
 import { LedScreenMesh } from "@/components/stage/LedScreenMesh";
+import { SideScreensMesh } from "@/components/stage/SideScreensMesh";
 import { StageText3D } from "@/components/stage/StageText3D";
 
 const MODEL_PATH = "/assets/models/event_stage_screens_off.glb";
@@ -338,6 +339,9 @@ export function AuditoriumScene({
 
       {/* Live Countdown rendered directly onto the central LED screen */}
       <LedScreenMesh remainingRef={remainingRef} onTextureReady={onTextureReady} />
+
+      {/* Mystery speaker visuals on the left and right angled stage LED screens */}
+      <SideScreensMesh />
     </>
   );
 }
