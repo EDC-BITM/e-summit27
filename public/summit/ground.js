@@ -538,7 +538,8 @@ void main(){
     put(tree,names.tree);g.bindVertexArray(wood);g.drawArraysInstanced(g.TRIANGLE_STRIP,0,4,trees);
     put(floor,names.floor);g.uniform4fv(names.floor.area,area);g.uniform1f(names.floor.guide,way.length?cam.guide||0:0);if(way.length)g.uniform2fv(names.floor.way,way.flat());g.bindVertexArray(plane);g.drawArrays(g.TRIANGLE_STRIP,0,4);
     g.bindVertexArray(null);
-    // the 7 hangs in front of all of it, with a depth of its own
+    // the 7 hangs in front of all of it, with a depth of its own; its stars go behind the roofs
+    cam.skyline?.();
     g.clear(g.DEPTH_BUFFER_BIT);
   }
   return {build,camera,hang,draw,flat,follow,get ready(){return ready}};
