@@ -13,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/events", label: "Events" },
   { href: "/speakers", label: "Speakers" },
   { href: "/venue", label: "Venue" },
+  { href: "/sponsors", label: "Sponsors" },
   { href: "/contact", label: "Contact" },
 ];
 

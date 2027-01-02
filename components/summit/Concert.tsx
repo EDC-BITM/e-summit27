@@ -75,12 +75,8 @@ export function Concert() {
                 />
               </div>
               <figcaption className="night__credit wrap" data-beat="0.3 5.5">
-                <span>
-                  E-Summit ’26 and Innovate-a-thon 3.0, photographed by the
-                  Photographic Society, BIT&nbsp;Mesra
-                </span>
                 <span className="sr-only">
-                  . Photographs on a big screen in front of a crowd: speakers on
+                  Photographs on a big screen in front of a crowd: speakers on
                   stage, full auditoriums and the audience.
                 </span>
               </figcaption>

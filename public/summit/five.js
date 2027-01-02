@@ -20,12 +20,14 @@ session.summitFive=(()=>{
   let ground=null,fall=null,goal=null,held='';
   const u={};
   let anchors,flightMap,flights;
+  // which landing sites have crystals of the numeral to bring
+  const owned=new Uint8Array(2048);
   // Bind each whole crystal (including its secondary material passes) to
   // the closest landing site in the front view. Keep front and side layers distinct.
   function track(spots,positions){
     flights=positions;
     if(anchors===spots||!spots.length)return;
-    anchors=spots;
+    anchors=spots;owned.fill(0);
     const sites=spots.map(([x,y,z])=>[x*5.71,y*5.71,z*5.71+4.4]);
     const bins=new Map(),key=(x,y)=>Math.floor(x*3)+128*Math.floor(y*3);
     sites.forEach(([x,y,z],i)=>{
@@ -48,6 +50,7 @@ session.summitFive=(()=>{
           const d=(x-p[0]-.166*dz)**2+(y-p[1]-.025*dz)**2+.002*dz*dz;
           if(d<best){best=d;owner=i}
         }
+        owned[owner]=1;
         do{ids[j++]=owner}while(j<ids.length&&src[j*4]===src[k]&&src[j*4+1]===src[k+1]&&src[j*4+2]===src[k+2]);
       }
       g.bindVertexArray(item.vao);
@@ -491,6 +494,7 @@ void main(){
     outline:FIVE,load,pose,track,
     get ready(){return state==="ready"},
     // how much of it is in view; 1 means nothing behind it can be seen
+    owned,
     get cover(){return alpha===1&&mix===1?1:0},
     // 0 to 1 as the journey through all three takes over
     get riding(){return state==='ready'?riding:0},

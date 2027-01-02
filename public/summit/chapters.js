@@ -1373,7 +1373,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
     let info = {};
     // The stones that make the first date. Each has a place on the numeral, seen through the camera
     // of the dates scene. They are the number for the whole first day, and the camera then flies in between them.
-    const role = new Int16Array(CX.length);
+    const role = new Int16Array(CX.length), guest = new Int16Array(CX.length);
     let spots = null, places = null, placedFor = 0;
     const flights = new Float32Array(64 * 32 * 4);
     function castFive(A, k) {
@@ -1394,6 +1394,15 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         places = spots.map((v) => [0, 0, 1, 0, 0, v[4]]);
         role.fill(-1);
         spots.forEach((v, i) => role[pick[i]] = i);
+        // Every other stone in the crowd joins one of those places too, all of them evenly shared,
+        // roughly straight across from where it was held.
+        const rest = [];
+        for (let j = 0; j < CX.length; j++) if (role[j] < 0 && cam.z - CZ[j] > 0.5) rest.push(j);
+        rest.sort((a, b) => across(a) - across(b));
+        rest.forEach((j, i) => {
+          const f = Math.abs((i + 0.5) / rest.length + (crowd[j].s * 17.3 % 1 - 0.5) * 0.24);
+          guest[j] = (f > 1 ? 2 - f : f) * (spots.length - 1);
+        });
       }
       const m = dayCamera(Math.max(0, k), A, small).VP, burst = sm(k, 0.225, 0.29), dive = sm(k, 0.198, 0.246), v = session.summitFive.pose(cw, ch);
       spots.forEach(([x0, y0, z0, size, , glowed, ex, ey, ez], i) => {
@@ -1600,16 +1609,17 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
             people[o + 13] = hy;
             people[o + 14] = hz;
             if (u > 0) {
-              const r1 = wrap1(q.s * 7.13 + q.t), r2 = wrap1(q.s * 3.71 + q.t * 5.3), r3 = wrap1(q.t * 9.7 + q.s), d0 = Math.max(0.5, c.z - hz), join = home < 0 ? 0 : sm5(u, 0.40, 1), a2 = away * away;
+              const r1 = wrap1(q.s * 7.13 + q.t), r2 = wrap1(q.s * 3.71 + q.t * 5.3), r3 = wrap1(q.t * 9.7 + q.s), d0 = Math.max(0.5, c.z - hz), join = sm5(u, 0.40, 1), a2 = away * away;
               let sx = (hx - c.x) / (d0 * TAN * A), sy = (hy - c.y) / (d0 * TAN) + up;
               sx = mix(sx, sx * 0.6 + (r1 - 0.5) * 1.0, a2);
               sy = mix(sy, home < 0 ? -0.9 + 2.3 * r2 : -0.25 + 1.05 * r2, away);
               let D = Math.exp(mix(Math.log(d0), Math.log(home < 0 ? 14 + 26 * r3 : 8 + 13 * r3), away));
-              if (home >= 0) {
-                const T = places[home], turn = Math.sin(Math.PI * join) * 0.16, ph = r3 * 6.28 + join * 4;
+              {
+                const T = places[home < 0 ? guest[J] : home], turn = Math.sin(Math.PI * join) * 0.16, ph = r3 * 6.28 + join * 4;
                 sx = mix(sx, T[0], join) + turn * Math.cos(ph) / A;
                 sy = mix(sy, T[1], join) + turn * Math.sin(ph);
-                D = mix(D, T[2], join);
+                // those without a place of their own slip in behind the ones that have
+                D = mix(D, home < 0 ? T[2] * 1.5 : T[2], join);
               }
               const X3 = c.x + sx * D * TAN * A, Y3 = c.y + (sy - up) * D * TAN, Z3 = c.z - D;
               if (home >= 0 && nG < GEMS) {
@@ -1621,6 +1631,8 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
                   flights[4 * home + 1] = sy;
                   flights[4 * home + 2] = growth;
                   flights[4 * home + 3] = 1;
+                  // a stone with nothing to hand over to stays whole until it lands
+                  if (!window.summitFive.owned[home]) growth = sm(join, .95, 1);
                 }
                 if (growth < 1) {
                   const m = gAt + nG++ * 8;
@@ -1641,7 +1653,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
                 mid[m] = X3;
                 mid[m + 1] = Y3;
                 mid[m + 2] = Z3;
-                mid[m + 3] = li * (0.45 + q.t) * (1 + 1.1 * U2.gold * (1 - away)) * (1 - sm(u, 0.45, 0.95));
+                mid[m + 3] = li * (0.45 + q.t) * (1 + 1.1 * U2.gold * (1 - away)) * (1 - 0.35 * join) * (1 - sm(join, 0.9, 1));
               }
             } else if (lit > 0.01) {
               if (l === 3 || nG >= GEMS) {

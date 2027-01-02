@@ -15,6 +15,7 @@ export function Masthead() {
           <TransitionLink href="/events" data-section="events">Events</TransitionLink>
           <TransitionLink href="/speakers" data-section="speakers">Speakers</TransitionLink>
           <TransitionLink href="/venue" data-section="venue">Venue</TransitionLink>
+          <TransitionLink href="/sponsors" data-section="sponsors">Sponsors</TransitionLink>
           <TransitionLink href="/contact" data-section="contact">Contact</TransitionLink>
         </nav>
         <div className="header-ops">
