@@ -1144,4 +1144,32 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
   @keyframes icon-in{from{opacity:0;scale:.6;rotate:-14deg}}
 }
 
+/* Top right corner: a button that lets down the two flagship events */
+.flagship{position:relative}
+.flagship-button{
+  display:flex;align-items:center;gap:.6rem;min-height:2.75rem;padding:.6rem 1.15rem;white-space:nowrap;
+  border:1px solid #f9dbe89c;border-radius:5rem;background:#090509ac;transition:color .26s,background .26s,border-color .26s;
+}
+.flagship-button svg{color:#ff5087;transition:transform .35s}
+.flagship-button[aria-expanded=true] svg{transform:rotate(180deg)}
+.flagship-button:hover{background:var(--ink);border-color:var(--ink);color:var(--black);text-shadow:none}
+.flagship-drop{
+  position:absolute;top:calc(100% + .6rem);right:0;min-width:max(100%,15.5rem);
+  display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;
+  border:1px solid #f9dbe847;border-radius:1.1rem;background:#0b070bf5;overflow:hidden;
+  transition:grid-template-rows .42s cubic-bezier(.2,.75,.2,1),opacity .25s,visibility .42s;
+}
+.flagship-button[aria-expanded=true]+.flagship-drop{grid-template-rows:1fr;visibility:visible;opacity:1}
+.flagship-drop ul{min-height:0;overflow:hidden;list-style:none;margin:0;padding:0}
+.flagship-drop li+li{border-top:1px solid #ffffff1f}
+.flagship-drop a{
+  display:flex;align-items:center;justify-content:space-between;gap:1.2rem;min-height:3.4rem;padding:.8rem 1.15rem;
+  font:600 1.06rem/1.2 var(--display);letter-spacing:-.01em;text-transform:none;white-space:nowrap;text-shadow:none;
+  transition:color .22s,background .22s;
+}
+.flagship-drop a svg{flex:none;color:#ff5087;transition:transform .3s}
+.flagship-drop a:hover{background:#ff397b24}
+.flagship-drop a:hover svg{transform:translateX(4px)}
+.flagship-drop a:focus-visible{outline-offset:-4px;border-radius:1rem}
+@media(max-width:570px){.flagship-button{font-size:.75rem;padding:.5rem .85rem;gap:.4rem}}
 }

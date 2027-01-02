@@ -1,5 +1,7 @@
 import { TransitionLink } from "@/components/TransitionProvider";
 import { EdcBrand } from "@/components/layout/EdcBrand";
+import { FlagshipMenu } from "./FlagshipMenu";
+
 export function Masthead() {
   return (
     <>
@@ -19,6 +21,7 @@ export function Masthead() {
           <TransitionLink href="/contact" data-section="contact">Contact</TransitionLink>
         </nav>
         <div className="header-ops">
+          <FlagshipMenu />
           <button
             className="menu"
             aria-controls="nav"
