@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import { ArrowUpRight, Trophy } from "lucide-react";
 import { TransitionLink } from "@/components/TransitionProvider";
+import { RegistrationTicket } from "./RegistrationTicket";
 import { BuildathonHero } from "@/components/buildathon/BuildathonHero";
 import {
   CHALLENGE_TRACKS,
@@ -16,7 +17,7 @@ import {
 } from "@/lib/buildathon/heroConfig";
 
 export function BuildathonPage() {
-  const [activeTrackId, setActiveTrackId] = useState(CHALLENGE_TRACKS[0].id);
+  const [activeTrackId, setActiveTrackId] = useState(CHALLENGE_TRACKS[0]?.id);
   const activeTrack =
     CHALLENGE_TRACKS.find((t) => t.id === activeTrackId) ?? CHALLENGE_TRACKS[0];
 
@@ -24,13 +25,6 @@ export function BuildathonPage() {
     <div id="top" className="bd-root">
       <BuildathonHero />
       <main>
-        <nav className="bd-guide" aria-label="Event guide">
-          <a href="#about">Overview</a>
-          <a href="#challenges">Tracks</a>
-          <a href="#format">Timeline</a>
-          <a href="#guidelines">Eligibility</a>
-          <a href="#judging">Judging</a>
-        </nav>
         <section id="about" className="bd-section" aria-labelledby="about-heading">
           <div className="bd-shell">
             <div className="bd-section-head">
@@ -63,17 +57,14 @@ export function BuildathonPage() {
           </div>
         </section>
 
-        {/* Core Objectives & Challenge Tracks */}
+        {/* Problem Statements & Objectives */}
         <section id="challenges" className="bd-section" aria-labelledby="challenges-heading">
           <div className="bd-shell">
             <div className="bd-section-head">
               <h2 id="challenges-heading" className="bd-h2">
-                Challenge tracks
+                Problem statements
               </h2>
-              <p className="bd-lead">
-                Four engineering tracks scoped with visiting founders and industry partners.
-                Pick a track at kickoff and ship a working product in 36 hours.
-              </p>
+              {!activeTrack && <p className="bd-lead">TBA</p>}
             </div>
 
             <div className="bd-objectives-grid">
@@ -85,43 +76,45 @@ export function BuildathonPage() {
               ))}
             </div>
 
-            <div className="bd-tracks-matrix">
-              <div className="bd-tracks-list" role="group" aria-label="Hackathon tracks">
-                {CHALLENGE_TRACKS.map((track) => {
-                  const selected = track.id === activeTrack.id;
-                  return (
-                    <button
-                      key={track.id}
-                      type="button"
-                      aria-controls="bd-track"
-                      aria-pressed={selected}
-                      className="bd-track-tab"
-                      onClick={() => setActiveTrackId(track.id)}
-                    >
-                      <span className="bd-track-tab__code">{track.code}</span>
-                      <span className="bd-track-tab__title">{track.title}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="bd-track-detail" id="bd-track" aria-live="polite">
-                <div>
-                  <h3>{activeTrack.title}</h3>
-                  <p>{activeTrack.summary}</p>
+            {activeTrack && (
+              <div className="bd-tracks-matrix">
+                <div className="bd-tracks-list" role="group" aria-label="Hackathon tracks">
+                  {CHALLENGE_TRACKS.map((track) => {
+                    const selected = track.id === activeTrack.id;
+                    return (
+                      <button
+                        key={track.id}
+                        type="button"
+                        aria-controls="bd-track"
+                        aria-pressed={selected}
+                        className="bd-track-tab"
+                        onClick={() => setActiveTrackId(track.id)}
+                      >
+                        <span className="bd-track-tab__code">{track.code}</span>
+                        <span className="bd-track-tab__title">{track.title}</span>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="bd-track-focus">{activeTrack.promptFocus}</div>
+                <div className="bd-track-detail" id="bd-track" aria-live="polite">
+                  <div>
+                    <h3>{activeTrack.title}</h3>
+                    <p>{activeTrack.summary}</p>
+                  </div>
 
-                <ul className="bd-deliverables">
-                  {activeTrack.deliverables.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
+                  <div className="bd-track-focus">{activeTrack.promptFocus}</div>
 
-                <span className="bd-track-lens">{activeTrack.partnerLens}</span>
+                  <ul className="bd-deliverables">
+                    {activeTrack.deliverables.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+
+                  <span className="bd-track-lens">{activeTrack.partnerLens}</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </section>
 
@@ -237,25 +230,16 @@ export function BuildathonPage() {
         {/* Registration CTA */}
         <section id="register" className="bd-section" aria-labelledby="register-heading">
           <div className="bd-shell">
-            <div className="bd-register-box">
-              <div className="bd-register-copy">
-                <h2 id="register-heading" className="bd-h2">
-                  Ready to build?
-                </h2>
-                <p className="bd-lead">
-                  Form a team of 2–4 and contact the E-Summit team for registration details.
-                </p>
-              </div>
-
-              <div className="bd-actions">
-                <TransitionLink href="/contact" className="bd-btn bd-primary">
-                  <span>Contact organisers</span>
-                  <ArrowUpRight size={16} />
-                </TransitionLink>
-                <TransitionLink href="/events" className="bd-btn">
-                  <span>All events</span>
-                </TransitionLink>
-              </div>
+            <RegistrationTicket />
+            <p className="bd-lead">Contact the organisers to register your team of 2–4.</p>
+            <div className="bd-actions">
+              <TransitionLink href="/contact" className="bd-btn bd-primary">
+                <span>Contact organisers</span>
+                <ArrowUpRight size={16} />
+              </TransitionLink>
+              <TransitionLink href="/events" className="bd-btn">
+                <span>All events</span>
+              </TransitionLink>
             </div>
           </div>
         </section>

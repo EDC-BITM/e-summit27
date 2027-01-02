@@ -61,17 +61,9 @@ export function shouldInterceptAnchor(anchor: HTMLAnchorElement, rawHref: string
   if (anchor.hasAttribute("data-no-transition")) return false;
   if (anchor.target && anchor.target !== "_self") return false;
   if (anchor.hasAttribute("download")) return false;
-  if (
-    rawHref.startsWith("#") ||
-    rawHref.startsWith("mailto:") ||
-    rawHref.startsWith("tel:") ||
-    rawHref.startsWith("javascript:") ||
-    rawHref.startsWith("http://") ||
-    rawHref.startsWith("https://")
-  ) {
-    return false;
-  }
-  if (STATIC_ASSET_RE.test(rawHref)) return false;
+  if (rawHref.startsWith("#") || STATIC_ASSET_RE.test(anchor.pathname)) return false;
+  if (anchor.protocol !== "http:" && anchor.protocol !== "https:") return false;
+  if (anchor.origin !== location.origin || anchor.pathname.startsWith("//")) return false;
   return true;
 }
 
@@ -202,7 +194,7 @@ export function animateCurvedWipe(
 ): () => void {
   let rafId = 0;
   let cancelled = false;
-  const startTime = performance.now();
+  let startTime: number | undefined;
 
   const applyFrame = (raw: number) => {
     const paths = buildCurvedWipePaths(direction, raw);
@@ -242,6 +234,8 @@ export function animateCurvedWipe(
 
   const tick = (now: number) => {
     if (cancelled) return;
+    // Start on a painted frame. Route commit and layout can delay this callback.
+    startTime ??= now;
     const raw = Math.min(1, (now - startTime) / durationMs);
     applyFrame(raw);
 

@@ -35,6 +35,18 @@ export function buildHero(layer: HTMLElement) {
   ctx.scale(scale, scale);
   const cursors = Array.from(layer.querySelectorAll<HTMLElement>(".bd-cursor"));
   const logo = document.querySelector(".site-mast__brand img")?.getBoundingClientRect();
+  function measure(job: { selector: string; start: number; duration: number; type: string }) {
+    const el = document.querySelector<HTMLElement>(job.selector);
+    if (!el || !el.offsetWidth) return [];
+    const rect = el.getBoundingClientRect();
+    const letters = job.type === "type" ? glyphs(el) : [];
+    const trophy = el.querySelector("svg");
+    if (trophy && letters.length) letters.unshift(trophy.getBoundingClientRect());
+    const style = getComputedStyle(el);
+    const fontSize = Math.round(parseFloat(style.fontSize));
+    const padding = parseFloat(style.paddingLeft);
+    return [{ ...job, el, rect, letters, fontSize, padding }];
+  }
   const jobs = [
     { selector: "#bd-title", start: 8140, duration: 1900, type: "type" },
     { selector: ".bd-kicker", start: 6940, duration: 1310, type: "type" },
@@ -50,16 +62,15 @@ export function buildHero(layer: HTMLElement) {
     ...Array.from(document.querySelectorAll(".site-mast__nav a"), (_, i) => ({
       selector: `.site-mast__nav a:nth-child(${i + 1})`, start: 5980 + i * 260, duration: 640, type: "type",
     })),
-  ].flatMap(job => {
-    const el = document.querySelector<HTMLElement>(job.selector);
-    if (!el || !el.offsetWidth) return [];
-    const rect = el.getBoundingClientRect();
-    const letters = job.type === "type" ? glyphs(el) : [];
-    const style = getComputedStyle(el);
-    const fontSize = Math.round(parseFloat(style.fontSize));
-    const padding = parseFloat(style.paddingLeft);
-    return [{ ...job, el, rect, letters, fontSize, padding }];
-  });
+  ].flatMap(measure);
+  const prizes = [
+    { selector: ".bd-cash p", start: 10600, duration: 1700, type: "type" },
+    ...Array.from(document.querySelectorAll(".bd-cash dl > div"), (_, i) => ({
+      selector: `.bd-cash dl > :nth-child(${i + 1})`,
+      start: 11950 + i * 360, duration: 1560, type: "type",
+    })),
+  ].flatMap(measure);
+  for (const { el } of prizes) el.style.opacity = "0";
   const source = jobs.find(job => job.type === "box")?.rect;
   // A second set of cursors lays out the actual DOM boxes before they fill.
   const frames = [
@@ -80,6 +91,12 @@ export function buildHero(layer: HTMLElement) {
     const left = tight ? Math.min(...children.map(r => r.left)) : bounds.left;
     const right = tight ? Math.max(...children.map(r => r.right)) : bounds.right;
     return { label, start, end, left, right, top: bounds.top, bottom: bounds.bottom, children };
+  });
+  // Reuse layout cursors once their guides have faded, even on the mobile menu layout.
+  const prizeByCursor = new Map<number, (typeof prizes)[number]>();
+  boxes.forEach((box, i) => {
+    const prize = prizes[prizeByCursor.size];
+    if (prize && box.end < prize.start - 200) prizeByCursor.set(jobs.length + i, prize);
   });
   const speed = 9;
   const transit = 450 / speed;
@@ -133,7 +150,8 @@ export function buildHero(layer: HTMLElement) {
       const radius = 24 + i * 1.8;
       let x = mix(left, (logo?.x ?? 25) + 25 + Math.cos(angle) * radius, gather);
       let y = mix(top, (logo?.y ?? 25) + 24 + Math.sin(angle) * radius, gather);
-      const job = jobs[i];
+      const prize = prizeByCursor.get(i);
+      const job = prize && t >= prize.start - transit - 120 ? prize : jobs[i];
       ctx.fillStyle = ctx.strokeStyle = color;
       if (job) {
         const { rect: r, letters, el, start, duration, type } = job;
@@ -335,7 +353,7 @@ export function buildHero(layer: HTMLElement) {
   draw();
   return () => {
     cancelAnimationFrame(frame);
-    for (const { el } of jobs) {
+    for (const { el } of [...jobs, ...prizes]) {
       el.style.removeProperty("opacity");
       el.style.removeProperty("clip-path");
     }

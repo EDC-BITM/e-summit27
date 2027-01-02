@@ -110,13 +110,6 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       measure();
     };
 
-    let cancelReveal: () => void;
-    const uncovered = new Promise<void>(resolve => {
-      cancelReveal = afterPageReveal(() => {
-        resolve();
-        if (!opened && !stopped) patience = window.setTimeout(open, PATIENCE_MS);
-      });
-    });
     const begin = async () => {
       const { createGrains } = await import("./grain/createGrains");
       if (stopped) return;
@@ -138,19 +131,11 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
         return;
       }
       storm = made;
-      if (!opened) {
-        // Already at full speed under the curtain, so there is nothing to wait for when it opens.
-        storm.wait(true);
-        storm.run();
-      }
-      await uncovered;
-      if (stopped) return;
       window.clearTimeout(patience);
       if (opened) {
         storm.rest(reduced);
       } else {
         playing = true;
-        storm.wait(false);
         markSeen();
       }
       host.dataset.ready = "";
@@ -177,15 +162,20 @@ export function EventsStorm({ onOpen }: { onOpen: () => void }) {
       SKIP_ON.forEach((type) => window.addEventListener(type, skip, { passive: true }));
     }
     document.addEventListener("visibilitychange", runOrPause);
-    begin().catch(() => {
-      // No WebGL: the page works without the storm.
-      storm = undefined;
-      host.replaceChildren();
-      host.dataset.plain = "";
-      host.removeAttribute("data-line");
-      strip.hidden = true;
-      if (heading) heading.style.opacity = "";
-      open();
+    // Keep shader compilation and the first GPU upload off the curved wipe's frames.
+    const cancelReveal = afterPageReveal(() => {
+      if (!opened) patience = window.setTimeout(open, PATIENCE_MS);
+      begin().catch(() => {
+        if (stopped) return;
+        // No WebGL: the page works without the storm.
+        storm = undefined;
+        host.replaceChildren();
+        host.dataset.plain = "";
+        host.removeAttribute("data-line");
+        strip.hidden = true;
+        if (heading) heading.style.opacity = "";
+        open();
+      });
     });
 
     return () => {

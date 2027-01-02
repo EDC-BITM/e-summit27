@@ -45,6 +45,15 @@ export const FEATURED_CARD = {
   objectPosition: "50% 61%",
 };
 
+export const CASH_PRIZES = [
+  { place: "1st", amount: 50_000 },
+  { place: "2nd", amount: 30_000 },
+  { place: "3rd", amount: 20_000 },
+];
+
+export const formatPrize = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+export const CASH_POOL = formatPrize(CASH_PRIZES.reduce((sum, prize) => sum + prize.amount, 0));
+
 export const EVENT_PILLARS = [
   {
     label: "36 HOURS",
@@ -64,7 +73,7 @@ export const OVERVIEW_SNAPSHOT = [
   { kicker: "Category", value: "Flagship Hackathon" },
   { kicker: "Team Size", value: "2–4 Builders" },
   { kicker: "Cohort", value: "20 Finalist Teams" },
-  { kicker: "Rewards", value: "Cash Prizes & Incubation" },
+  { kicker: "Rewards", value: `${CASH_POOL} in cash & incubation support` },
 ];
 
 export const CORE_OBJECTIVES = [
@@ -96,68 +105,7 @@ export interface ChallengeTrack {
   partnerLens: string;
 }
 
-export const CHALLENGE_TRACKS: ChallengeTrack[] = [
-  {
-    id: "ai-systems",
-    code: "TRK-01",
-    title: "Applied AI & Autonomous Workflows",
-    summary:
-      "Build production-grade agentic tools, verifiable RAG pipelines, or multimodal interfaces that solve verifiable workflow bottlenecks rather than thin prompt wrappers.",
-    promptFocus:
-      "Emphasis on latency, deterministic guardrails, clear evaluation metrics, and real-time human-in-the-loop controls.",
-    deliverables: [
-      "Working end-to-end prototype deployed to a live endpoint",
-      "Latency & failure-mode benchmark across real test inputs",
-      "3-minute live product demo + business viability brief",
-    ],
-    partnerLens: "Evaluated by engineering leads & AI founders",
-  },
-  {
-    id: "fintech-infra",
-    code: "TRK-02",
-    title: "FinTech, Payments & Credit Rails",
-    summary:
-      "Design transparent financial tooling, SMB treasury automation, or fraud-resilient onboarding systems built for India’s next hundred million digital-first businesses.",
-    promptFocus:
-      "Focus on unit economics, reconciliation accuracy, compliance-aware UX, and crisp risk visibility.",
-    deliverables: [
-      "Interactive ledger or settlement simulation with real state",
-      "Clear monetization & distribution wedge",
-      "Live demo showing edge-case handling under stress",
-    ],
-    partnerLens: "Evaluated by fintech operators & early-stage VCs",
-  },
-  {
-    id: "dev-infra",
-    code: "TRK-03",
-    title: "Developer Tooling & Systems",
-    summary:
-      "Ship compilers, observability dashboards, local-first sync engines, or CI/CD security analyzers that make engineering teams measurably faster.",
-    promptFocus:
-      "Zero fluff: installable CLI, SDK, or web workspace that judges can inspect and run live.",
-    deliverables: [
-      "Open repository with reproducible local setup",
-      "Real telemetry or AST/runtime inspection on sample projects",
-      "Technical architecture walkthrough",
-    ],
-    partnerLens: "Evaluated by systems architects & CTOs",
-  },
-  {
-    id: "campus-civic",
-    code: "TRK-04",
-    title: "Civic, Climate & Campus Scale",
-    summary:
-      "Engineer high-leverage software or hardware-assisted systems tackling urban logistics, energy optimization, healthcare triage, or campus infrastructure.",
-    promptFocus:
-      "Grounded field constraints, offline-tolerant UX, and measurable adoption path.",
-    deliverables: [
-      "Field-tested prototype with realistic dataset",
-      "Deployment cost & unit-impact breakdown",
-      "Live scenario walkthrough before the jury",
-    ],
-    partnerLens: "Evaluated by industry partners & EDC mentors",
-  },
-];
+export const CHALLENGE_TRACKS: ChallengeTrack[] = [];
 
 export const SPRINT_MILESTONES = [
   {
@@ -226,7 +174,10 @@ export const JUDGING_CRITERIA = [
 ];
 
 export const PRIZES_RECOGNITION = [
-  { label: "Cash Prizes", desc: "Direct cash prize pool awarded to top finalist teams." },
+  {
+    label: `${CASH_POOL} in cash prizes`,
+    desc: CASH_PRIZES.map(({ place, amount }) => `${place} place ${formatPrize(amount)}`).join(" · "),
+  },
   { label: "Industry Partners", desc: "Technical reviews and fast-track hiring interviews with partner teams." },
   { label: "Incubation Pathways", desc: "Mentorship and follow-on founder support via EDC BIT Mesra." },
 ];

@@ -467,7 +467,6 @@ export async function createGrains(host: HTMLElement, options: {
   let gust = -1;
   let clock = 9;
   let flap = 9;
-  let waiting = false;
   /** For a visitor who goes straight to the resting ribbon: seconds since it came up. */
   let restingFor = -1;
   let titled = false;
@@ -667,7 +666,7 @@ export async function createGrains(host: HTMLElement, options: {
   const advance = (dt: number) => {
     change(dt);
     if (gust >= 0) gust += dt;
-    if (!waiting) time += dt;
+    time += dt;
     if (gust < 0 && time >= GUST_AT) startGust();
     if (restingFor >= 0) restingFor += dt;
     const now = grainMoment(time, gust);
@@ -758,12 +757,8 @@ export async function createGrains(host: HTMLElement, options: {
       cancelAnimationFrame(frame);
       frame = 0;
     },
-    wait(on: boolean) {
-      waiting = on;
-    },
     /** Let the wind take over from wherever things are. */
     skip() {
-      waiting = false;
       if (gust < 0) startGust();
     },
     rest(quiet: boolean) {

@@ -3,7 +3,7 @@ export function createSession() {
   const controller = new AbortController();
   const { signal } = controller;
   const disposers = [];
-  const frames = new Set();
+  const frames = new Map();
   const timers = new Set();
   const guard = fn => (...args) => {
     if (!signal.aborted) return fn(...args);
@@ -38,10 +38,26 @@ export function createSession() {
     },
     resize: callback => observe(ResizeObserver, callback),
     intersection: (callback, options) => observe(IntersectionObserver, callback, options),
-    requestAnimationFrame: fn => schedule(requestAnimationFrame, frames, fn),
+    requestAnimationFrame(fn) {
+      if (signal.aborted) return 0;
+      // Hold the last scene under the wipe. Keep the original cancellation
+      // handle valid if history interrupts the exit and this visit resumes.
+      const tick = time => {
+        if (document.documentElement.classList.contains('pt-leave')) {
+          frames.set(id, requestAnimationFrame(tick));
+          return;
+        }
+        frames.delete(id);
+        fn(time);
+      };
+      const id = requestAnimationFrame(tick);
+      frames.set(id, id);
+      return id;
+    },
     cancelAnimationFrame(id) {
+      const pending = frames.get(id);
+      if (pending !== undefined) cancelAnimationFrame(pending);
       frames.delete(id);
-      cancelAnimationFrame(id);
     },
     setTimeout: (fn, ms) => schedule(setTimeout, timers, fn, ms),
     clearTimeout: clearTimer,

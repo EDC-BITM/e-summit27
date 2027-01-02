@@ -39,24 +39,6 @@ export function EventsExperience() {
     };
   }, []);
 
-  useEffect(() => {
-    // A link to a group makes a history entry the router does not know, and coming back to it from another
-    // page would then do nothing. Give such an entry the router's own state.
-    let known: unknown = null;
-    const onLink = (event: MouseEvent) => {
-      if ((event.target as Element | null)?.closest?.('a[href^="#"]')) known = window.history.state;
-    };
-    const onHash = () => {
-      if (!window.history.state && known) window.history.replaceState(known, "");
-    };
-    window.addEventListener("hashchange", onHash);
-    document.addEventListener("click", onLink, true);
-    return () => {
-      window.removeEventListener("hashchange", onHash);
-      document.removeEventListener("click", onLink, true);
-    };
-  }, []);
-
   return (
     <main id="evx-root" ref={rootRef} className="evx">
       <EventsStorm onOpen={openPage} />

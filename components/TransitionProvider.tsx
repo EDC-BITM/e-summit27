@@ -92,7 +92,9 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
         return;
       }
 
-      const href = normalizeAppHref(rawHref);
+      const url = new URL(rawHref, location.href);
+      if (url.origin !== location.origin || url.pathname.startsWith("//")) return;
+      const href = normalizeAppHref(url.pathname + url.search + url.hash);
       const { pathname: targetPath, hash: fragment, search } = new URL(href, location.href);
       const hash = fragment.slice(1);
       const currentPath = pathname || "/";
@@ -132,8 +134,21 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
     [busyRef, pathname, router, startExit]
   );
 
-  // Intercept any standard internal <a> clicks cleanly if they point to another route
+  // Next Link already prevents default. Delegate the remaining native anchors once.
   useEffect(() => {
+    // Native fragment navigation creates a history entry without router state.
+    // Preserve native scrolling and hashchange, including on dynamically added links.
+    let fragment: { from: string; to: string; state: unknown } | undefined;
+    const onHashChange = (event: HashChangeEvent) => {
+      const entry = fragment;
+      fragment = undefined;
+      if (
+        entry && entry.from === event.oldURL && entry.to === event.newURL &&
+        location.href === entry.to && !history.state && entry.state
+      ) {
+        history.replaceState(entry.state, "");
+      }
+    };
     const onDocumentClick = (e: MouseEvent) => {
       if (
         e.defaultPrevented ||
@@ -150,6 +165,10 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
       if (!anchor) return;
 
       const rawHref = anchor.getAttribute("href") ?? "";
+      if (rawHref.startsWith("#")) {
+        fragment = { from: location.href, to: anchor.href, state: history.state };
+        return;
+      }
       if (!shouldInterceptAnchor(anchor, rawHref)) return;
 
       e.preventDefault();
@@ -157,7 +176,11 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
     };
 
     document.addEventListener("click", onDocumentClick);
-    return () => document.removeEventListener("click", onDocumentClick);
+    window.addEventListener("hashchange", onHashChange);
+    return () => {
+      document.removeEventListener("click", onDocumentClick);
+      window.removeEventListener("hashchange", onHashChange);
+    };
   }, [navigate]);
 
   return (

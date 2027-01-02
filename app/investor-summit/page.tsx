@@ -1,3 +1,4 @@
+import { AfterPageReveal } from "@/components/AfterPageReveal";
 import type { Metadata } from "next";
 import "@/app_styles/subpages.css";
 import "@/app_styles/investor-summit.css";
@@ -56,17 +57,19 @@ export default function InvestorSummitPage() {
       <TypewriterMount>
         <header className="investor-hero-banner" aria-label="Investor Summit hero">
           <div className="investor-hero-banner__media">
-            <ParticleRays
-              color="#e00948"
-              particleColor="#ffd678"
-              intensity={1.05}
-              angle={0}
-              spread={1}
-              particleCount={16500}
-              sparkle={1}
-              rippleStrength={1}
-              intro={true}
-            />
+            <AfterPageReveal>
+              <ParticleRays
+                color="#e00948"
+                particleColor="#ffd678"
+                intensity={1.05}
+                angle={0}
+                spread={1}
+                particleCount={16500}
+                sparkle={1}
+                rippleStrength={1}
+                intro={true}
+              />
+            </AfterPageReveal>
           </div>
 
           <div className="investor-hero-banner__content">

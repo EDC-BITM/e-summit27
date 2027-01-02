@@ -1,5 +1,6 @@
 "use client";
 
+import { useSceneReady } from "@/components/AfterPageReveal";
 import { memo, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 
 export type DealCard = {
@@ -144,6 +145,7 @@ export function CardDeal({
 }: Props) {
   const section = useRef<HTMLElement>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const renderStrips = useSceneReady(section);
   const settings = useRef({
     columns,
     aspect,
@@ -402,8 +404,12 @@ export function CardDeal({
                 data-strips
                 className="absolute inset-0 [transform-style:preserve-3d]"
               >
-                <Strip card={card} side={1} k={0} />
-                <Strip card={card} side={-1} k={0} />
+                {renderStrips && (
+                  <>
+                    <Strip card={card} side={1} k={0} />
+                    <Strip card={card} side={-1} k={0} />
+                  </>
+                )}
               </div>
               <div
                 data-flat

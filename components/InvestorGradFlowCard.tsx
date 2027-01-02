@@ -1,6 +1,7 @@
 'use client';
 
-import { memo, type ReactNode, useEffect, useMemo, useState } from 'react';
+import { useSceneReady } from '@/components/AfterPageReveal';
+import { memo, useRef, type ReactNode, useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { GradientType } from 'gradflow';
 
@@ -17,6 +18,8 @@ export const InvestorGradFlowCard = memo(function InvestorGradFlowCard({
   type?: GradientType;
   className?: string;
 }) {
+  const card = useRef<HTMLElement>(null);
+  const ready = useSceneReady(card);
   const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
@@ -52,9 +55,9 @@ export const InvestorGradFlowCard = memo(function InvestorGradFlowCard({
   );
 
   return (
-    <article className={`${className} investor-gradflow-card`}>
+    <article ref={card} className={`${className} investor-gradflow-card`}>
       <div className="investor-gradflow-card__bg" aria-hidden="true">
-        <GradFlow config={config} paused={reduced} interactive={!reduced} className="investor-gradflow-card__canvas" />
+        {ready && <GradFlow config={config} paused={reduced} interactive={!reduced} className="investor-gradflow-card__canvas" />}
         <div className="investor-gradflow-card__scrim" />
       </div>
       <div className="investor-gradflow-card__content">{children}</div>

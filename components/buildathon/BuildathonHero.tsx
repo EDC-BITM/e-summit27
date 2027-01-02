@@ -1,10 +1,11 @@
+import { AfterPageReveal } from "@/components/AfterPageReveal";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { afterPageReveal } from "@/lib/curved-wipe";
 import { buildHero } from "./swarm";
 import Image from "next/image";
-import { ArrowDown, ArrowDownRight } from "lucide-react";
+import { ArrowDown, ArrowDownRight, Trophy } from "lucide-react";
 import { SandToCursorsCanvas } from "./SandToCursorsCanvas";
-import { MULTIPLAYER_CURSORS } from "@/lib/buildathon/heroConfig";
+import { CASH_POOL, CASH_PRIZES, formatPrize, MULTIPLAYER_CURSORS } from "@/lib/buildathon/heroConfig";
 import ParticleRays from "./ParticleRays";
 
 function CursorLoader() {
@@ -103,7 +104,9 @@ export function BuildathonHero() {
           if (event.animationName === "bd-opening") finish();
         }}>
           <CursorLoader />
-          <SandToCursorsCanvas />
+          <AfterPageReveal>
+            <SandToCursorsCanvas />
+          </AfterPageReveal>
           <canvas className="bd-tools" aria-hidden="true" />
           {MULTIPLAYER_CURSORS.map(({ id, entry, color, textColor, label }, index) => (
             <div
@@ -134,16 +137,29 @@ export function BuildathonHero() {
           sizes="100vw"
           className="bd-photo"
         />
-        <ParticleRays color="#ff397b" particleColor="#ffd678" intensity={0.65} particleCount={8000} />
+        <AfterPageReveal>
+          <ParticleRays color="#ff397b" particleColor="#ffd678" intensity={0.65} particleCount={8000} />
+        </AfterPageReveal>
         <div className="bd-intro">
           <p className="bd-kicker">
             The <em>flagship hackathon</em> of E-Summit ’27
           </p>
           <h1 id="bd-title">Buildathon<span>.</span></h1>
           <p className="bd-pitch">36 hours to turn an industry challenge into a working product and demo it live at BIT Mesra.</p>
+          <div className="bd-cash">
+            <p><Trophy aria-hidden="true" />{CASH_POOL} in cash prizes</p>
+            <dl>
+              {CASH_PRIZES.map(({ place, amount }) => (
+                <div key={place}>
+                  <dt>{place} place</dt>
+                  <dd>{formatPrize(amount)}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
           <div className="bd-actions">
             <a href="#register" className="bd-btn bd-primary">Team registration <ArrowDownRight size={18} /></a>
-            <a href="#challenges" className="bd-btn">Explore tracks</a>
+            <a href="#challenges" className="bd-btn">Problem statements</a>
           </div>
         </div>
         <div className="bd-shell bd-strip">

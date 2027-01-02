@@ -1,5 +1,6 @@
 'use client';
 
+import { AfterPageReveal } from '@/components/AfterPageReveal';
 import { type CSSProperties, memo, type ReactNode, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { SmoothScroll } from '@/components/layout/SmoothScroll';
@@ -86,24 +87,26 @@ function InvestorSummitScrollShellBase({ children }: { children: ReactNode }) {
         data-culled="true"
         aria-hidden="true"
       >
-        <SideRays
-          rayColor1="#ff7eb6"
-          rayColor2="#e00948"
-          blend={0.68}
-          origin="top-right"
-          speed={2.2}
-          intensity={1.75}
-          spread={2}
-          density={5}
-          sharpness={0.5}
-          falloff={1.45}
-          glow={1}
-          saturation={1.3}
-          dust={0.35}
-          followMouse
-          mouseInfluence={0.45}
-          intro
-        />
+        <AfterPageReveal>
+          <SideRays
+            rayColor1="#ff7eb6"
+            rayColor2="#e00948"
+            blend={0.68}
+            origin="top-right"
+            speed={2.2}
+            intensity={1.75}
+            spread={2}
+            density={5}
+            sharpness={0.5}
+            falloff={1.45}
+            glow={1}
+            saturation={1.3}
+            dust={0.35}
+            followMouse
+            mouseInfluence={0.45}
+            intro
+          />
+        </AfterPageReveal>
       </div>
       {children}
     </div>

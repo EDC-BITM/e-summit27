@@ -10,6 +10,7 @@ function auditoriumScene(){
   const rail=document.createElement('div'),screen=document.createElement('canvas');
   rail.className='hall-rail';rail.setAttribute('aria-hidden','true');
   rail.append(screen);q('#speakers').before(rail);
+  session.cleanup(()=>rail.remove());
   const engine=sceneEngine(screen);
   const show=q('.cast'),track=q('.track'),gallery=q('.gallery');
   const cap=t=>max(0,min(1,t));

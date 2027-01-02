@@ -1,5 +1,6 @@
 "use client";
 
+import { AfterPageReveal } from "@/components/AfterPageReveal";
 import React, { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { site } from "@/lib/content";
@@ -80,49 +81,51 @@ export function SpeakersHero({ onHeroReady }: { onHeroReady?: () => void }) {
       </h1>
 
       {/* Stage-first reveal: stays pure black until the GLB stage + 3D text + LED screen render */}
-      <div
-        className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${
-          stageReady ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        {/* Layer 1 (z-0): Full-screen GLB auditorium, 3D Text3D heading, and LED screen countdown */}
-        {!useFallback ? (
-          <SpeakersStage3D
-            onStageReady={handleStageReady}
-            onWebglFallback={handleWebglFallback}
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#07020a]">
-            <WebglFallbackStage />
-          </div>
-        )}
-
-        {/* Layer 2 (z-[1]): Subtle dark auditorium perimeter vignette */}
+      <AfterPageReveal>
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_78%_70%_at_50%_48%,transparent_44%,rgba(7,2,10,0.68)_100%)]"
-        />
-
-        {/* Layer 3 (z-[2]): Overhead stage spotlights illuminating the 3D auditorium */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-[2] overflow-hidden mix-blend-screen"
+          className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${
+            stageReady ? "opacity-100" : "opacity-0"
+          }`}
         >
-          <Spotlight
-            className="h-full w-full opacity-55 blur-[3px] sm:blur-[5px]"
-            color="#ff008a"
-            count={3}
-            dust={0}
-            haze={0.85}
-            intensity={0.28}
-            interactive={true}
-            reach={1.0}
-            softness={0.2}
-            sway={1.8}
-            width={0.46}
+          {/* Layer 1 (z-0): Full-screen GLB auditorium, 3D Text3D heading, and LED screen countdown */}
+          {!useFallback ? (
+            <SpeakersStage3D
+              onStageReady={handleStageReady}
+              onWebglFallback={handleWebglFallback}
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-[#07020a]">
+              <WebglFallbackStage />
+            </div>
+          )}
+
+          {/* Layer 2 (z-[1]): Subtle dark auditorium perimeter vignette */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(ellipse_78%_70%_at_50%_48%,transparent_44%,rgba(7,2,10,0.68)_100%)]"
           />
+
+          {/* Layer 3 (z-[2]): Overhead stage spotlights illuminating the 3D auditorium */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[2] overflow-hidden mix-blend-screen"
+          >
+            <Spotlight
+              className="h-full w-full opacity-55 blur-[3px] sm:blur-[5px]"
+              color="#ff008a"
+              count={3}
+              dust={0}
+              haze={0.85}
+              intensity={0.28}
+              interactive={true}
+              reach={1.0}
+              softness={0.2}
+              sway={1.8}
+              width={0.46}
+            />
+          </div>
         </div>
-      </div>
+      </AfterPageReveal>
     </section>
   );
 }

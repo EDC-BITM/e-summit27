@@ -9,6 +9,7 @@ const { requestAnimationFrame } = session;
   const canvas=document.createElement('canvas');
   canvas.className='logo-grains';canvas.setAttribute('aria-hidden','true');
   hero.insertBefore(canvas,hero.querySelector('.hero-copy'));
+  session.cleanup(()=>canvas.remove());
   const ctx=canvas.getContext('2d');
   const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
   const source=document.createElement('canvas'),g=source.getContext('2d',{willReadFrequently:true});

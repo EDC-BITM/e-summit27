@@ -19,6 +19,7 @@ const { createOptics, edcSamples, requestAnimationFrame, createSurface, setTimeo
   let lastPose=null;
   let opening=false,started=0,elapsed=5,away=0;
   const animations=[];
+  session.cleanup(()=>animations.splice(0).forEach(animation=>animation.cancel()));
   let pauseUntil=0,still=false;
   function request(){
     if(visible&&!document.hidden&&!next)next=requestAnimationFrame(tick);

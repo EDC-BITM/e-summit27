@@ -1,5 +1,6 @@
 "use client";
 
+import { afterPageReveal } from "@/lib/curved-wipe";
 import { useLayoutEffect, useState } from "react";
 import { Masthead } from "@/components/summit/Masthead";
 import { Hero } from "@/components/summit/Hero";
@@ -44,19 +45,30 @@ export function SummitHome() {
     }
     const release = holdHashTarget();
     let cancelled = false;
+    let cancelReveal: (() => void) | undefined;
     let dispose: (() => void) | undefined;
     // Load native modules so the inline worker factories keep their function names.
     const url = "/summit/home.js";
     const controllers: Promise<SummitModule> = import(/* webpackIgnore: true */ /* turbopackIgnore: true */ url);
-    controllers.then(({ startHome }) => {
-      if (!cancelled) dispose = startHome();
-    }).catch((error) => {
+    const onError = (error: unknown) => {
+      if (cancelled) return;
       document.documentElement.classList.remove("arriving");
       console.error("Homepage animation setup failed", error);
-    });
+    };
+    controllers.then(({ startHome }) => {
+      if (cancelled) return;
+      cancelReveal = afterPageReveal(() => {
+        try {
+          dispose = startHome();
+        } catch (error) {
+          onError(error);
+        }
+      });
+    }, onError);
 
     return () => {
       cancelled = true;
+      cancelReveal?.();
       release?.();
       if (dispose) {
         dispose();
