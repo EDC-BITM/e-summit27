@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
-import { afterPageReveal } from "@/lib/curved-wipe";
+import React, { useCallback, useState } from "react";
 import dynamic from "next/dynamic";
 import { site } from "@/lib/content";
 import { pad, useCountdown } from "@/lib/useCountdown";
@@ -56,8 +55,6 @@ function WebglFallbackStage() {
 }
 
 export function SpeakersHero({ onHeroReady }: { onHeroReady?: () => void }) {
-  const [mountStage, setMountStage] = useState(false);
-  useEffect(() => afterPageReveal(() => setMountStage(true)), []);
   const [stageReady, setStageReady] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
 
@@ -82,24 +79,22 @@ export function SpeakersHero({ onHeroReady }: { onHeroReady?: () => void }) {
         Who&apos;s Taking the Stage?
       </h1>
 
-      {/* Show the countdown during the wipe and while the 3D stage loads. */}
-      <div
-        aria-hidden={stageReady && !useFallback}
-        className={`transition-opacity duration-700 motion-reduce:transition-none ${stageReady && !useFallback ? "opacity-0" : "opacity-100"}`}
-      >
-        <WebglFallbackStage />
-      </div>
+      {/* Stage-first reveal: stays pure black until the GLB stage + 3D text + LED screen render */}
       <div
         className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${
-          stageReady && !useFallback ? "opacity-100" : "opacity-0"
+          stageReady ? "opacity-100" : "opacity-0"
         }`}
       >
         {/* Layer 1 (z-0): Full-screen GLB auditorium, 3D Text3D heading, and LED screen countdown */}
-        {mountStage && !useFallback && (
+        {!useFallback ? (
           <SpeakersStage3D
             onStageReady={handleStageReady}
             onWebglFallback={handleWebglFallback}
           />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-[#07020a]">
+            <WebglFallbackStage />
+          </div>
         )}
 
         {/* Layer 2 (z-[1]): Subtle dark auditorium perimeter vignette */}

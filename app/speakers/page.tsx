@@ -12,7 +12,7 @@ export default function SpeakersPage() {
   return (
     <div
       className="subpage-root bg-[#07020a]"
-      style={{ background: "#07020a" }}
+      style={{ background: "#0D0D0D" }}
     >
       <SpeakersExperience />
     </div>
