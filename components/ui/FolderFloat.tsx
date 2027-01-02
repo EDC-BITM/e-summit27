@@ -120,6 +120,7 @@ export interface FolderFloatProps {
   label?: string;
   sublabel?: string;
   trigger?: 'hover' | 'click';
+  open?: boolean;
   defaultOpen?: boolean;
   closeOnSelect?: boolean;
   physics?: boolean;
@@ -263,6 +264,7 @@ export default memo(function FolderFloat({
   label = 'Design feedback',
   sublabel = '',
   trigger = 'hover',
+  open: openProp,
   defaultOpen = false,
   closeOnSelect = true,
   physics = true,
@@ -292,9 +294,12 @@ export default memo(function FolderFloat({
   frontLogoAlt,
   className = ''
 }: FolderFloatProps) {
-  const [open, setOpen] = useState(defaultOpen);
+  const controlled = openProp !== undefined;
+  const [innerOpen, setInnerOpen] = useState(defaultOpen);
+  const open = controlled ? openProp : innerOpen;
   const [reduce, setReduce] = useState(false);
-  const openRef = useRef(defaultOpen);
+  const openRef = useRef(open);
+  openRef.current = open;
   const dragged = useRef(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const [popped, setPopped] = useState(-1);
@@ -465,12 +470,14 @@ export default memo(function FolderFloat({
   const set = useCallback(
     (next: boolean) => {
       if (openRef.current === next) return;
-      openRef.current = next;
       if (!next) stopPhysics();
-      setOpen(next);
+      if (!controlled) {
+        openRef.current = next;
+        setInnerOpen(next);
+      }
       latest.current.onOpenChange?.(next);
     },
-    [stopPhysics]
+    [controlled, stopPhysics]
   );
 
   useEffect(() => {

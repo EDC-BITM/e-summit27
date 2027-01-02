@@ -13,7 +13,13 @@ const WALLET_CURRENCIES: FolderFloatItem[] = [
   { label: '100 EUR', value: 'EUR', image: '/images/currency/eur-100.jpg', alt: 'Euro 100 note' }
 ];
 
-export const InvestorWalletSection = memo(function InvestorWalletSection() {
+export const InvestorWalletSection = memo(function InvestorWalletSection({
+  open,
+  onOpenChange,
+}: {
+  open?: boolean;
+  onOpenChange?: (next: boolean) => void;
+}) {
   return (
     <FolderFloat
       variant="wallet"
@@ -22,7 +28,9 @@ export const InvestorWalletSection = memo(function InvestorWalletSection() {
       sublabel="4 currencies"
       frontLogoSrc="/assets/images/esummit-logo-new.png"
       frontLogoAlt="E-Summit '27"
-      trigger="hover"
+      trigger={open !== undefined ? 'click' : 'hover'}
+      open={open}
+      onOpenChange={onOpenChange}
       closeOnSelect={false}
       physics
       drift={0.55}
@@ -36,7 +44,7 @@ export const InvestorWalletSection = memo(function InvestorWalletSection() {
       flapAngle={26}
       restAngle={0}
       openDuration={520}
-      openDelay={280}
+      openDelay={160}
       stagger={55}
       spread={195}
       lift={34}
