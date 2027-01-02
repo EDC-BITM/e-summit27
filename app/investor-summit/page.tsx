@@ -2,12 +2,13 @@ import { AfterPageReveal } from "@/components/AfterPageReveal";
 import type { Metadata } from "next";
 import "@/app_styles/subpages.css";
 import "@/app_styles/investor-summit.css";
-import ParticleRays from "@/components/ui/ParticleRays";
+import Spotlight from "@/components/ui/spotlight";
 import TimelineBlock01 from "@/components/ui/timeline-01";
 import { InvestorContactTicket } from "@/components/InvestorContactTicket";
 import { InvestorFocusFlipCards } from "@/components/InvestorFocusFlipCards";
-import { InvestorGradFlowCard } from "@/components/InvestorGradFlowCard";
+import { InvestorJudgingMatrix } from "@/components/InvestorJudgingMatrix";
 import { InvestorObjectivesDeal } from "@/components/InvestorObjectivesDeal";
+import { InvestorPitchDeckDossier } from "@/components/InvestorPitchDeckDossier";
 import { InvestorQuoteSection } from "@/components/InvestorQuoteSection";
 import { InvestorSummitScrollShell } from "@/components/InvestorSummitScrollShell";
 import { InvestorWalletSection } from "@/components/InvestorWalletSection";
@@ -45,6 +46,13 @@ const INVESTOR_TIMELINE_ITEMS = [
   },
 ];
 
+const HERO_TELEMETRY = [
+  { label: "Equity Policy", value: "0% Taken" },
+  { label: "Finalist Cohort", value: "10–12 Startups" },
+  { label: "Investor Briefing", value: "Dealbook 1 Hr Prior" },
+  { label: "Boardroom Venue", value: "Seminar Hall 1" },
+];
+
 export const metadata: Metadata = {
   title: "Investor Summit — E-Summit '27",
   description:
@@ -58,46 +66,83 @@ export default function InvestorSummitPage() {
         <header className="investor-hero-banner" aria-label="Investor Summit hero">
           <div className="investor-hero-banner__media">
             <AfterPageReveal>
-              <ParticleRays
+              <Spotlight
                 color="#e00948"
-                particleColor="#ffd678"
-                intensity={1.05}
-                angle={0}
-                spread={1}
-                particleCount={16500}
-                sparkle={1}
-                rippleStrength={1}
-                intro={true}
+                count={4}
+                interactive
+                haze={0.9}
+                dust={0.55}
+                reach={1.5}
+                softness={0.22}
+                width={0.52}
+                sway={1.8}
+                speed={0.9}
+                intensity={1.25}
               />
             </AfterPageReveal>
+            <div className="investor-hero-banner__aura" aria-hidden="true" />
           </div>
 
           <div className="investor-hero-banner__content">
+            <span className="investor-hero-eyebrow">
+              Flagship Capital Pipeline &middot; E-Summit &apos;27
+            </span>
             <h1 className="investor-hero-banner__title" data-typewriter="">
               Investor Summit<span className="hero-display-title__dot">.</span>
             </h1>
-            <a href="#cta-heading" className="investor-hero-cta">
-              Register Now
-            </a>
+            <p className="investor-hero-subtitle">
+              Where vetted student ventures meet Angel Investors, VCs, and BIT Alumni for seed capital, LOIs, and strategic mentorship.
+            </p>
+
+            <dl className="investor-hero-telemetry" aria-label="Summit highlights">
+              {HERO_TELEMETRY.map((item) => (
+                <div key={item.label} className="investor-hero-telemetry__item">
+                  <dt>{item.label}</dt>
+                  <dd>{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            <div className="investor-hero-actions">
+              <a href="#cta-heading" className="investor-hero-cta">
+                Register Now
+              </a>
+              <a href="#guidelines-heading" className="investor-hero-cta investor-hero-cta--ghost">
+                Inspect 9-Slide Deck
+              </a>
+            </div>
           </div>
         </header>
       </TypewriterMount>
 
       <main className="page-shell investor-main">
-        {/* About Section (intact layout: description on left, wallet with currency notes on right) */}
+        {/* About Section & Interactive Currency Wallet */}
         <section className="section-block investor-first-section" aria-labelledby="overview-heading">
           <div className="investor-overview-grid">
             <div className="investor-about-copy">
+              <span className="investor-section-kicker">Validation First &middot; Zero Equity</span>
               <h2 id="overview-heading" className="section-heading">
                 About Investor Summit
               </h2>
               <p className="investor-about-text">
                 The Investor Summit is the flagship financial module of E-Summit &apos;27, designed not as a conventional competition but as a high-fidelity deal pipeline connecting high-potential startups with Angel Investors and Venture Capitalists (VCs) for seed funding and strategic mentorship. Built on a &ldquo;Validation First&rdquo; philosophy, a rigorous screening process ensures only vetted startups reach the high-stakes boardroom pitch&mdash;enabling immediate Soft Commitments, Letters of Intent (LOIs), and post-pitch due diligence.
               </p>
+
+              <div className="investor-pipeline-pills" aria-label="Pipeline format highlights">
+                <span className="investor-pipeline-pill">Round 1: 9-Slide PDF + 3-Min Video</span>
+                <span className="investor-pipeline-pill">Physical Dealbook Dossier</span>
+                <span className="investor-pipeline-pill">7-Min Pitch + 5-Min Investor Q&amp;A</span>
+              </div>
             </div>
 
             <div className="investor-about-folder">
-              <InvestorWalletSection />
+              <div className="investor-wallet-vault">
+                <div className="investor-wallet-vault__halo" aria-hidden="true" />
+                <InvestorWalletSection />
+                <span className="investor-wallet-vault__hint">
+                  Hover or tap wallet to fan currencies &middot; Drag notes
+                </span>
+              </div>
             </div>
           </div>
         </section>
@@ -122,93 +167,11 @@ export default function InvestorSummitPage() {
           />
         </div>
 
-        {/* Eligibility & Pitch Deck Specifications */}
-        <section
-          className="section-block investor-guidelines-section"
-          aria-labelledby="guidelines-heading"
-        >
-          <h2 id="guidelines-heading" className="section-heading">
-            Eligibility &amp; Pitch Deck Guidelines
-          </h2>
-          <div className="investor-audience-grid">
-            <article className="investor-card investor-glass-card">
-              <h3>Eligibility Requirements</h3>
-              <p>
-                Teams of 1&ndash;4 members must register online and meet the following standards:
-              </p>
-              <ul className="investor-list">
-                <li>Open to startups with a clear Problem&ndash;Solution Fit and defined Market Sizing</li>
-                <li>Mandatory submission of a comprehensive Pitch Deck (PDF) and a 3-minute Video Pitch</li>
-                <li>Strict adherence to Y-Combinator&ndash;modeled documentation standards</li>
-                <li>Clear disclosure of incorporation status and IP ownership is required</li>
-              </ul>
-            </article>
+        {/* Interactive Eligibility & 9-Slide Pitch Deck Dossier */}
+        <InvestorPitchDeckDossier />
 
-            <article className="investor-card investor-glass-card">
-              <h3>Required Pitch Deck Structure (PDF &middot; Max 9 Slides)</h3>
-              <ol className="investor-slides-list">
-                <li><strong>Cover Slide:</strong> Logo &amp; Tagline</li>
-                <li><strong>Problem:</strong> Problem being solved</li>
-                <li><strong>Solution:</strong> Proposed solution</li>
-                <li><strong>Market Size:</strong> Opportunity value</li>
-                <li><strong>Product / Tech:</strong> MVP status (ideation) or Demo (live product)</li>
-                <li><strong>Business Model:</strong> Revenue strategy</li>
-                <li><strong>Competition:</strong> Competitive landscape matrix</li>
-                <li><strong>Team:</strong> Founders and key members</li>
-                <li><strong>The Ask:</strong> Funding amount and equity offered</li>
-              </ol>
-            </article>
-          </div>
-        </section>
-
-        {/* Judging Criteria & Code of Conduct */}
-        <section className="section-block" aria-labelledby="judging-heading">
-          <h2 id="judging-heading" className="section-heading">
-            Judging Criteria &amp; Guidelines
-          </h2>
-          <div className="investor-criteria-grid">
-            <InvestorGradFlowCard type="aurora" variant="primary" className="investor-metric-card">
-              <span className="investor-metric-card__value">30%</span>
-              <h3>Execution &amp; Traction</h3>
-              <p>Demonstrated ability to build and sell.</p>
-            </InvestorGradFlowCard>
-            <InvestorGradFlowCard type="aurora" variant="secondary" className="investor-metric-card">
-              <span className="investor-metric-card__value">25%</span>
-              <h3>Innovation &amp; IP</h3>
-              <p>Proprietary advantage and defensibility.</p>
-            </InvestorGradFlowCard>
-            <InvestorGradFlowCard type="aurora" variant="primary" className="investor-metric-card">
-              <span className="investor-metric-card__value">25%</span>
-              <h3>Market Potential</h3>
-              <p>Market size suitability for venture-scale outcomes.</p>
-            </InvestorGradFlowCard>
-            <InvestorGradFlowCard type="aurora" variant="secondary" className="investor-metric-card">
-              <span className="investor-metric-card__value">20%</span>
-              <h3>Team Composition</h3>
-              <p>Balance of technical and business expertise.</p>
-            </InvestorGradFlowCard>
-          </div>
-
-          <div className="investor-audience-grid">
-            <article className="investor-card investor-glass-card">
-              <h3>Prizes &amp; Recognition</h3>
-              <ul className="investor-list">
-                <li><strong>Investment Opportunities:</strong> LOIs with Angel Investors, VCs, and BIT Alumni</li>
-                <li><strong>Due Diligence Access:</strong> External meetings scheduled for potential funding</li>
-                <li><strong>Strategic Feedback:</strong> Direct insights from the Investment Committee and external investors</li>
-              </ul>
-            </article>
-
-            <article className="investor-card investor-glass-card">
-              <h3>Code of Conduct</h3>
-              <ul className="investor-list">
-                <li><strong>Zero Equity Policy:</strong> EDC BIT Mesra acts solely as a non-profit facilitator and takes no equity or commission</li>
-                <li><strong>Confidentiality:</strong> Round 1 is reviewed under NDA by the IC; Round 2 is semi-public, so avoid disclosing sensitive trade secrets</li>
-                <li><strong>Integrity &amp; Attendance:</strong> Misrepresentation causes immediate disqualification; physical presence at BIT Mesra is required on D-Day</li>
-              </ul>
-            </article>
-          </div>
-        </section>
+        {/* Interactive Judging Matrix & Term Sheet Guidelines */}
+        <InvestorJudgingMatrix />
 
         {/* Editorial Quote */}
         <InvestorQuoteSection />

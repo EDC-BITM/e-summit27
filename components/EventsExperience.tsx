@@ -1,27 +1,153 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef } from "react";
-import { preload } from "react-dom";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import "@/app_styles/subpages.css";
 import "@/app_styles/events.css";
+import { TransitionLink } from "@/components/TransitionProvider";
 import { EventsStorm } from "@/components/events/EventsStorm";
-import { FIRST_PICTURE } from "@/components/events/pictures";
+import LiquidDrag, { type LiquidDragItem } from "@/components/events/LiquidDrag";
 import { registerFor } from "@/components/summit/register-link";
-import { initEventsStory } from "@/lib/events-story";
 
-/** Scrolls to the first event, to the same place where it snaps, without touching the address. */
-function backToLineUp() {
-  const first = document.getElementById("evx-ch-1");
-  if (!first) return;
-  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const block = getComputedStyle(first).scrollSnapAlign === "start" ? "start" : "center";
-  first.scrollIntoView({ behavior: calm ? "auto" : "smooth", block });
-  first.querySelector<HTMLElement>(".evx-cta")?.focus({ preventScroll: true });
+interface SummitEvent {
+  id: number;
+  kindLabel: string;
+  title: string;
+  day: string;
+  time: string;
+  venue: string;
+  page?: string;
+  photo: string;
+  modelUrl?: string;
+  brief: string;
+  background: string;
+  color: string;
+}
+
+const SUMMIT_EVENTS: SummitEvent[] = [
+  {
+    id: 1,
+    kindLabel: "Flagship",
+    title: "Build-a-thon",
+    day: "Day 1–3",
+    time: "5 Mar, 8:00 PM – 7 Mar, 8:00 AM",
+    venue: "Venue TBA",
+    page: "/buildathon",
+    photo: "/assets/images/events/objects/1-hourglass.webp",
+    brief: "36-hour product hackathon. Design, build, and demo live.",
+    background: "#f7dbe4",
+    color: "#240612",
+  },
+  {
+    id: 2,
+    kindLabel: "Flagship",
+    title: "Investor’s Summit",
+    day: "Day 2",
+    time: "6 Mar, 10:00 AM",
+    venue: "Seminar Hall 1",
+    page: "/investor-summit",
+    photo: "/assets/images/events/objects/2-fountain-pen.webp",
+    brief: "Pitch vetted startups to angels and VCs for seed funding.",
+    background: "#f5e2c4",
+    color: "#261808",
+  },
+  {
+    id: 3,
+    kindLabel: "Formal",
+    title: "Intelligent Investor",
+    day: "Day 3",
+    time: "7 Mar, 2:00 PM",
+    venue: "LH1",
+    photo: "/assets/images/events/objects/3-bull.webp",
+    brief: "Virtual trading simulation testing market insight and strategy.",
+    background: "#e85d88",
+    color: "#1f040e",
+  },
+  {
+    id: 4,
+    kindLabel: "Formal",
+    title: "B-Plan",
+    day: "Day 3",
+    time: "7 Mar, 10:00 AM",
+    venue: "Seminar Hall 1",
+    photo: "/assets/images/events/objects/4-building-crane.webp",
+    brief: "Turn bold ideas into sustainable, mentor-vetted business models.",
+    background: "#f2b8c9",
+    color: "#290714",
+  },
+  {
+    id: 5,
+    kindLabel: "Formal",
+    title: "Reverse Shark Tank",
+    day: "Day 3",
+    time: "7 Mar, 10:00 AM",
+    venue: "LH1",
+    photo: "/assets/images/events/objects/5-shark.webp",
+    brief: "High-intensity bidding where teams invest virtual capital.",
+    background: "#e00948",
+    color: "#fff7f9",
+  },
+  {
+    id: 6,
+    kindLabel: "Informal",
+    title: "UI/UX Arena",
+    day: "Day 3",
+    time: "7 Mar, 2:00 PM",
+    venue: "Classroom",
+    photo: "/assets/images/events/objects/6-computer.webp",
+    brief: "Design challenge with GDG Ranchi to craft intuitive experiences.",
+    background: "#f0c4dc",
+    color: "#27091b",
+  },
+  {
+    id: 7,
+    kindLabel: "Informal",
+    title: "Ad-Venture",
+    day: "Day 2",
+    time: "6 Mar, 3:00 PM",
+    venue: "LH2",
+    photo: "/assets/images/events/objects/7-film-camera.webp",
+    brief: "Build a brand identity and bring it to life in a video ad.",
+    background: "#ff5c8a",
+    color: "#1f030d",
+  },
+  {
+    id: 8,
+    kindLabel: "Informal",
+    title: "IPL Auction",
+    day: "Day 2",
+    time: "6 Mar, 2:00 PM",
+    venue: "LH1",
+    photo: "/assets/images/events/objects/8-cricket-stumps.webp",
+    brief: "Build the most balanced squad on a tight auction budget.",
+    background: "#d9487b",
+    color: "#fff5f8",
+  },
+];
+
+const LIQUID_ITEMS: LiquidDragItem[] = SUMMIT_EVENTS.map((ev) => ({
+  title: ev.title,
+  image: ev.photo,
+  modelUrl: ev.modelUrl,
+  background: ev.background,
+  color: ev.color,
+  imageScale: 1.12,
+  alt: `${ev.kindLabel} event — ${ev.day}, ${ev.time} at ${ev.venue}`,
+  brief: ev.brief,
+  kickerRight: ev.day,
+  schedule: ev.time,
+  venue: ev.venue,
+  ctaLabel: ev.page ? `Explore ${ev.title} →` : "COMING SOON!",
+}));
+
+function pad(n: number) {
+  return String(n).padStart(2, "0");
 }
 
 export function EventsExperience() {
-  FIRST_PICTURE.forEach(({ href, media }) => preload(href, { as: "image", type: "image/webp", media }));
   const rootRef = useRef<HTMLElement>(null);
+  const runwayRef = useRef<HTMLElement>(null);
+  const progressRef = useRef(0);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const openPage = useCallback(() => {
     const rootEl = rootRef.current;
@@ -29,15 +155,57 @@ export function EventsExperience() {
     rootEl.classList.add("is-open");
   }, []);
 
+  const scrollToEvent = useCallback((targetIndex: number) => {
+    const runway = runwayRef.current;
+    if (!runway) return;
+    const clamped = Math.max(0, Math.min(SUMMIT_EVENTS.length - 1, targetIndex));
+    const scrollable = runway.offsetHeight - window.innerHeight;
+    const runwayTop = runway.getBoundingClientRect().top + window.scrollY;
+    const ratio = SUMMIT_EVENTS.length > 1 ? clamped / (SUMMIT_EVENTS.length - 1) : 0;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({
+      top: runwayTop + scrollable * ratio,
+      behavior: calm ? "auto" : "smooth",
+    });
+  }, []);
+
+  const backToLineUp = useCallback(() => {
+    scrollToEvent(0);
+  }, [scrollToEvent]);
+
+  useEffect(() => {
+    const runway = runwayRef.current;
+    if (!runway) return;
+
+    const update = () => {
+      const rect = runway.getBoundingClientRect();
+      const scrollable = runway.offsetHeight - window.innerHeight;
+      if (scrollable <= 0) {
+        progressRef.current = 0;
+        return;
+      }
+      const raw = -rect.top / scrollable;
+      const clamped = Math.max(0, Math.min(1, raw));
+      progressRef.current = clamped * (SUMMIT_EVENTS.length - 1);
+    };
+
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
   useEffect(() => {
     const rootEl = rootRef.current;
-    const destroyStory = initEventsStory();
-
     return () => {
-      destroyStory();
       rootEl?.classList.remove("is-open");
     };
   }, []);
+
+  const currentEvent = SUMMIT_EVENTS[activeIndex] ?? SUMMIT_EVENTS[0];
 
   return (
     <main id="evx-root" ref={rootRef} className="evx">
@@ -46,7 +214,6 @@ export function EventsExperience() {
 
       <section id="evx-top" className="evx-hero">
         <div className="evx-hero-inner">
-          <div className="evx-eyebrow">E-Summit 2027</div>
           <h1 className="evx-h1">
             Events<span className="evx-dot">.</span>
           </h1>
@@ -58,7 +225,7 @@ export function EventsExperience() {
               Explore the events &darr;
             </a>
             <span className="evx-hero-stat">
-              <strong id="evx-hero-count">8</strong> events &middot; 2 flagship
+              <strong id="evx-hero-count">8</strong> events &middot; <strong>2</strong> flagship
             </span>
           </div>
         </div>
@@ -66,89 +233,55 @@ export function EventsExperience() {
 
       <section
         id="evx-events"
-        className="evx-events"
-        aria-labelledby="evx-lineup-heading"
+        ref={runwayRef}
+        className="evx-liquid-runway"
+        aria-label="Events showcase"
+        style={{ "--evx-slides": SUMMIT_EVENTS.length } as React.CSSProperties}
       >
-        <div className="evx-wrap">
-          <div className="evx-heading">
-            <div className="evx-eyebrow">The line-up</div>
-            <h2 id="evx-lineup-heading" className="evx-h2">
-              8 events, one story.
-            </h2>
-            <p className="evx-tentative">
-              5&ndash;7 March 2027 &middot; Tentative schedule, timings may change.
-            </p>
-          </div>
+        <div className="evx-liquid-stage">
+          <LiquidDrag
+            items={LIQUID_ITEMS}
+            progressRef={progressRef}
+            onIndexChange={setActiveIndex}
+            onStepRequest={(step) => scrollToEvent(activeIndex + step)}
+            draggable={false}
+            keyboard
+            showArrows
+            loop={false}
+            distortion={1}
+            dispersion={1}
+            shine={1}
+            titleSize={0.95}
+            imageSize={0.92}
+            rotateImages={false}
+            fontFamily="Clash Display, Arial, sans-serif"
+            fontWeight={700}
+            maxDpr={2}
+            ariaLabel="E-Summit 2027 events"
+          />
 
-          <div className="evx-story">
-            <aside className="evx-pin" aria-label="Active event progress">
-              <div id="evx-pin-cat" className="evx-pin-cat">
-                <span id="evx-pin-dot" className="evx-pin-dot" />
-                <span id="evx-pin-cat-text">Flagship events</span>
+          {currentEvent.page && (
+            <div className="evx-liquid-hud">
+              <div className="evx-liquid-hud-center">
+                <TransitionLink href={currentEvent.page} className="evx-cta evx-cta--hitbox">
+                  Explore {currentEvent.title} &rarr;
+                </TransitionLink>
               </div>
-              <div className="evx-pin-num">
-                <span
-                  id="evx-odo"
-                  className="evx-odo"
-                  role="img"
-                  aria-label="Event 01 of 08"
-                >
-                  <span className="evx-odo-col">
-                    <span id="evx-odo-tens" className="evx-odo-strip">
-                      <span>0</span>
-                      <span>1</span>
-                      <span>2</span>
-                      <span>3</span>
-                      <span>4</span>
-                      <span>5</span>
-                      <span>6</span>
-                      <span>7</span>
-                      <span>8</span>
-                      <span>9</span>
-                    </span>
-                  </span>
-                  <span className="evx-odo-col">
-                    <span id="evx-odo-ones" className="evx-odo-strip">
-                      <span>0</span>
-                      <span>1</span>
-                      <span>2</span>
-                      <span>3</span>
-                      <span>4</span>
-                      <span>5</span>
-                      <span>6</span>
-                      <span>7</span>
-                      <span>8</span>
-                      <span>9</span>
-                    </span>
-                  </span>
-                </span>
-                <span id="evx-pin-of" className="evx-pin-of">
-                  / 08
-                </span>
-              </div>
-              <div className="evx-prog" aria-hidden="true">
-                <span id="evx-prog-fill" className="evx-prog-fill" />
-              </div>
-              <div className="evx-pin-foot">
-                <span>
-                  Next: <strong id="evx-next-title">02 Investor&rsquo;s Summit</strong> &darr;
-                </span>
-                <span className="evx-pin-jumps">
-                  <a href="#evx-group-flagship">
-                    Flagship
-                  </a>
-                  <a href="#evx-group-formal">
-                    Formal
-                  </a>
-                  <a href="#evx-group-informal">
-                    Informal
-                  </a>
-                </span>
-              </div>
-            </aside>
+            </div>
+          )}
 
-            <div id="evx-chapters" />
-          </div>
+          <nav className="evx-liquid-dots" aria-label="Jump to event">
+            {SUMMIT_EVENTS.map((ev, i) => (
+              <button
+                key={ev.id}
+                type="button"
+                className={`evx-liquid-dot${i === activeIndex ? " is-active" : ""}`}
+                aria-label={`${pad(i + 1)} ${ev.title}`}
+                aria-current={i === activeIndex ? "step" : undefined}
+                onClick={() => scrollToEvent(i)}
+              />
+            ))}
+          </nav>
         </div>
       </section>
 

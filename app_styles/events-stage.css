@@ -137,25 +137,60 @@
   color: var(--evx-pink);
 }
 
-/* ---------- Outline pill buttons ---------- */
+/* ---------- Glass buttons (matched to Investor Summit hero CTA) ---------- */
 .events-root .evx .evx-cta {
-  background: transparent;
-  color: var(--evx-text);
-  letter-spacing: -0.01em;
-  box-shadow: inset 0 0 0 1px rgba(247, 245, 241, 0.42);
+  min-height: 48px;
+  padding: 12px 32px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.01) 100%
+  );
+  backdrop-filter: blur(8px) saturate(135%);
+  -webkit-backdrop-filter: blur(8px) saturate(135%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 12px 28px rgba(0, 0, 0, 0.36);
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 
 .events-root .evx .evx-cta:hover {
-  background: var(--evx-wine);
-  color: var(--evx-text);
-  box-shadow: inset 0 0 0 1px var(--evx-pink);
+  transform: translateY(-2px);
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.44);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.1) 0%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.34),
+    0 16px 34px rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(224, 9, 72, 0.22);
 }
 
 .events-root .evx .evx-cta--soon,
 .events-root .evx .evx-cta--soon:hover {
+  transform: none;
   background: transparent;
   color: var(--evx-muted);
-  box-shadow: inset 0 0 0 1px var(--evx-line);
+  border-color: var(--evx-line);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 /* ---------- Pinned panel ---------- */
@@ -440,7 +475,6 @@
 /* ---------- The Back to the line-up button looks exactly like the links ---------- */
 .events-root .evx button.evx-cta {
   appearance: none;
-  border: 0;
   font-family: inherit;
   line-height: inherit;
   cursor: pointer;
@@ -528,12 +562,14 @@
 }
 
 .events-root .evx-close .evx-cta--main {
+  border-color: transparent;
   background: var(--evx-text);
   color: var(--evx-ground);
   box-shadow: none;
 }
 
 .events-root .evx-close .evx-cta--main:hover {
+  border-color: transparent;
   background: var(--evx-pink);
   color: var(--evx-ground);
   box-shadow: none;
@@ -692,4 +728,250 @@
   .events-root .evx-art-glow,
   .events-root .evx-art.is-lit .evx-art-glow,
   .events-root .evx-art-tilt { transition: none; }
+}
+
+/* ---------- Vertical scroll-pinned LiquidDrag runway ---------- */
+.events-root .evx-hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+}
+
+.events-root .evx-hero::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 100vw;
+  transform: translateX(-50%);
+  height: clamp(96px, 16svh, 180px);
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgba(6, 5, 7, 0) 0%, var(--evx-ground) 100%);
+}
+
+.events-root .evx-liquid-runway {
+  position: relative;
+  height: calc(100svh + (var(--evx-slides, 8) - 1) * 85svh);
+  scroll-margin-top: 0;
+}
+
+.events-root .evx-liquid-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: var(--evx-ground);
+}
+
+body:has(.events-root) .site-mast.is-scrolled {
+  background: transparent;
+}
+
+.events-root .evx-liquid-hud {
+  position: absolute;
+  left: clamp(20px, 4vw, 56px);
+  right: clamp(20px, 4vw, 56px);
+  bottom: clamp(20px, 4svh, 42px);
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 24px;
+  pointer-events: none;
+}
+
+.events-root .evx-liquid-hud-left {
+  max-width: 620px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(6, 5, 7, 0.68);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+  pointer-events: auto;
+}
+
+.events-root .evx-liquid-hud-right,
+.events-root .evx-liquid-hud-center {
+  flex-shrink: 0;
+  pointer-events: auto;
+}
+
+.events-root .evx-liquid-hud-right .evx-cta--hitbox,
+.events-root .evx-liquid-hud-center .evx-cta--hitbox {
+  opacity: 0;
+  margin-top: 0;
+}
+
+.events-root .evx-liquid-hud-center .evx-cta--soon {
+  cursor: default;
+}
+
+.events-root .evx-liquid-hud-right .evx-cta--hitbox:focus-visible,
+.events-root .evx-liquid-hud-center .evx-cta--hitbox:focus-visible {
+  opacity: 1;
+}
+
+.events-root .evx-liquid-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 0;
+  font-family: var(--evx-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--evx-muted);
+}
+
+.events-root .evx-liquid-index {
+  color: var(--evx-text);
+  font-weight: 600;
+}
+
+.events-root .evx-liquid-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(224, 9, 72, 0.5);
+  background: rgba(224, 9, 72, 0.14);
+  color: #f7f5f1;
+}
+
+.events-root .evx-liquid-desc {
+  margin: 0;
+  font-size: clamp(13px, 1.35vw, 15px);
+  line-height: 1.5;
+  color: rgba(247, 245, 241, 0.88);
+}
+
+.events-root .evx-liquid-dots {
+  position: absolute;
+  left: clamp(14px, 2vw, 28px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.events-root .evx-liquid-dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(16, 12, 20, 0.28);
+  cursor: pointer;
+  transition: height 0.25s ease, background 0.25s ease;
+}
+
+.events-root .evx-liquid-dot:hover {
+  background: rgba(16, 12, 20, 0.6);
+}
+
+.events-root .evx-liquid-dot.is-active {
+  height: 24px;
+  background: var(--evx-pink);
+}
+
+.events-root .evx-liquid-side {
+  position: absolute;
+  top: 56%;
+  transform: translateY(-50%);
+  z-index: 3;
+  max-width: clamp(190px, 21vw, 270px);
+  pointer-events: none;
+  transition: color 0.25s ease;
+}
+
+.events-root .evx-liquid-side--left {
+  left: clamp(48px, 5.5vw, 96px);
+  text-align: left;
+}
+
+.events-root .evx-liquid-side--right {
+  right: clamp(72px, 8vw, 128px);
+  text-align: right;
+}
+
+.events-root .evx-liquid-side-kicker {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--evx-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.68;
+}
+
+.events-root .evx-liquid-side-brief,
+.events-root .evx-liquid-side-schedule {
+  margin: 0;
+  font-size: clamp(14px, 1.35vw, 17px);
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+}
+
+.events-root .evx-liquid-side-venue {
+  margin: 4px 0 0;
+  font-size: clamp(12px, 1.1vw, 14px);
+  font-weight: 500;
+  opacity: 0.78;
+}
+
+@media (max-width: 860px) {
+  .events-root .evx-liquid-side {
+    position: static;
+    transform: none;
+    max-width: none;
+    text-align: left;
+  }
+
+  .events-root .evx-liquid-side--left {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 116px;
+  }
+
+  .events-root .evx-liquid-side--right {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 78px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: baseline;
+  }
+
+  .events-root .evx-liquid-side--right .evx-liquid-side-kicker {
+    margin-bottom: 0;
+  }
+
+  .events-root .evx-liquid-side--right .evx-liquid-side-venue {
+    margin-top: 0;
+  }
+
+  .events-root .evx-liquid-hud {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .events-root .evx-liquid-hud-right .evx-cta,
+  .events-root .evx-liquid-hud-center .evx-cta {
+    width: auto;
+  }
+
+  .events-root .evx-liquid-dots {
+    display: none;
+  }
 }
