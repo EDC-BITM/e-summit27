@@ -1,0 +1,695 @@
+/* E-Summit 2027 — Events page look: near-black, warm white, one hot-pink accent.
+   Sits on top of events.css, which still owns all layout, scrolling and snapping.
+   Every rule starts with ".events-root" so it wins whatever order the files load in.
+   Avoid adding sizes, margins or scroll-* properties here: they would move the snap points. */
+
+/* ---------- Every colour of the page, also those of the grains (read by components/events/grain/palette.ts) ---------- */
+.events-root,
+.events-root .evx {
+  /* The page */
+  --evx-ground: #060507;
+  --evx-text: #f7f5f1;
+  --evx-muted: #bdb9bf;
+  --evx-line: rgba(247, 245, 241, 0.16);
+  --evx-wine: #4a0626;
+  /* Small accents only: the full stop, the progress bar, the active link and hover */
+  --evx-pink: #ff397b;
+  /* Labels of the formal events */
+  --evx-rose: #cf93ab;
+
+  /* The ribbons */
+  --evx-ribbon-shade: #240613;
+  --evx-ribbon-mid: #882148;
+  --evx-ribbon-lit: #cb4076;
+  /* The opening word: a little lighter, to be read */
+  --evx-word-shade: #3a0a1e;
+  --evx-word-mid: #b03667;
+  --evx-word-lit: #d57f9d;
+  /* The closing line: the deeper magenta of the objects */
+  --evx-line-shade: #33071b;
+  --evx-line-mid: #a02a59;
+  --evx-line-lit: #cf4b82;
+  /* The light in the background */
+  --evx-glow: #4a0626;
+}
+
+.subpage-root.events-root {
+  background: var(--evx-ground);
+}
+
+.events-root .evx {
+  --evx-sans: var(--site-font);
+  --evx-mono: var(--site-font);
+
+  /* Tokens that events.css already reads */
+  --evx-crimson: var(--evx-pink);
+  --evx-magenta-red: var(--evx-rose);
+  --evx-coral: var(--evx-rose);
+  --evx-vibrant: var(--evx-pink);
+  --evx-magenta: var(--evx-pink);
+  --evx-plum: var(--evx-line);
+  --evx-dark-crimson: var(--evx-wine);
+  --evx-dusty-rose: var(--evx-wine);
+  --evx-silver: var(--evx-text);
+  --evx-olive: var(--evx-muted);
+
+  font-family: var(--evx-sans);
+}
+
+.events-root .evx :focus-visible {
+  outline: 2px solid var(--evx-pink);
+  outline-offset: 4px;
+}
+
+/* ---------- Type ---------- */
+.events-root .evx-h1,
+.events-root .evx-h2,
+.events-root .evx-group-title,
+.events-root .evx-ch-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--evx-text);
+}
+
+.events-root .evx-quote {
+  font-family: var(--evx-sans);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--evx-muted);
+}
+
+.events-root .evx-ch-desc {
+  max-width: 540px;
+  letter-spacing: 0.01em;
+  color: var(--evx-text);
+}
+
+.events-root .evx-eyebrow,
+.events-root .evx-hero-stat,
+.events-root .evx-pin-cat,
+.events-root .evx-pin-of,
+.events-root .evx-pin-jumps,
+.events-root .evx-group-count,
+.events-root .evx-ch-meta,
+.events-root .evx-badge {
+  font-family: var(--evx-mono);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.events-root .evx-eyebrow,
+.events-root .evx-pin-of {
+  color: var(--evx-muted);
+}
+
+.events-root .evx-hero-stat,
+.events-root .evx-pin-jumps,
+.events-root .evx-group-count {
+  font-size: 12px;
+}
+
+.events-root .evx-hero-stat strong {
+  font-family: var(--evx-sans);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--evx-text);
+}
+
+.events-root .evx-ch-when {
+  letter-spacing: 0;
+}
+
+/* ---------- Cursor light: a trace of wine instead of a red glow ---------- */
+.events-root .evx-glow {
+  background: radial-gradient(circle, rgba(168, 58, 112, 0.05), rgba(168, 58, 112, 0) 65%);
+}
+
+/* ---------- Links ----------
+   subpages.css (shared) colours ".subpage-root a" gold with the same strength as events.css's ".evx a",
+   so whichever file loads last wins. This is stronger than both, for visited links too. */
+.events-root .evx a {
+  color: var(--evx-text);
+}
+
+.events-root .evx a:hover {
+  color: var(--evx-pink);
+}
+
+/* ---------- Outline pill buttons ---------- */
+.events-root .evx .evx-cta {
+  background: transparent;
+  color: var(--evx-text);
+  letter-spacing: -0.01em;
+  box-shadow: inset 0 0 0 1px rgba(247, 245, 241, 0.42);
+}
+
+.events-root .evx .evx-cta:hover {
+  background: var(--evx-wine);
+  color: var(--evx-text);
+  box-shadow: inset 0 0 0 1px var(--evx-pink);
+}
+
+.events-root .evx .evx-cta--soon,
+.events-root .evx .evx-cta--soon:hover {
+  background: transparent;
+  color: var(--evx-muted);
+  box-shadow: inset 0 0 0 1px var(--evx-line);
+}
+
+/* ---------- Pinned panel ---------- */
+.events-root .evx-pin-dot {
+  /* events-story.ts sets a glow inline */
+  box-shadow: none !important;
+}
+
+.events-root .evx-odo {
+  font-family: var(--evx-sans);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--evx-text);
+  text-shadow: none;
+}
+
+.events-root .evx-prog {
+  border-radius: 0;
+  background: linear-gradient(var(--evx-line), var(--evx-line)) center / 100% 1px no-repeat;
+}
+
+.events-root .evx-prog-fill {
+  border-radius: 0;
+  background: var(--evx-pink);
+  box-shadow: none;
+}
+
+/* Low windows: a tighter panel, so that the object below it keeps its size. The panel is shorter than
+   the column beside it, so this never changes the page's height or its snap points. */
+@media (min-width: 861px) and (max-height: 700px) {
+  .events-root .evx-pin { top: 84px; }
+  .events-root .evx-pin-num { margin-top: 8px; }
+  .events-root .evx-odo { font-size: 104px; }
+  .events-root .evx-prog { margin-top: 12px; }
+  .events-root .evx-pin-foot { margin-top: 10px; row-gap: 6px; }
+}
+
+/* Low windows: the photo gives way, so that a whole event fits between the site's header and the window's
+   bottom, and an event snaps to the middle of that space instead of the middle of the window. */
+@media (min-width: 861px) and (max-height: 800px) {
+  .events-root .evx-ch { scroll-margin-top: calc(var(--site-header-h) + 64px); }
+  .events-root .evx-ch .evx-ch-photo { max-height: max(180px, calc(100vh - var(--site-header-h) - 330px)); }
+}
+
+/* ---------- Event chapters ---------- */
+.events-root .evx-group {
+  border-bottom-color: var(--evx-line);
+}
+
+.events-root .evx-ch-photo,
+.events-root .evx-ch--flagship .evx-ch-photo {
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.events-root .evx-ch-photo {
+  border-color: var(--evx-line);
+}
+
+.events-root .evx-ch--flagship .evx-ch-photo {
+  border: 1px solid rgba(247, 245, 241, 0.55);
+  background: var(--evx-ground);
+  animation: none;
+}
+
+/* One grade for all eight photos: calmer colour, then a wine tint over the top.
+   The active photo keeps more of its own colour. */
+.events-root .evx-ch-img {
+  filter: saturate(0.4) brightness(0.86);
+  transition: filter 0.8s;
+}
+
+.events-root .evx-ch.is-on .evx-ch-img {
+  filter: saturate(0.66) brightness(1.1);
+}
+
+/* This photo is much darker than the others, and an object must not outshine its photo. */
+.events-root #evx-ch-3.is-on .evx-ch-img {
+  filter: saturate(0.66) brightness(1.7);
+}
+
+.events-root .evx-ch-photo::after {
+  background: #3a1a25;
+  opacity: 0.7;
+}
+
+.events-root .evx-ch.is-on .evx-ch-photo::after {
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-root .evx-ch-img {
+    transition: none;
+  }
+}
+
+.events-root .evx-badge,
+.events-root .evx-ch--flagship .evx-badge {
+  background: var(--evx-ground);
+  color: var(--evx-kind);
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .events-root .evx-ch-photo-wrap:hover .evx-ch-photo {
+    box-shadow: none;
+  }
+}
+
+/* ---------- Grain storm: behind the hero, out of the page's flow ---------- */
+.events-root .evx > .evx-storm.evx-storm,
+.events-root > .evx-storm {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 100vh;
+  pointer-events: none;
+}
+
+.events-root .evx-storm canvas {
+  display: block;
+  width: 100%;
+  height: 100vh;
+}
+
+/* The canvas stays with the window all the way down, so the grains can run from the hero to the panel. */
+.events-root .evx > .evx-storm.evx-storm[data-at="page"] {
+  bottom: 0;
+  height: auto;
+}
+
+.events-root .evx-storm[data-at="page"] canvas {
+  position: sticky;
+  top: 0;
+}
+
+/* Hidden while it compiles, then in at once: the haze below it is the same light. */
+.events-root .evx .evx-storm canvas {
+  opacity: 0;
+  transition: opacity 0.1s linear;
+}
+
+.events-root .evx .evx-storm[data-ready] canvas {
+  opacity: 1;
+}
+
+.events-root .evx .evx-storm::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(70% 86% at 56% 46%, rgba(74, 6, 38, 0.8), rgba(74, 6, 38, 0.34) 45%, rgba(74, 6, 38, 0.08) 78%, rgba(74, 6, 38, 0) 100%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.events-root .evx .evx-storm[data-haze]::before {
+  opacity: 1;
+  transition: none;
+}
+
+/* ---------- The title comes up whole once the wind has cleared its place; the rest follows close behind ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .events-root .evx.is-open .evx-h1 {
+    animation: evx-title-up 0.46s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .events-root .evx.is-open .evx-hero .evx-eyebrow {
+    animation: evx-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+
+  .events-root .evx.is-open .evx-quote,
+  .events-root .evx.is-open .evx-hero-row,
+  .events-root .evx.is-open .evx-heading,
+  .events-root .evx.is-open .evx-pin,
+  .events-root .evx.is-open #evx-chapters {
+    animation-duration: 0.6s;
+  }
+
+  .events-root .evx.is-open .evx-quote { animation-delay: 0.1s; }
+  .events-root .evx.is-open .evx-hero-row { animation-delay: 0.16s; }
+  .events-root .evx.is-open .evx-heading { animation-delay: 0.22s; }
+  .events-root .evx.is-open .evx-pin { animation-delay: 0.27s; }
+  .events-root .evx.is-open #evx-chapters { animation-delay: 0.32s; }
+}
+
+/* The clip moves against the slide, so the title rises out of a fixed line. */
+@keyframes evx-title-up {
+  from { transform: translateY(112%); clip-path: inset(-12% -6% 108% -6%); }
+  to { transform: none; clip-path: inset(-12% -6% -4% -6%); }
+}
+
+/* ---------- Phones ---------- */
+.events-root .evx-strip {
+  display: none;
+  pointer-events: none;
+}
+
+@media (max-width: 860px) {
+  .events-root .evx-pin {
+    --strip-h: 48px;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px 24px;
+    height: calc(var(--site-header-h) + var(--strip-h));
+    box-sizing: border-box;
+    padding: var(--site-header-h) 20px 0;
+    background: var(--evx-ground);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: 0;
+  }
+
+  .events-root .evx-pin-cat { font-size: 11px; gap: 8px; white-space: nowrap; }
+  .events-root .evx-pin-dot { width: 6px; height: 6px; }
+  .events-root .evx-pin-foot { margin: 0; flex-wrap: nowrap; align-items: center; font-size: 12px; white-space: nowrap; }
+  .events-root .evx-pin-jumps { flex: none; flex-wrap: nowrap; gap: 0 14px; font-size: 11px; letter-spacing: 0; }
+  .events-root .evx-pin-jumps a { display: inline-flex; align-items: center; min-height: 44px; }
+
+  .events-root .evx-prog {
+    position: absolute;
+    inset: auto 0 0;
+    margin: 0;
+    height: 2px;
+  }
+
+  /* An event starts right below the strip. */
+  .events-root .evx-group,
+  .events-root .evx-ch {
+    scroll-margin-top: calc(var(--site-header-h) + var(--below, 48px) + 16px);
+    scroll-snap-align: start;
+  }
+
+  /* One strong swipe goes on by one event, not by two. */
+  .events-root .evx-ch { scroll-snap-stop: always; }
+
+  .events-root .evx-ch-photo-wrap { margin-top: 16px; }
+  .events-root .evx-ch-desc { margin-top: 14px; }
+}
+
+/* The compact strip: number on the left, object on the right. A phone on its side is too low for it.
+   svh does not change when the browser's bar comes and goes. */
+@media (max-width: 860px) and (min-height: 480px) {
+  .events-root .evx-story { --below: clamp(142px, 21svh, 196px); }
+
+  .events-root .evx-pin {
+    --strip-h: var(--below);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    gap: 0;
+    padding: calc(var(--site-header-h)) 40% 0 20px;
+  }
+
+  /* The photo gives way on small phones, so that an event and its button fit below the strip. */
+  .events-root .evx-ch .evx-ch-photo { max-height: max(140px, calc(100svh - var(--site-header-h) - var(--below) - 364px)); }
+
+  .events-root .evx-pin > * { position: relative; }
+  .events-root .evx-pin-cat { margin-top: 8px; line-height: 14px; }
+  .events-root .evx-pin-num { display: flex; margin-top: 4px; gap: 8px; }
+  .events-root .evx-odo { font-size: clamp(50px, 7.4svh, 68px); }
+  .events-root .evx-pin-of { font-size: 12px; }
+  .events-root .evx-pin-foot { display: block; align-self: end; }
+  .events-root .evx-pin-foot > span:first-child { display: block; overflow: hidden; text-overflow: ellipsis; line-height: 16px; }
+  .events-root .evx-pin-jumps { display: flex; gap: 0 clamp(8px, 2.6vw, 14px); }
+
+  .events-root .evx-pin > .evx-prog { position: absolute; }
+
+  .events-root .evx-pin > .evx-strip:not([hidden]) {
+    position: absolute;
+    display: block;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/* ---------- The Back to the line-up button looks exactly like the links ---------- */
+.events-root .evx button.evx-cta {
+  appearance: none;
+  border: 0;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+/* ---------- The panel's number, progress and links go together with the last object ---------- */
+.events-root .evx-pin > :not(.evx-strip) {
+  opacity: calc(1 - var(--evx-left, 0));
+}
+
+.events-root .evx[data-left] .evx-pin > :not(.evx-strip) {
+  visibility: hidden;
+}
+
+/* ---------- The closing line. It stays in place while it is spelled in grains, read, and turned into plain text ---------- */
+.events-root .evx-close {
+  height: 180svh;
+  min-height: 420px;
+}
+
+.events-root .evx-close-in {
+  position: sticky;
+  top: 0;
+  height: 88svh;
+  min-height: 380px;
+  box-sizing: border-box;
+  padding: var(--site-header-h) 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+/* The same light without the grains: for reduced motion, low windows and browsers without WebGL. */
+.events-root .evx-close-in::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(min(78vw, 110svh) 54svh at 50% 46%, rgba(74, 6, 38, 0.6), rgba(74, 6, 38, 0.24) 48%, rgba(74, 6, 38, 0.05) 80%, rgba(74, 6, 38, 0) 100%);
+  transition: opacity 0.4s ease;
+}
+
+.events-root .evx-storm[data-line] ~ .evx-close .evx-close-in::before {
+  opacity: 0;
+}
+
+.events-root .evx .evx-storm[data-plain]::before {
+  background: radial-gradient(70% 76% at 84% 44%, rgba(74, 6, 38, 0.55), rgba(74, 6, 38, 0.22) 50%, rgba(74, 6, 38, 0.05) 80%, rgba(74, 6, 38, 0) 100%);
+  opacity: 1;
+}
+
+.events-root .evx-close-line {
+  margin: 0;
+  font-size: min(6.2vw, 136px);
+  font-weight: 900;
+  font-kerning: none;
+  line-height: 1;
+  letter-spacing: 0;
+  white-space: nowrap;
+  color: var(--evx-text);
+}
+
+.events-root .evx-close-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin-top: clamp(36px, 7svh, 72px);
+}
+
+.events-root .evx-close .evx-cta {
+  margin-top: 0;
+}
+
+/* The buttons come with the plain text. The keyboard can always reach them. */
+.events-root .evx-close-row {
+  transition: opacity 0.4s ease;
+}
+
+.events-root .evx-storm[data-line] ~ .evx-close:not([data-said]) .evx-close-row:not(:focus-within) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.events-root .evx-close .evx-cta--main {
+  background: var(--evx-text);
+  color: var(--evx-ground);
+  box-shadow: none;
+}
+
+.events-root .evx-close .evx-cta--main:hover {
+  background: var(--evx-pink);
+  color: var(--evx-ground);
+  box-shadow: none;
+}
+
+/* Phones: two lines, and buttons as wide as a thumb likes them. */
+@media (max-width: 860px) {
+  .events-root .evx-close-line { font-size: min(12vw, 100px); }
+  .events-root .evx-close-line span { display: block; }
+  .events-root .evx-close-row { width: min(100%, 340px); }
+  .events-root .evx-close-row .evx-cta { flex: 1 1 100%; }
+}
+
+/* A phone on its side: no objects, and everything a size smaller, so that an event can still be read. */
+@media (max-height: 479px) {
+  .events-root .evx-close { height: 104svh; }
+  .events-root .evx-ch { scroll-snap-align: start; }
+  .events-root .evx-ch .evx-ch-photo { max-height: 42svh; }
+  .events-root .evx-close-line { font-size: min(6.2vw, 15svh); }
+  .events-root .evx-close-line span { display: inline; }
+  .events-root .evx-close-row { width: auto; margin-top: 28px; }
+  .events-root .evx-close-row .evx-cta { flex: none; }
+}
+
+@media (min-width: 861px) and (max-height: 479px) {
+  .events-root .evx-ch { scroll-margin-top: calc(var(--site-header-h) + 14px); }
+}
+
+/* Without motion the last object simply fades, and the line is plain text from the start. */
+@media (prefers-reduced-motion: reduce) {
+  .events-root .evx-close { height: 100svh; }
+  .events-root .evx-strip { opacity: calc(1 - var(--evx-left, 0)); transition: none; }
+}
+
+/* Number, progress bar and links go together with the last object, in the same time. */
+.events-root .evx .evx-pin > :not(.evx-strip) {
+  transition: opacity 0.3s ease, color 0.5s;
+}
+
+.events-root .evx[data-left] .evx-pin > :not(.evx-strip) {
+  transition: opacity 0.18s linear, color 0.5s, visibility 0s 0.18s;
+}
+
+.events-root .evx .evx-storm[data-line] ~ .evx-close:not([data-said]) .evx-close-row {
+  transition-duration: 0.15s;
+}
+
+/* What has been read goes out of sight before it reaches the menu's text. The cover takes up no room,
+   lies over the events' column only, and is there only while events are under the menu. */
+@media (min-width: 861px) {
+  .events-root #evx-chapters::before {
+    content: "";
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    height: calc(var(--site-header-h) + 8px);
+    margin: calc(-8px - var(--site-header-h)) -8px 0;
+    background: linear-gradient(var(--evx-ground) calc(100% - 14px), rgba(6, 5, 7, 0));
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .events-root .evx[data-under] #evx-chapters::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-root .evx .evx-pin > :not(.evx-strip),
+  .events-root .evx[data-left] .evx-pin > :not(.evx-strip) { transition: none; }
+}
+
+/* ---------- The objects as finished images (components/events/pictures.ts) ---------- */
+/* While they are on screen the grains rest, and their canvas is not there at all. */
+.events-root .evx-storm[data-asleep] canvas {
+  visibility: hidden;
+}
+
+/* Phones: the strip's piece of the page's picture stays behind the object. */
+.events-root .evx-pin > .evx-strip {
+  z-index: -2;
+}
+
+/* It lies over the panel's free space and takes up no room. Its own code fades it, together with the text. */
+.events-root .evx .evx-pin > .evx-art.evx-art.evx-art {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+  pointer-events: none;
+}
+
+.events-root .evx-art[hidden] {
+  display: none;
+}
+
+.events-root .evx-art > * {
+  position: absolute;
+}
+
+.events-root .evx-art-glow {
+  opacity: 0;
+  transition: opacity 0.18s linear;
+}
+
+.events-root .evx-art.is-lit .evx-art-glow {
+  opacity: 1;
+  transition-duration: 0.5s;
+}
+
+.events-root .evx-art-box {
+  opacity: 0;
+  perspective: 1200px;
+}
+
+.events-root .evx-art-float,
+.events-root .evx-art-tilt,
+.events-root .evx-art-tilt img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.events-root .evx-art-float {
+  transform-style: preserve-3d;
+  animation: evx-float 8s ease-in-out infinite paused;
+}
+
+.events-root .evx-art.is-in .evx-art-float {
+  animation-play-state: running;
+}
+
+.events-root .evx-art-tilt {
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.events-root .evx-art-tilt img {
+  max-width: none;
+  visibility: hidden;
+}
+
+.events-root .evx-art-tilt img.is-shown {
+  visibility: inherit;
+}
+
+@keyframes evx-float {
+  50% { transform: translateY(-4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .events-root .evx-art-float { animation: none; }
+  .events-root .evx-art-glow,
+  .events-root .evx-art.is-lit .evx-art-glow,
+  .events-root .evx-art-tilt { transition: none; }
+}

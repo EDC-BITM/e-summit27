@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { TransitionLink } from "@/components/TransitionProvider";
 import { notFound, site } from "@/lib/content";
 import { NightScene } from "@/components/ui/NightScene";
 
@@ -26,12 +26,12 @@ export default function NotFound() {
         </h1>
         <p className="mx-auto mt-6 max-w-[460px] text-[17px] leading-[1.45] font-semibold text-cream">{notFound.blurb}</p>
         <div className="mt-9 flex flex-wrap justify-center gap-5">
-          <Link href="/" className="btn btn-yellow" style={{ ["--btn-shadow" as string]: "var(--color-pink)" }}>
+          <TransitionLink href="/" className="btn btn-yellow" style={{ ["--btn-shadow" as string]: "var(--color-pink)" }}>
             <span>{notFound.primary}</span>
-          </Link>
-          <Link href="/#map" className="btn btn-cream" style={{ ["--btn-shadow" as string]: "var(--color-pink)" }}>
+          </TransitionLink>
+          <TransitionLink href="/#map" className="btn btn-cream" style={{ ["--btn-shadow" as string]: "var(--color-pink)" }}>
             <span>{notFound.secondary}</span>
-          </Link>
+          </TransitionLink>
         </div>
       </div>
     </main>

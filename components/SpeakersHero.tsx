@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { afterPageReveal } from "@/lib/curved-wipe";
 import dynamic from "next/dynamic";
 import { site } from "@/lib/content";
 import { pad, useCountdown } from "@/lib/useCountdown";
@@ -23,10 +24,6 @@ function WebglFallbackStage() {
     <div className="relative z-10 mx-auto flex w-full max-w-5xl flex-col items-center px-4 text-center">
       <p
         className="text-balance text-[clamp(2.5rem,7.2vw,5.5rem)] leading-[0.94] font-extrabold tracking-[0.03em] text-white"
-        style={{
-          fontFamily: "var(--font-saira-condensed), 'Saira Condensed', sans-serif",
-          fontWeight: 800,
-        }}
       >
         WHO&apos;S TAKING THE STAGE?
       </p>
@@ -40,7 +37,6 @@ function WebglFallbackStage() {
             <div className="flex min-w-[3.4rem] flex-col items-center sm:min-w-[4.75rem]">
               <span
                 className="text-[clamp(1.6rem,5vw,3.2rem)] leading-none font-bold text-white tabular-nums"
-                style={{ fontFamily: "var(--font-orbitron), 'Orbitron', monospace", fontWeight: 700 }}
               >
                 {u.value}
               </span>
@@ -60,6 +56,8 @@ function WebglFallbackStage() {
 }
 
 export function SpeakersHero({ onHeroReady }: { onHeroReady?: () => void }) {
+  const [mountStage, setMountStage] = useState(false);
+  useEffect(() => afterPageReveal(() => setMountStage(true)), []);
   const [stageReady, setStageReady] = useState(false);
   const [useFallback, setUseFallback] = useState(false);
 
@@ -84,22 +82,24 @@ export function SpeakersHero({ onHeroReady }: { onHeroReady?: () => void }) {
         Who&apos;s Taking the Stage?
       </h1>
 
-      {/* Stage-first reveal: stays pure black until the GLB stage + 3D text + LED screen render */}
+      {/* Show the countdown during the wipe and while the 3D stage loads. */}
+      <div
+        aria-hidden={stageReady && !useFallback}
+        className={`transition-opacity duration-700 motion-reduce:transition-none ${stageReady && !useFallback ? "opacity-0" : "opacity-100"}`}
+      >
+        <WebglFallbackStage />
+      </div>
       <div
         className={`absolute inset-0 transition-opacity duration-700 ease-out motion-reduce:transition-none ${
-          stageReady ? "opacity-100" : "opacity-0"
+          stageReady && !useFallback ? "opacity-100" : "opacity-0"
         }`}
       >
         {/* Layer 1 (z-0): Full-screen GLB auditorium, 3D Text3D heading, and LED screen countdown */}
-        {!useFallback ? (
+        {mountStage && !useFallback && (
           <SpeakersStage3D
             onStageReady={handleStageReady}
             onWebglFallback={handleWebglFallback}
           />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#07020a]">
-            <WebglFallbackStage />
-          </div>
         )}
 
         {/* Layer 2 (z-[1]): Subtle dark auditorium perimeter vignette */}

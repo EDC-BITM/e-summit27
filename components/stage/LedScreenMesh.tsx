@@ -46,7 +46,7 @@ function drawLedCountdown(
 
   // Subtle event kicker above countdown
   ctx.fillStyle = "rgba(255, 255, 255, 0.66)";
-  ctx.font = '600 22px "Sora", system-ui, sans-serif';
+  ctx.font = '600 22px "Clash Display", sans-serif';
   ctx.fillText("E-SUMMIT '27  ·  SPEAKER REVEAL", w * 0.5, 118);
 
   const units = [
@@ -68,24 +68,24 @@ function drawLedCountdown(
     ctx.shadowColor = "rgba(255, 255, 255, 0.22)";
     ctx.shadowBlur = 14;
     ctx.fillStyle = "#FFFFFF";
-    ctx.font = '700 112px "Orbitron", monospace';
+    ctx.font = '700 112px "Clash Display", sans-serif';
     ctx.fillText(units[i].value, cx, digitY);
     ctx.restore();
 
     ctx.fillStyle = "rgba(255, 255, 255, 0.74)";
-    ctx.font = '600 21px "Sora", system-ui, sans-serif';
+    ctx.font = '600 21px "Clash Display", sans-serif';
     ctx.fillText(units[i].label, cx, labelY);
 
     if (i < units.length - 1) {
       ctx.fillStyle = "rgba(255, 255, 255, 0.84)";
-      ctx.font = '700 84px "Orbitron", monospace';
+      ctx.font = '700 84px "Clash Display", sans-serif';
       ctx.fillText(":", cx + colSpacing * 0.5, digitY - 8);
     }
   }
 
   // Supporting announcement line integrated onto the LED wall
   ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
-  ctx.font = '500 23px "Sora", system-ui, sans-serif';
+  ctx.font = '500 23px "Clash Display", sans-serif';
   ctx.fillText("The voices shaping what's next will be revealed soon.", w * 0.5, h - 108);
 }
 
@@ -131,8 +131,8 @@ export function LedScreenMesh({
     let active = true;
     if (typeof document !== "undefined" && "fonts" in document) {
       void Promise.allSettled([
-        document.fonts.load('700 112px "Orbitron"'),
-        document.fonts.load('600 22px "Sora"'),
+        document.fonts.load('700 112px "Clash Display", sans-serif'),
+        document.fonts.load('600 22px "Clash Display", sans-serif'),
       ]).then(() => {
         if (active) redraw(remainingRef.current);
       });

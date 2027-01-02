@@ -2,7 +2,7 @@
 
 import { memo, useCallback, useState } from 'react';
 import dynamic from 'next/dynamic';
-import Link from 'next/link';
+import { TransitionLink } from '@/components/TransitionProvider';
 import type { TearTicketStarBorderConfig } from '@/components/ui/TearTicket';
 
 const TearTicket = dynamic(() => import('@/components/ui/TearTicket'), { ssr: false });
@@ -91,12 +91,12 @@ export const InvestorContactTicket = memo(function InvestorContactTicket() {
       )}
 
       <div className="investor-ticket-actions">
-        <Link href="/contact" className="btn-primary">
+        <TransitionLink href="/contact" className="btn-primary">
           {torn ? 'Complete Inquiry' : 'Contact the Team'}
-        </Link>
-        <Link href="/events" className="btn-secondary">
+        </TransitionLink>
+        <TransitionLink href="/events" className="btn-secondary">
           View All Events
-        </Link>
+        </TransitionLink>
         {torn && (
           <button
             type="button"

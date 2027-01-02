@@ -1,20 +1,32 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef } from "react";
+import { preload } from "react-dom";
 import "@/app_styles/subpages.css";
 import "@/app_styles/events.css";
-import { EventsIntro } from "@/components/EventsIntro";
-import { destroyTypewriter, initTypewriter } from "@/lib/typewriter";
+import { EventsStorm } from "@/components/events/EventsStorm";
+import { FIRST_PICTURE } from "@/components/events/pictures";
+import { registerFor } from "@/components/summit/register-link";
 import { initEventsStory } from "@/lib/events-story";
 
+/** Scrolls to the first event, to the same place where it snaps, without touching the address. */
+function backToLineUp() {
+  const first = document.getElementById("evx-ch-1");
+  if (!first) return;
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const block = getComputedStyle(first).scrollSnapAlign === "start" ? "start" : "center";
+  first.scrollIntoView({ behavior: calm ? "auto" : "smooth", block });
+  first.querySelector<HTMLElement>(".evx-cta")?.focus({ preventScroll: true });
+}
+
 export function EventsExperience() {
+  FIRST_PICTURE.forEach(({ href, media }) => preload(href, { as: "image", type: "image/webp", media }));
   const rootRef = useRef<HTMLElement>(null);
 
   const openPage = useCallback(() => {
     const rootEl = rootRef.current;
     if (!rootEl || rootEl.classList.contains("is-open")) return;
     rootEl.classList.add("is-open");
-    initTypewriter(rootEl);
   }, []);
 
   useEffect(() => {
@@ -23,22 +35,37 @@ export function EventsExperience() {
 
     return () => {
       destroyStory();
-      if (rootEl) {
-        destroyTypewriter(rootEl);
-        rootEl.classList.remove("is-open");
-      }
+      rootEl?.classList.remove("is-open");
+    };
+  }, []);
+
+  useEffect(() => {
+    // A link to a group makes a history entry the router does not know, and coming back to it from another
+    // page would then do nothing. Give such an entry the router's own state.
+    let known: unknown = null;
+    const onLink = (event: MouseEvent) => {
+      if ((event.target as Element | null)?.closest?.('a[href^="#"]')) known = window.history.state;
+    };
+    const onHash = () => {
+      if (!window.history.state && known) window.history.replaceState(known, "");
+    };
+    window.addEventListener("hashchange", onHash);
+    document.addEventListener("click", onLink, true);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onLink, true);
     };
   }, []);
 
   return (
     <main id="evx-root" ref={rootRef} className="evx">
-      <EventsIntro onOpen={openPage} />
+      <EventsStorm onOpen={openPage} />
       <div id="evx-glow" className="evx-glow" aria-hidden="true" />
 
       <section id="evx-top" className="evx-hero">
         <div className="evx-hero-inner">
           <div className="evx-eyebrow">E-Summit 2027</div>
-          <h1 className="evx-h1" data-typewriter="">
+          <h1 className="evx-h1">
             Events<span className="evx-dot">.</span>
           </h1>
           <p className="evx-quote">
@@ -139,6 +166,23 @@ export function EventsExperience() {
             </aside>
 
             <div id="evx-chapters" />
+          </div>
+        </div>
+      </section>
+
+      <section className="evx-close" aria-labelledby="evx-close-line">
+        <div className="evx-close-in">
+          {/* The grains build this line right over the real one. */}
+          <h2 id="evx-close-line" className="evx-close-line">
+            <span>Eight events.</span> <span>One weekend.</span>
+          </h2>
+          <div className="evx-close-row">
+            <a href={registerFor()} className="evx-cta evx-cta--main">
+              Register
+            </a>
+            <button type="button" className="evx-cta" onClick={backToLineUp}>
+              Back to the line-up
+            </button>
           </div>
         </div>
       </section>

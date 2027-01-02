@@ -1,40 +1,24 @@
-/* E-Summit '27 — Smooth 60fps left-to-right wipe & reveal cross-page transition */
-
-/* Keep frosted button backdrop lightweight while curtain moves beneath the header */
-html.pt-enter .site-navbar::before,
-html.pt-leave.pt-curtain-on .site-navbar::before,
-html.pt-enter .gooey-nav__link,
-html.pt-leave.pt-curtain-on .gooey-nav__link {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
+/* E-Summit '27 — Smooth 60fps bottom-to-top curved wipe & reveal cross-page transition */
 
 .pt-curtain {
   position: fixed;
   inset: 0;
-  z-index: 25;
+  z-index: 9999;
   display: grid;
   place-items: center;
   padding: 24px;
   pointer-events: none;
   visibility: hidden;
-  contain: layout paint;
+  contain: layout paint style;
   backface-visibility: hidden;
-  background: linear-gradient(115deg, #07020a 0%, #240717 50%, #07020a 100%);
-  transform: translate3d(-100%, 0, 0);
-  will-change: transform;
-  transition: none;
 }
 
-/* Soft crimson-gold sheen on the sweeping edge */
-.pt-curtain::after {
-  content: "";
+.pt-curtain__svg {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 0;
-  width: 36px;
-  background: linear-gradient(90deg, rgba(240, 64, 122, 0) 0%, rgba(240, 64, 122, 0.18) 65%, rgba(255, 214, 120, 0.34) 100%);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
 }
 
@@ -46,7 +30,7 @@ html.pt-leave.pt-curtain-on .gooey-nav__link {
   align-items: center;
   justify-content: center;
   opacity: 0;
-  transform: translate3d(-20px, 0, 0) scale(0.96);
+  transform: translate3d(0, 32px, 0) scale(0.95);
   will-change: opacity, transform;
 }
 
@@ -63,84 +47,34 @@ html.pt-leave.pt-curtain-on .gooey-nav__link {
   height: 1.5px;
   margin-top: 16px;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgba(240, 64, 122, 0.85) 35%, rgba(255, 214, 120, 0.85) 65%, transparent);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(240, 64, 122, 0.85) 35%,
+    rgba(255, 214, 120, 0.85) 65%,
+    transparent
+  );
   transform: scaleX(0.35);
   opacity: 0;
   will-change: transform, opacity;
 }
 
-/* ---------- Exit: silky wipe IN left -> right ---------- */
+/* ---------- Visibility states (opacity/transform synced in rAF with SVG curve) ---------- */
 .pt-curtain.is-active,
-html.pt-leave.pt-curtain-on .pt-curtain {
-  visibility: visible;
-  transform: translate3d(0, 0, 0);
-  transition: transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.pt-curtain.is-active .pt-curtain__brand,
-html.pt-leave.pt-curtain-on .pt-curtain__brand {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  transition:
-    opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.14s,
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.14s;
-}
-
-.pt-curtain.is-active .pt-curtain__rule,
-html.pt-leave.pt-curtain-on .pt-curtain__rule {
-  opacity: 1;
-  transform: scaleX(1);
-  transition:
-    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.2s,
-    opacity 0.32s ease 0.2s;
-}
-
-/* ---------- Enter: keep logo intact & sweep left edge to right end ---------- */
+html.pt-leave.pt-curtain-on .pt-curtain,
 .pt-curtain--enter {
   visibility: visible;
-  transform: translate3d(0, 0, 0);
-  transition: none;
-}
-
-.pt-curtain--enter .pt-curtain__brand {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-.pt-curtain--enter .pt-curtain__rule {
-  opacity: 1;
-  transform: scaleX(1);
-}
-
-.pt-curtain--enter::after {
-  right: auto;
-  left: 0;
-  background: linear-gradient(270deg, rgba(240, 64, 122, 0) 0%, rgba(240, 64, 122, 0.18) 65%, rgba(255, 214, 120, 0.34) 100%);
-}
-
-.pt-curtain--enter.is-revealing {
-  visibility: visible;
-  transform: translate3d(100%, 0, 0);
-  transition: transform 0.76s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.pt-curtain--enter.is-revealing .pt-curtain__brand {
-  opacity: 0;
-  transform: translate3d(24px, 0, 0) scale(0.96);
-  transition:
-    opacity 0.32s ease 0.04s,
-    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) 0.04s;
+  pointer-events: auto;
 }
 
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   .pt-curtain {
-    transform: translate3d(0, 0, 0);
+    background: linear-gradient(115deg, #07020a 0%, #240717 50%, #07020a 100%);
     opacity: 0;
-    will-change: opacity;
   }
 
-  .pt-curtain::after {
+  .pt-curtain__svg {
     display: none;
   }
 
@@ -150,20 +84,20 @@ html.pt-leave.pt-curtain-on .pt-curtain__rule {
 
   html.pt-leave.pt-curtain-on .pt-curtain {
     opacity: 1;
-    transition: opacity 0.16s ease;
-  }
-
-  html.pt-leave.pt-curtain-on .pt-curtain__brand {
-    transition: opacity 0.16s ease;
   }
 
   .pt-curtain--enter {
     opacity: 1;
   }
+}
 
-  .pt-curtain--enter.is-revealing {
-    transform: translate3d(0, 0, 0);
-    opacity: 0;
-    transition: opacity 0.18s ease;
-  }
+/* Keep the destination's CSS clock at zero until the wipe is complete. */
+html:is(.pt-leave, .pt-enter) :is(
+  .bd-opening, .bd-opening *, .bd-hero[data-opening="true"] *,
+  .evx.is-open .evx-quote, .evx.is-open .evx-hero-row, .evx.is-open .evx-heading,
+  .evx.is-open .evx-pin, .evx.is-open #evx-chapters
+),
+html:is(.pt-leave, .pt-enter) .bd-opening::before,
+html:is(.pt-leave, .pt-enter) .bd-load-meter::before {
+  animation-play-state: paused;
 }
