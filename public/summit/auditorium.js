@@ -39,6 +39,17 @@ function auditoriumScene(){
   function relax(){
     yaw.x=yaw.v=pitch.x=pitch.v=light.x=light.v=0;
   }
+  // While the camera holds on the gallery the browser keeps it still. Undoing each
+  // scroll step from here instead arrives a frame late and makes the portraits shake.
+  const act=q('#speakers');
+  let held=false,box;
+  function hold(on){
+    if(on===held)return;
+    held=on;
+    act.style.height=on?box.room+'px':'';
+    show.style.position=on?'fixed':'';
+    for(const side of ['top','left','width'])show.style[side]=on?box[side]+'px':'';
+  }
   function density(scale){k=scale}
   function fit(plan){
     layout=plan;
@@ -60,6 +71,8 @@ function auditoriumScene(){
     const clearance=min(80,H*.19);
     journey.finalY=max((clearance+textEdge)*.5,textEdge*.559);
     journey.finalR=min(max(16,(textEdge-clearance)*.424),textEdge*.333,W*.28,164)*248/262;
+    const place=show.getBoundingClientRect();
+    box={room:act.getBoundingClientRect().height,top:top(show)-end,left:place.left,width:place.width};
     depart=max(end+.135*H,top(show)+show.offsetHeight-H*.87);
     high=min(1.65,max(devicePixelRatio,1),sqrt(1610000/(W*H)));
     low=min(high,sqrt((W<600?337000:595000)/(W*H)));
@@ -79,7 +92,11 @@ function auditoriumScene(){
     const closing=smooth(journey.clearing+1,journey.clearing+1.78,raw);
     const slack=raw>=2?.091+.045*closing:.045;
     const rate=raw>=2?15-4*closing:12;
-    const point=snap?raw:raw+min(slack,max(-slack,(t-raw)*exp(-dt*rate)));
+    // Keep wheel bursts from skipping the exterior blend in either direction.
+    const exterior=min(t,raw)<.556&&max(t,raw)>.19;
+    const limit=exterior?min(.025,dt*.55):Infinity;
+    const next=raw+min(slack,max(-slack,(t-raw)*exp(-dt*rate)));
+    const point=snap?raw:t+min(limit,max(-limit,next-t));
     const prev=t;
     t=abs(raw-point)<.0002?raw:point;
     exit=cap(t-1);settling=t!==raw;
@@ -96,8 +113,7 @@ function auditoriumScene(){
     if(!initial&&t===prev&&(!t||y===prevY)&&!steering)return settling;
     prevY=y;
     if(initial||prev<2||t<2){
-      const pinned=t>.689&&t<1.116&&(!gridOpen||y<end);
-      show.style.transform=pinned?'translate3d(0,'+(y-end)+'px,0)':'';
+      hold(t>.689&&t<1.116&&(!gridOpen||y<end));
       if(!initial&&prev===1&&t===1)return settling;
       // Landing directly on Speakers or Venue can bypass both the campus
       // observer and the About flyover. Start building the shared atlas
@@ -136,11 +152,28 @@ function auditoriumScene(){
     if(!exit&&start&&t<1){
       const c=Math.cos(.735),s=Math.sin(.735),{x,y:v}=data?.hall||{x:64,y:-360};
       job.ax=x*c-v*s;job.ay=(x*s+v*c)*.68-5.85*.8;
-      session.summitFlight={p:t,view:auditoriumFlight(t,job),x,y:v};
+      const view=auditoriumFlight(t,job);
+      const opening=1.99*smooth(.413,.531,t);
+      // Cut only the moving doorway out of the campus canvas. Project the
+      // glass edges with the same lens and pivot as the 3D hall.
+      let clip='';
+      if(opening>0&&t<.561){
+        const {yaw,targetY,targetZ,depth,z,X,Y,slope,up}=view;
+        const corner=(u,h)=>{
+          const d=u*Math.sin(yaw)+(11.05-targetY)*Math.cos(yaw);
+          const f=z/(1-depth*d);
+          return (X+(u*Math.cos(yaw)-(11.05-targetY)*Math.sin(yaw))*f)+'px '+
+            (Y+(d*slope-(h-targetZ)*up)*f)+'px';
+        };
+        const hole=[corner(-opening,3.43),corner(opening,3.43),corner(opening,.26),corner(-opening,.26)];
+        clip='polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,'+hole.join(',')+','+hole[0]+')';
+      }
+      session.summitFlight={p:t,view,x,y:v,opening,clip};
     }else session.summitFlight={p:1};
     if(steering&&light.x>0)job.aim={x:yaw.x,y:pitch.x,light:light.x};
     // nothing to paint while the 3D campus covers all of it
-    const covered=!exit&&t<.3&&session.summitCovered;
+    job.interior=!exit&&t>=.38&&session.summitCovered;
+    const covered=!exit&&t<.38&&session.summitCovered;
     if(!covered)engine.paint(job);
     clearTimeout(polish);
     if(k<high&&!settling&&!covered)polish=setTimeout(()=>{
@@ -152,12 +185,14 @@ function auditoriumScene(){
     clearTimeout(polish);
     engine.reset();pointer=null;relax();
     layout.events.style.opacity=layout.events.style.pointerEvents='';
-    show.style.transform=show.style.opacity=show.style.pointerEvents='';
+    hold(false);
+    show.style.opacity=show.style.pointerEvents='';
     track.style.translate='';
     show.style.removeProperty('--cue');show.style.removeProperty('--bill');
     session.venueMap.pause(false);t=prevY=-1;settling=false;
   }
-  return {engine,fit,draw,reset,aim,get opaque(){return t>.093&&!(gridOpen&&t>.77&&exit<.114)},get covers(){return t>.093&&t<.70||t>1.122&&t<1.827},get stageY(){return gridOpen?max(prevY,end):end},get settling(){return settling}};
+  // layout is measured with the gallery back in the page
+  return {engine,fit,draw,reset,aim,free(){hold(false)},get opaque(){return t>.093&&!(gridOpen&&t>.77&&exit<.114)},get covers(){return t>.093&&t<.70||t>1.122&&t<1.827},get stageY(){return gridOpen?max(prevY,end):end},get settling(){return settling}};
 }
 
 // The way from the open map to the auditorium's door, p from 0 to about .56. The painter of the
@@ -894,7 +929,7 @@ function scenePainter(screen){
           prev.journey.finalY===job.journey.finalY&&prev.journey.finalR===job.journey.finalR;
         world.draw(g,job,steady);
       }
-      if(p>=.561)theatre(p);
+      if(job.interior||p>=.561)theatre(p);
       else if(exit<.747)approach(p,atlas);
     }
   };

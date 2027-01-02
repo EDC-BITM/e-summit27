@@ -506,6 +506,8 @@ void main(){
       riding=Math.min(...numerals.map(n=>n.seen));
       const next=day<.3||!riding?0:day<.77?1:2;
       if(next!==up){up=next;spun=tipped=0;dragging=null}
+      const clip=map?.flight?.clip||'';
+      if(c.style.clipPath||clip)c.style.clipPath=clip;
       k=day;rise=off;fall=map?down:null;goal=map;mix=want*numerals[0].seen;
       // it can be turned by hand while the camera holds
       const holds=(a,b)=>ease((k-a)/.03)*(1-ease((k-b)/.035));

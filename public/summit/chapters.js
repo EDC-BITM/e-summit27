@@ -5544,7 +5544,7 @@ function tick(t){
  // the campus stays behind the programme and leaves with it, as the flight to the hall begins
  // the auditorium's painter waits underneath until both stand before the same door
  const flight=session.summitFlight||{p:0};
- const leave=route&&y<route.end+4*h?1-ease((flight.p-.34)/.085):0,late=route&&!path&&five.grounded&&y>route.end-.45*h,
+ const leave=route&&y<route.end+4*h&&flight.p<.561?1:0,late=route&&!path&&five.grounded&&y>route.end-.45*h,
  come=late?ease((y-route.end+.45*h)/(.4*h))*ease(behind):path?1:0;
  session.venueMap?.bare(five.grounded?come:0);
  session.summitCovered=five.grounded&&come===1&&leave===1;

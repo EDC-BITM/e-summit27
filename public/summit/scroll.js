@@ -137,6 +137,7 @@ const { requestAnimationFrame, auditoriumScene, summitStories, makeReflection, c
     hall.reset();
   }
   function measure(){
+    hall.free();
     w=root.clientWidth;h=window.innerHeight;
     heroHeight=get('#hero').offsetHeight;
     limit=max(0,root.scrollHeight-h);
