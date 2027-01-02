@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { TransitionProvider } from "@/components/TransitionProvider";
-import { CURVED_WIPE_PREPAINT_SCRIPT } from "@/lib/curved-wipe";
+import Script from "next/script";
 import { SiteNavbar } from "@/components/layout/SiteNavbar";
 import "./globals.css";
 
@@ -23,9 +23,8 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
       suppressHydrationWarning
     >
       <head>
-        {/* Cover cross-router arrivals before the browser can paint the new body. */}
         <link rel="preload" href="/fonts/ClashDisplay-Variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <script dangerouslySetInnerHTML={{ __html: CURVED_WIPE_PREPAINT_SCRIPT }} />
+        <Script src="/summit/entry.js" strategy="beforeInteractive" />
       </head>
       <body suppressHydrationWarning>
         <TransitionProvider>

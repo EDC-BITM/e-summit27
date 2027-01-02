@@ -1,3 +1,5 @@
+export function initChapters(session) {
+const { setTimeout, requestAnimationFrame, fetch, clearTimeout } = session;
 (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropNames = Object.getOwnPropertyNames;
@@ -86,6 +88,7 @@
   });
   async function createNight(cv, { tall = false, small = false, calm = () => new Promise((r) => requestAnimationFrame(r)) } = {}) {
     const gl = cv.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "high-performance" });
+    session.trackGL(gl);
     if (!gl || !(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"))) return null;
     gl.getExtension("OES_texture_float_linear");
     const ANI = gl.getExtension("EXT_texture_filter_anisotropic");
@@ -712,6 +715,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       Promise.all(SIDE.map((k) => pic(`s-${k}`))),
       ...['700 100px "Clash Display"', '600 40px "Clash Display"', '400 40px "Clash Display"'].map((f) => document.fonts.load(f))
     ]);
+    if (session.signal.aborted) return null;
     if (par) while (!Object.values(P).every((o) => gl.getProgramParameter(o.p, par.COMPLETION_STATUS_KHR))) await nap2(12);
     for (const k in P) {
       const { p, u } = P[k];
@@ -1256,7 +1260,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       return f;
     };
     let cw = cv.clientWidth, ch = cv.clientHeight;
-    const sized2 = new ResizeObserver(() => {
+    const sized2 = session.resize(() => {
       cw = cv.clientWidth;
       ch = cv.clientHeight;
     });
@@ -1391,7 +1395,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
         role.fill(-1);
         spots.forEach((v, i) => role[pick[i]] = i);
       }
-      const m = dayCamera(Math.max(0, k), A, small).VP, burst = sm(k, 0.225, 0.29), dive = sm(k, 0.198, 0.246), v = window.summitFive.pose(cw, ch);
+      const m = dayCamera(Math.max(0, k), A, small).VP, burst = sm(k, 0.225, 0.29), dive = sm(k, 0.198, 0.246), v = session.summitFive.pose(cw, ch);
       spots.forEach(([x0, y0, z0, size, , glowed, ex, ey, ez], i) => {
         // they open out round the camera as it comes through
         const x = x0 + ex * 0.22 * burst, y = y0 + ey * 0.22 * burst, z = z0 + ez * 0.20 * burst, behind2 = m[3] * x + m[7] * y + m[11] * z + m[15], w = Math.max(0.05, behind2), T = places[i];
@@ -1410,10 +1414,10 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
       if (!W) return;
       look(p, t, lean);
       if (p > B.rise) castFive(W / H, day2);
-      const assembling = p > 15 && p < 16.9 && window.summitFive.ready;
+      const assembling = p > 15 && p < 16.9 && session.summitFive.ready;
       if (assembling) {
         flights.fill(0);
-        window.summitFive.track(spots, flights);
+        session.summitFive.track(spots, flights);
       }
       const c = cam, A = W / H, S2 = B.show, dissolveLead = 0.14, dissolveTail = 0.54;
       let i = 0;
@@ -2068,6 +2072,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
   // source:src\js\gl\mini.js
   function createGL(canvas2, attrs) {
     const gl = canvas2.getContext("webgl2", attrs);
+    session.trackGL(gl);
     if (!gl) return null;
     return { gl, par: gl.getExtension("KHR_parallel_shader_compile"), aniso: gl.getExtension("EXT_texture_filter_anisotropic") };
   }
@@ -3215,6 +3220,7 @@ void main() {
       ...PICS.map(async ([n]) => createImageBitmap(await (await get(`${n}${T2}.webp`)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" })),
       document.fonts.load('700 100px "Clash Display"')
     ]);
+    session.signal.throwIfAborted();
     pics.length = PICS.length;
     const w = pics[0].width, h = pics[0].height, tex = gl.createTexture(), levels = 1 + Math.floor(Math.log2(Math.max(w, h)));
     gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex);
@@ -3914,7 +3920,7 @@ void main() {
   // along its edge, over its face and back along its sides.
   function fivePoints(count, r) {
     const line = document.createElementNS("http://www.w3.org/2000/svg", "path"), n = 420, p = [], size = 0.0275 * Math.sqrt(2150 / count), out = [];
-    line.setAttribute("d", window.summitFive.outline);
+    line.setAttribute("d", session.summitFive.outline);
     const run = line.getTotalLength(), unit = (v) => [(v.x - 250) / 571, (350 - v.y) / 571];
     let area = 0;
     for (let i = 0; i < n; i++) p.push(unit(line.getPointAtLength(run * i / n)));
@@ -4118,6 +4124,7 @@ void main() {
     const clean = (n) => n.replace("*", "");
     function player(url) {
       const v = document.createElement("video");
+      session.cleanup(() => { v.pause(); v.removeAttribute("src"); v.load(); });
       v.muted = true;
       v.defaultMuted = true;
       v.playsInline = true;
@@ -4138,7 +4145,7 @@ void main() {
       };
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(hook);
       else p.poll = true;
-      v.addEventListener("loadeddata", () => {
+      session.listen(v, "loadeddata", () => {
         if (p.poll) {
           p.seen = p.fresh = true;
           up();
@@ -4153,7 +4160,7 @@ void main() {
         return r.blob();
       })).then(async (b) => {
         if (dead) return null;
-        const url = URL.createObjectURL(b.type.startsWith("video") ? b : new Blob([b], { type: "video/mp4" })), c = { url, a: player(url), b: null };
+        const url = session.objectURL(b.type.startsWith("video") ? b : new Blob([b], { type: "video/mp4" })), c = { url, a: player(url), b: null };
         await Promise.race([c.a.ready, new Promise((r) => setTimeout(r, 2500))]);
         has[name] = c;
         return c;
@@ -4821,6 +4828,7 @@ void main() {
       const T2 = gl.getExtension("EXT_disjoint_timer_query_webgl2"), el = document.createElement("pre");
       el.style.cssText = "position:fixed;left:8px;top:80px;z-index:999;margin:0;padding:8px;background:#000;color:#fff;font:13px/1.4 system-ui;pointer-events:none";
       document.body.append(el);
+      session.cleanup(() => el.remove());
       const wait = [], gpu = [], ft = [];
       let last2 = 0;
       meter = {
@@ -5199,11 +5207,11 @@ ${view[0]} x ${view[1]}`;
         calmers = [];
       }
     };
-    document.addEventListener("focusin", ({ target: t }) => {
+    session.listen(document, "focusin", ({ target: t }) => {
       const at = t.matches(":focus-visible") && t.closest(".flag, [data-stone-link]");
       api.touch(at ? at.dataset.stoneLink || at.id : "");
     });
-    document.addEventListener("focusout", () => api.touch(""));
+    session.listen(document, "focusout", () => api.touch(""));
     return api;
   }
   var FOV, D, CUT, HOLD, io, MAROON, RUBY;
@@ -5293,6 +5301,7 @@ ${view[0]} x ${view[1]}`;
         }
         tryOut(s, mine);
       } catch (e) {
+        if (session.signal.aborted) return;
         console.error(e);
         if (!gone) {
           gone = true;
@@ -5325,6 +5334,7 @@ ${view[0]} x ${view[1]}`;
         }
         if (!turned2(s)) scene = s;
       } catch (e) {
+        if (session.signal.aborted) return;
         console.error(e);
         if (!gone) {
           gone = true;
@@ -5334,7 +5344,7 @@ ${view[0]} x ${view[1]}`;
     }
     const listen = () => {
       const c = cv;
-      c.addEventListener("webglcontextlost", (e) => {
+      session.listen(c, "webglcontextlost", (e) => {
         e.preventDefault();
         if (!gone && c === cv) {
           gone = true;
@@ -5345,7 +5355,7 @@ ${view[0]} x ${view[1]}`;
       });
     };
     listen();
-    el.addEventListener("focusin", (e) => {
+    session.listen(el, "focusin", (e) => {
       const b = beats.find((q) => q.n.contains(e.target));
       if (b && !b.on && el.querySelector(".is-on, .night__gl.is-on")) jump(top + (b.from + Math.min(0.6, (b.to - b.from) * 0.5)) * unit);
     });
@@ -5452,14 +5462,15 @@ const root=document.documentElement, get=s=>document.querySelector(s);
 const canvas=get('[data-stage]'),crowd=get('.night');
 const days=[...document.querySelectorAll('[data-day]')],stones=[...document.querySelectorAll('[data-stone-link]')];
 const narrow=matchMedia('(max-width:999px)');
-document.addEventListener('click',e=>{
+session.listen(document, 'click',e=>{
  const link=e.target.closest('[data-programme]');
- if(!link||!window.summitProgramme)return;
+ if(!link||!session.summitProgramme)return;
  const row=get('.event-list [data-site="'+link.dataset.programme+'"]');
- if(row){e.preventDefault();window.summitProgramme(row)}
+ if(row){e.preventDefault();session.summitProgramme(row)}
 },true);
-const five=window.summitFive;
+const five=session.summitFive;
 let stage,night,stopped=false,prev=0,y0=0,bounds=[],still=0,down=0,behind=0;
+session.cleanup(() => { stopped=true; night?.lose(); stage?.lose(); });
 function fallback(error){
  if(stopped)return;
  stopped=true;
@@ -5476,7 +5487,7 @@ function measure(){
 // The auditorium's name rides over it on the way there.
 let sign;
 function nameHall(){
- const {p,view:c}=window.summitFlight||{};
+ const {p,view:c}=session.summitFlight||{};
  const k=c&&five.grounded?clamp2((p-.025)/.05)*(1-clamp2((p-.2)/.07)):0;
  if(!sign){if(!k)return;sign=document.createElement('div');sign.className='flight-name';sign.setAttribute('aria-hidden','true');sign.textContent='GP Birla Auditorium';get('.chapters').append(sign)}
  sign.style.opacity=k;
@@ -5523,22 +5534,22 @@ function tick(t){
  if(five.grounded&&still>90&&y+h<=bounds[1]&&!root.classList.contains('landing')){
  root.classList.add('landing');dispatchEvent(new Event('summit:layout'));
  }
- const route=window.summitDescent,path=route?.landing?route:null,to=path?clamp2((y-path.from)/(path.to-path.from)):0;
+ const route=session.summitDescent,path=route?.landing?route:null,to=path?clamp2((y-path.from)/(path.to-path.from)):0;
  down=to===0||Math.abs(to-down)>.3||Math.abs(to-down)<.0002?to:down+(to-down)*(1-Math.exp(-dt/85));
  // on a narrow screen the words would cross the number on their way up
  days[0].closest('.days__pin').style.opacity=path&&narrow.matches?1-ease((down-.03)/.09):'';
- const map=path&&window.venueMap.auditorium();
+ const map=path&&session.venueMap.auditorium();
  if(route&&y>route.end-2*h&&y<route.end+h)five.load();
  if(route&&five.grounded)behind=Math.min(1,behind+dt/700);
  // the campus stays behind the programme and leaves with it, as the flight to the hall begins
  // the auditorium's painter waits underneath until both stand before the same door
- const flight=window.summitFlight||{p:0};
+ const flight=session.summitFlight||{p:0};
  const leave=route&&y<route.end+4*h?1-ease((flight.p-.34)/.085):0,late=route&&!path&&five.grounded&&y>route.end-.45*h,
  come=late?ease((y-route.end+.45*h)/(.4*h))*ease(behind):path?1:0;
- window.venueMap?.bare(five.grounded?come:0);
- window.summitCovered=five.grounded&&come===1&&leave===1;
+ session.venueMap?.bare(five.grounded?come:0);
+ session.summitCovered=five.grounded&&come===1&&leave===1;
  if(late){
- const map=window.venueMap.auditorium();
+ const map=session.venueMap.auditorium();
  five.frame(dt,1,1,come*leave,0,1,{x:route.x,y:route.y+route.end-Math.min(y,route.end+route.over),base:map.base,pose:map.pose,flight:flight.view&&flight});
  }else five.frame(dt,ease((at-15.05)/1.8),dayK,Math.max(1-ease((dayK-.186)/.02),riding)*(path?leave:dayK>1?dates*(route&&five.grounded?ease((route.end-.45*h-y)/(.12*h)):1):1),
  path?0:Math.max(0,y-dateTop-stage.P.daysRun),path&&down>0?down:null,path&&{x:path.x,y:path.y-Math.min(path.over,Math.max(0,y-path.end)),base:map.base,pose:map.pose,flight:flight.view&&flight});
@@ -5554,22 +5565,24 @@ async function start(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches||location.protocol==='file:'||!window.WebGL2RenderingContext)return;
  init_stage();
  root.classList.add('gl','chapter-open');
- canvas.addEventListener('webglcontextlost',()=>fallback());
+ session.listen(canvas, 'webglcontextlost',()=>fallback());
  const timer=setTimeout(()=>{if(!stage)fallback()},16000);
  try{
  const s=await createStage(canvas,{small:narrow.matches,intro:false,seen});
  clearTimeout(timer);
  if(!s||stopped){s?.lose();fallback();return}
  stage=s;s.skipOpening();
- night=initNight(crowd,{small:narrow.matches,dark:()=>{root.classList.add('unlit');night=null;measure()}});
+ night=initNight(crowd,{small:narrow.matches,dark:()=>{if(session.signal.aborted)return;root.classList.add('unlit');night=null;measure()}});
  measure();requestAnimationFrame(tick);
- const ro=new ResizeObserver(()=>measure());
+ const ro=session.resize(()=>measure());
  for(const el of document.querySelectorAll('.cinema,.section,#hero'))ro.observe(el);
- addEventListener('resize',()=>{if(!stopped){s.resize(narrow.matches);night?.measure(true);measure()}});
- addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){s.point(e.clientX/innerWidth,e.clientY/innerHeight);night?.point(e.clientX/innerWidth)}},{passive:true});
- document.addEventListener('pointerover',e=>s.touch(e.target.closest('[data-stone-link]')?.dataset.stoneLink||''));
- await s.finish();await night?.load();
+ session.listen(window, 'resize',()=>{if(!stopped){s.resize(narrow.matches);night?.measure(true);measure()}});
+ session.listen(window, 'pointermove',e=>{if(e.pointerType==='mouse'){s.point(e.clientX/innerWidth,e.clientY/innerHeight);night?.point(e.clientX/innerWidth)}},{passive:true});
+ session.listen(document, 'pointerover',e=>s.touch(e.target.closest('[data-stone-link]')?.dataset.stoneLink||''));
+ await s.finish();
+ if (!stopped) await night?.load();
  }catch(error){fallback(error)}
 }
 start().catch(fallback);
 })();
+}

@@ -1,4 +1,5 @@
-:root{
+@scope (html:has(.summit-home:not([style*="display: none"]))) {
+:scope{
   --black:#060507;--ink:#f7f5f1;--pink:#ff397b;--line:#ffffff30;--mute:#bdb9bf;
   --side:clamp(1.25rem,3.35vw,5rem);
   --display: var(--site-font);
@@ -34,10 +35,10 @@ img{display:block;max-width:100%;height:auto}
 .mast.scrolled{padding-block:.95rem;background:#060507eb;backdrop-filter:blur(15px);border-color:#ffffff19}
 .brand{width:max-content}
 .contact-seal{width:clamp(5rem,12vw,9rem);height:auto;margin-bottom:1.85rem}
-.depth .contact-seal,.intro-seal{position:absolute;top:0;left:0;margin:0;pointer-events:none;opacity:0;user-select:none}
-.depth .contact-seal{display:none}
+:where(:scope).depth .contact-seal,.intro-seal{position:absolute;top:0;left:0;margin:0;pointer-events:none;opacity:0;user-select:none}
+:where(:scope).depth .contact-seal{display:none}
 .intro-seal{display:none;top:48.8%;left:50%;width:var(--diameter,96px);translate:-50% -50%}
-.opening .intro-seal{display:block;will-change:transform,opacity}
+:where(:scope).opening .intro-seal{display:block;will-change:transform,opacity}
 nav{display:flex;gap:clamp(1.7rem,3.25vw,4.2rem)}
 nav a,.foot a{padding:.7rem 0;transition:color .22s}
 nav a.current,nav a:hover,.foot a:hover,.explore:hover,.reveal:hover{color:var(--pink)}
@@ -72,12 +73,12 @@ nav a.current,nav a:hover,.foot a:hover,.explore:hover,.reveal:hover{color:var(-
 .skip-intro svg{transition:transform .32s}
 .skip-intro:hover{color:white}
 .skip-intro:hover svg{transform:translateX(4px)}
-.opening .byline{display:block}
-.arriving :is(.mast,.backdrop,.hero-copy,.hero-tools){visibility:hidden}
-.locked :is(.hero-tools,.mast){pointer-events:none}
-.opening .backdrop{will-change:transform,opacity}
-.opening .glyph,.opening .byline{will-change:transform,opacity,filter}
-.opening .hero-copy>*{transition:none}
+:where(:scope).opening .byline{display:block}
+:where(:scope).arriving :is(.mast,.backdrop,.hero-copy,.hero-tools){visibility:hidden}
+:where(:scope).locked :is(.hero-tools,.mast){pointer-events:none}
+:where(:scope).opening .backdrop{will-change:transform,opacity}
+:where(:scope).opening .glyph,:where(:scope).opening .byline{will-change:transform,opacity,filter}
+:where(:scope).opening .hero-copy>*{transition:none}
 .hero-copy{text-align:center;position:relative;transform:translateY(-.35svh);width:100%;pointer-events:none}
 .hero-tools{
   position:absolute;left:var(--side);right:var(--side);bottom:clamp(1.55rem,4.6svh,4rem);
@@ -220,78 +221,78 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
   .campus-meta span{font-size:1.7rem}
 }
 @media(prefers-reduced-motion:reduce){
-  :root{scroll-behavior:auto}
+  :scope{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 /* The long exposure behind the text belongs to the viewport. The sticky
    hero's extra runway is overlapped by the chapters, so anchor distances and
    natural scrolling remain exactly the height of the content. */
 #continuum{display:none;pointer-events:none}
-.depth{--run:104svh}
-.depth .departure:after{content:"";display:block;height:var(--run)}
-.depth #hero{position:sticky;top:0}
-.depth .chapters{margin-top:calc(-1 * var(--run));position:relative;z-index:2;overflow-x:clip;overflow-y:visible}
-.depth #continuum{display:block;position:fixed;inset:0;height:100%;width:100%;z-index:1;opacity:0}
-.depth .section{z-index:2;isolation:isolate}
-.depth #events,.depth #venue{border:none;background:transparent}
-.depth .mast.scrolled:not(.open){
+:where(:scope).depth{--run:104svh}
+:where(:scope).depth .departure:after{content:"";display:block;height:var(--run)}
+:where(:scope).depth #hero{position:sticky;top:0}
+:where(:scope).depth .chapters{margin-top:calc(-1 * var(--run));position:relative;z-index:2;overflow-x:clip;overflow-y:visible}
+:where(:scope).depth #continuum{display:block;position:fixed;inset:0;height:100%;width:100%;z-index:1;opacity:0}
+:where(:scope).depth .section{z-index:2;isolation:isolate}
+:where(:scope).depth #events,:where(:scope).depth #venue{border:none;background:transparent}
+:where(:scope).depth .mast.scrolled:not(.open){
   border-bottom:0;background:linear-gradient(#060507f7 2%,#060507de 55%,#06050700);
   backdrop-filter:none;padding-bottom:1.65rem
 }
-.depth .mast:not(.open){text-shadow:0 0 8px #060507,0 1px 5px #060507}
-.depth #hero .hero-tools{will-change:opacity,transform}
-.depth footer{overflow:clip}
-.depth .about{overflow:visible}
-.depth .chapter-copy{transform-origin:20% 50%}
-.depth .section p:not(.kicker),.depth figcaption,.depth .questions{ text-shadow:0 1px 6px #060507,0 1px 15px #060507 }
-.depth .kicker{text-shadow:0 1px 4px #060507,0 0 16px #17020b,0 0 15px #ff297936}
-.depth .outline:not(:hover){background:#09060985}
-.depth .portraits figure{transform-origin:50% 60%}
-.depth .portraits figure>div:after{
+:where(:scope).depth .mast:not(.open){text-shadow:0 0 8px #060507,0 1px 5px #060507}
+:where(:scope).depth #hero .hero-tools{will-change:opacity,transform}
+:where(:scope).depth footer{overflow:clip}
+:where(:scope).depth .about{overflow:visible}
+:where(:scope).depth .chapter-copy{transform-origin:20% 50%}
+:where(:scope).depth .section p:not(.kicker),:where(:scope).depth figcaption,:where(:scope).depth .questions{ text-shadow:0 1px 6px #060507,0 1px 15px #060507 }
+:where(:scope).depth .kicker{text-shadow:0 1px 4px #060507,0 0 16px #17020b,0 0 15px #ff297936}
+:where(:scope).depth .outline:not(:hover){background:#09060985}
+:where(:scope).depth .portraits figure{transform-origin:50% 60%}
+:where(:scope).depth .portraits figure>div:after{
   content:'';position:absolute;inset:0;pointer-events:none;opacity:var(--sheen,0);
   background:linear-gradient(116deg,transparent 30%,#f791bb21 40%,#fff7fb82 49%,#f8d4e529 53%,transparent 65%);
   background-size:300% 100%;background-position:var(--cross,100%) 50%;mix-blend-mode:screen
 }
-.depth .portraits figure>div{box-shadow:0 16px 55px -14px #020104cc}
-.depth .section h2,.depth .mail,.depth .event-list summary>span{
+:where(:scope).depth .portraits figure>div{box-shadow:0 16px 55px -14px #020104cc}
+:where(:scope).depth .section h2,:where(:scope).depth .mail,:where(:scope).depth .event-list summary>span{
   will-change:transform,opacity;
 }
 .flow-word{display:inline-block;white-space:nowrap;color:inherit;font:inherit}
 .flow-letter{display:inline-block;position:relative;font:inherit;transform-origin:50% 52%;white-space:pre}
 .flow-dot{color:var(--pink);text-shadow:0 0 .15em #ff336e7a}
-.depth .mail{display:inline-block;white-space:nowrap}
+:where(:scope).depth .mail{display:inline-block;white-space:nowrap}
 /* Centre the programme in the optical axis. Metadata remains on its own
    baseline and the entire width is still a native details control. */
-.depth details[open] p{animation:details-in .5s cubic-bezier(.16,.73,.21,1) both}
+:where(:scope).depth details[open] p{animation:details-in .5s cubic-bezier(.16,.73,.21,1) both}
 @keyframes details-in{from{opacity:0;filter:blur(5px);transform:translateY(10px)}to{opacity:1;filter:none;transform:none}}
-.depth .foot{position:relative;z-index:1}
-.depth .questions details{border-color:#ffffff3a}
-.depth .questions summary{padding-right:2px}
-.depth footer{padding-top:clamp(6rem,12vw,12rem);background:radial-gradient(ellipse at 85% 150%,#59002677,transparent 61%)}
-.depth .foot{padding-bottom:1px}
-.depth .section,.depth .flow-word,.depth .mail{backface-visibility:hidden}
+:where(:scope).depth .foot{position:relative;z-index:1}
+:where(:scope).depth .questions details{border-color:#ffffff3a}
+:where(:scope).depth .questions summary{padding-right:2px}
+:where(:scope).depth footer{padding-top:clamp(6rem,12vw,12rem);background:radial-gradient(ellipse at 85% 150%,#59002677,transparent 61%)}
+:where(:scope).depth .foot{padding-bottom:1px}
+:where(:scope).depth .section,:where(:scope).depth .flow-word,:where(:scope).depth .mail{backface-visibility:hidden}
 @media(max-width:800px){
-  .depth #speakers .title-row{gap:1.16rem}
+  :where(:scope).depth #speakers .title-row{gap:1.16rem}
 }
 @media(max-width:570px){
-  .depth .mail{font-size:6.28vw}
+  :where(:scope).depth .mail{font-size:6.28vw}
 
 }
 @media(prefers-reduced-motion:reduce){
-  .depth #continuum{display:none}
-  .depth{--run:0px}
+  :where(:scope).depth #continuum{display:none}
+  :where(:scope).depth{--run:0px}
 }
 
-.depth .section h2,.depth .mail,.depth .event-list summary>span{
+:where(:scope).depth .section h2,:where(:scope).depth .mail,:where(:scope).depth .event-list summary>span{
   position:relative;
   text-shadow:calc(-1 * var(--split,0px)) 0 .025em #ff316a63,var(--split,0px) 0 .025em #5edbff50,
     0 0 .15em #fffaf33b,0 0 .39em #ffcad722;
 }
-.depth .flow-letter{font-style:normal}
-.depth .section .kicker{transform-origin:left center}
-.depth .section .title-row>div{max-width:100%}
-.depth .section .title-row h2{transform-origin:48% 52%}
-.depth .about-copy,.depth .venue-info{min-width:0}
+:where(:scope).depth .flow-letter{font-style:normal}
+:where(:scope).depth .section .kicker{transform-origin:left center}
+:where(:scope).depth .section .title-row>div{max-width:100%}
+:where(:scope).depth .section .title-row h2{transform-origin:48% 52%}
+:where(:scope).depth .about-copy,:where(:scope).depth .venue-info{min-width:0}
 
 @media(any-hover:hover) and (any-pointer:fine) and (prefers-reduced-motion:no-preference) and (forced-colors:none){
   .hero-copy{pointer-events:auto}
@@ -299,7 +300,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
   nav a:hover,.foot a:hover{transform:translateY(-2px)}
 }
 
-.depth #continuum{contain:strict;overflow:hidden}
+:where(:scope).depth #continuum{contain:strict;overflow:hidden}
 #continuum canvas{position:absolute;inset:0;width:100%;height:100%}
 #continuum .glint{
   position:absolute;width:min(52vw,74vh);height:143%;top:-21.5%;
@@ -318,7 +319,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .hero-copy:before{content:"";height:1.6rem}
 #summit{position:relative;width:min(72vw,143svh,96rem);aspect-ratio:1640/364;perspective:1120px;flex:none}
 .summit-art{position:absolute;left:-11.65%;top:-37.91%;width:124.878%;height:auto;max-width:none;pointer-events:none;transform-origin:50% 50%}
-.opening #summit>.summit-art{visibility:hidden}
+:where(:scope).opening #summit>.summit-art{visibility:hidden}
 .glyph{position:absolute;overflow:hidden;top:-37.91%;height:177.47%;pointer-events:none}
 .glyph .summit-art{top:0}
 #summit:before{content:'';position:absolute;inset:-30% -5%;background:radial-gradient(ellipse at center,#88003228,transparent 70%);pointer-events:none}
@@ -332,11 +333,11 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .hero-copy .brochure:hover{background:var(--ink);border-color:var(--ink);color:var(--black);box-shadow:0 0 39px #ff44853d}
 .show-campus .hero-cta a{pointer-events:none}
 
-.depth .mast{transition:background .35s,border-color .35s}
-.depth .mast:not(.open){padding-block:0;height:clamp(4.85rem,10.6svh,7.5rem)}
-.depth .mast.scrolled:not(.open){padding-bottom:0}
-.depth .mast.open{height:clamp(4.85rem,10.6svh,7.5rem);padding-block:0}
-.depth #about,.depth #mesra,.depth #events,.depth #speakers,.depth #venue{scroll-margin-top:calc(-1 * min(5vh,4rem))}
+:where(:scope).depth .mast{transition:background .35s,border-color .35s}
+:where(:scope).depth .mast:not(.open){padding-block:0;height:clamp(4.85rem,10.6svh,7.5rem)}
+:where(:scope).depth .mast.scrolled:not(.open){padding-bottom:0}
+:where(:scope).depth .mast.open{height:clamp(4.85rem,10.6svh,7.5rem);padding-block:0}
+:where(:scope).depth #about,:where(:scope).depth #mesra,:where(:scope).depth #events,:where(:scope).depth #speakers,:where(:scope).depth #venue{scroll-margin-top:calc(-1 * min(5vh,4rem))}
 #events,#speakers{padding-block:clamp(5.8rem,8svh,9rem) clamp(4.8rem,8svh,9rem)}
 #events .title-row,#speakers .title-row{margin-bottom:clamp(2rem,5svh,4.8rem)}
 .kicker{margin-bottom:1rem}
@@ -360,7 +361,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 }
 .event-list :is(.selected,[open]) summary:before{transform:none}
 .event-list :is(.selected,[open]) summary,.event-list .selected summary small{color:#ff4b89}
-.depth .event-list .selected summary>span,.event-list summary:hover>span{transform:perspective(750px) translateX(.29em) rotateY(-5deg);text-shadow:0 0 .35em #f4206944}
+:where(:scope).depth .event-list .selected summary>span,.event-list summary:hover>span{transform:perspective(750px) translateX(.29em) rotateY(-5deg);text-shadow:0 0 .35em #f4206944}
 .event-list details p{padding:.15rem 1.75rem 1.7rem 0;max-width:93%}
 .event-list details[open] summary{padding-bottom:.8rem}
 .event-list details[open] summary span{color:#ff4b89}
@@ -403,7 +404,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .portrait:hover img,.portraits figure:hover img,.close-up .portrait.front img{filter:none;opacity:1;transform:scale(1.045)}
 .close-up .portrait.front img{transform:scale(1.23)}
 .close-up .portrait.front:before{transform:scale(1.18)}
-.depth .portraits figure>div{box-shadow:none;background:radial-gradient(ellipse at 50% 62%,#bd0a4959,transparent 70%)}
+:where(:scope).depth .portraits figure>div{box-shadow:none;background:radial-gradient(ellipse at 50% 62%,#bd0a4959,transparent 70%)}
 .reel-light:after,.reel-light:before{content:"";position:absolute;left:2%;right:2%;top:49%;height:22%;border-radius:50%;border-bottom:1px solid #ef5f9045;box-shadow:0 8px 24px -15px #ff005a75;transform:rotate(-4deg)}
 .reel-light:after{transform:rotate(4deg);border-color:#ee4f8538}
 .deck-controls{max-width:42rem;margin:clamp(1.45rem,3.58svh,3rem) auto 0;display:grid;grid-template-columns:1fr minmax(0,4fr) 1fr;align-items:center;text-align:center;gap:1rem}
@@ -420,14 +421,14 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .count{font-size:.8rem;letter-spacing:.105em;display:block;text-align:center;color:#bfb5bd}
 .portraits figure{position:relative}
 .open-portrait{position:absolute;inset:0;width:100%;height:100%;z-index:2}
-.depth .portraits figure>div:after{content:none}
+:where(:scope).depth .portraits figure>div:after{content:none}
 .portraits figure:focus-within img{filter:none;transform:scale(1.05)}
 @media(max-width:1000px){
   .event-stage{grid-template-columns:43% 53%;gap:4%}
   .event-list summary{gap:.65rem}
 }
 @media(max-width:800px){
-  .depth .mast:not(.open),.depth .mast.open{height:4.6rem}
+  :where(:scope).depth .mast:not(.open),:where(:scope).depth .mast.open{height:4.6rem}
   #summit{width:min(89vw,137svh)}
   .hero-copy .brochure{font-size:.81rem;min-height:2.9rem}
 
@@ -462,7 +463,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
   .hero-copy .brochure{min-height:2.5rem;padding:.57rem 1.2rem;font-size:.8rem}
   .hero-tools .explore{position:static;transform:none;grid-column:2}
   .hero-tools{grid-template-columns:1fr auto 1fr}
-  .depth .mast:not(.open){height:4rem}
+  :where(:scope).depth .mast:not(.open){height:4rem}
 }
 
 /* A full-bleed map, with the room name kept in the document as well. */
@@ -535,17 +536,17 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 }
 .skyline{width:125%;height:auto;left:-11%;top:-56%;mask-image:linear-gradient(to right,#000 70%,transparent 99%),linear-gradient(transparent,#000 18% 67%,transparent 100%);mask-composite:intersect}
 .ridgeline{width:130%;height:auto;left:-19%;top:59%;z-index:2;mask-image:linear-gradient(to right,#000 37%,#0009 63%,transparent 90%),linear-gradient(transparent,#000 15%,#000b 60%,transparent 100%);mask-composite:intersect;opacity:.78}
-.depth .about{min-height:100svh;padding-block:clamp(7rem,11vw,15rem)}
+:where(:scope).depth .about{min-height:100svh;padding-block:clamp(7rem,11vw,15rem)}
 .about-copy{z-index:2}
 @media(max-width:800px){
-  .depth .about,.about{padding-block:clamp(9rem,27vw,12rem) 6rem;min-height:0;gap:1rem;overflow:visible}
+  :where(:scope).depth .about,.about{padding-block:clamp(9rem,27vw,12rem) 6rem;min-height:0;gap:1rem;overflow:visible}
   .about-visual{width:min(126%,42rem);align-self:center;margin:0 0 0 -11%}
   .skyline{top:-49%}
   .ridgeline{top:53%;opacity:.7}
   .about-copy{max-width:37rem}
 }
 @media(max-width:570px){
-  .depth .about,.about{padding-block:clamp(8.3rem,19svh,12rem) 4.2rem;gap:2rem}
+  :where(:scope).depth .about,.about{padding-block:clamp(8.3rem,19svh,12rem) 4.2rem;gap:2rem}
 }
 @keyframes lockup-leave{
   0%{opacity:1;transform:translate3d(0,-.35svh,0)}
@@ -560,47 +561,47 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 }
 @supports (animation-timeline:scroll(root)) and (animation-range:0px 100svh){
   @media(prefers-reduced-motion:no-preference){
-    .depth .hero-copy,.depth .hero-cta,.depth .hero-tools,.depth #hero,.depth #optics,.depth .backdrop,
-    .depth .about-visual>*,.depth .about-copy{
+    :where(:scope).depth .hero-copy,:where(:scope).depth .hero-cta,:where(:scope).depth .hero-tools,:where(:scope).depth #hero,:where(:scope).depth #optics,:where(:scope).depth .backdrop,
+    :where(:scope).depth .about-visual>*,:where(:scope).depth .about-copy{
       animation:var(--track) auto linear both;
       animation-timeline:scroll(root);
       animation-range:var(--start,0px) var(--end,200svh);
     }
-    .depth #hero{--track:clear-view;--start:34svh;--end:100svh}
-    .depth .hero-copy{--track:lockup-leave;--start:0px;--end:54svh}
-    .depth .hero-cta{--track:clear-view;--start:9svh;--end:25svh}
-    .depth .hero-tools{--track:clear-view;--start:0px;--end:21svh}
-    .depth #optics{--track:clear-view;--start:0px;--end:55svh}
-    .depth .backdrop{--track:cross-night;--start:0px;--end:100svh}
-    .depth .about-visual{
+    :where(:scope).depth #hero{--track:clear-view;--start:34svh;--end:100svh}
+    :where(:scope).depth .hero-copy{--track:lockup-leave;--start:0px;--end:54svh}
+    :where(:scope).depth .hero-cta{--track:clear-view;--start:9svh;--end:25svh}
+    :where(:scope).depth .hero-tools{--track:clear-view;--start:0px;--end:21svh}
+    :where(:scope).depth #optics{--track:clear-view;--start:0px;--end:55svh}
+    :where(:scope).depth .backdrop{--track:cross-night;--start:0px;--end:100svh}
+    :where(:scope).depth .about-visual{
       animation:enter-view auto linear both;
       animation-timeline:scroll(root);animation-range:calc(var(--montage) + 2svh) calc(var(--montage) + 34svh)
     }
-    .depth .about-visual>*,.depth .about-copy{--track:float-layer;--start:var(--montage);--end:calc(var(--montage) + 200svh)}
-    .depth .afterglow{--depth:-31svh}
-    .depth .skyline{--depth:-20svh}
-    .depth .about-visual img{--depth:-6svh}
-    .depth .ridgeline{--depth:13svh}
-    .depth .about-copy{--depth:5svh}
+    :where(:scope).depth .about-visual>*,:where(:scope).depth .about-copy{--track:float-layer;--start:var(--montage);--end:calc(var(--montage) + 200svh)}
+    :where(:scope).depth .afterglow{--depth:-31svh}
+    :where(:scope).depth .skyline{--depth:-20svh}
+    :where(:scope).depth .about-visual img{--depth:-6svh}
+    :where(:scope).depth .ridgeline{--depth:13svh}
+    :where(:scope).depth .about-copy{--depth:5svh}
   }
 }
 
-.depth .campus-map :is(.map-tools,.map-source,.map-bar){opacity:var(--controls,1)}
-.depth .campus-map.flying .map-view{pointer-events:none}
-.depth .campus-map.flying:before{opacity:var(--controls,0)}
-.depth .map-view:before{opacity:var(--light,1)}
-.depth .campus-map:focus-within:not(.flying) :is(.map-tools,.map-bar,.map-source){opacity:1}
+:where(:scope).depth .campus-map :is(.map-tools,.map-source,.map-bar){opacity:var(--controls,1)}
+:where(:scope).depth .campus-map.flying .map-view{pointer-events:none}
+:where(:scope).depth .campus-map.flying:before{opacity:var(--controls,0)}
+:where(:scope).depth .map-view:before{opacity:var(--light,1)}
+:where(:scope).depth .campus-map:focus-within:not(.flying) :is(.map-tools,.map-bar,.map-source){opacity:1}
 @media(max-width:800px){
-  .depth .about-copy{order:-1;position:relative}
-  .depth .about-visual{margin-top:1.45rem}
-  .depth .about{padding-top:7.6rem}
-  .depth .about .skyline{mask-image:linear-gradient(transparent 5%,#000 49%,transparent 98%)}
+  :where(:scope).depth .about-copy{order:-1;position:relative}
+  :where(:scope).depth .about-visual{margin-top:1.45rem}
+  :where(:scope).depth .about{padding-top:7.6rem}
+  :where(:scope).depth .about .skyline{mask-image:linear-gradient(transparent 5%,#000 49%,transparent 98%)}
 }
 
 
 .questions details{overflow-anchor:none;position:relative}
 .questions .unfold{overflow:hidden}
-.depth .questions details[open] p{animation:none}
+:where(:scope).depth .questions details[open] p{animation:none}
 .questions details:before{content:'';position:absolute;left:0;top:-1px;height:1px;width:100%;background:linear-gradient(90deg,#ff4582,#ffa4bd,#ff397b22);transform:scaleX(0);transform-origin:0 50%;transition:transform .51s cubic-bezier(.17,.77,.21,1)}
 .questions .answer:before{transform:scaleX(1)}
 #events :is(.title-row,.event-list):has(:focus-visible){opacity:1!important}
@@ -611,113 +612,113 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 
 /* The pullback has its own scroll distance. Only the camera occupies the
    interval, so the interactive map stays in the native document flow. */
-.depth #mesra{margin-bottom:clamp(42rem,111svh,95rem)}
-.depth .campus-map.flying .map-view{transform-origin:center;will-change:transform}
-.depth .campus-map.flying #campus-map{mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent),linear-gradient(transparent,#000 13% 87%,transparent)}
+:where(:scope).depth #mesra{margin-bottom:clamp(42rem,111svh,95rem)}
+:where(:scope).depth .campus-map.flying .map-view{transform-origin:center;will-change:transform}
+:where(:scope).depth .campus-map.flying #campus-map{mask-image:linear-gradient(90deg,transparent,#000 12% 88%,transparent),linear-gradient(transparent,#000 13% 87%,transparent)}
 .material[aria-pressed=true] .material-ball{box-shadow:0 0 16px #ff537b94}
 @media(max-width:800px){
-  .depth #mesra{margin-bottom:129svh}
+  :where(:scope).depth #mesra{margin-bottom:129svh}
   .map-view{height:var(--map-h)}
   .event-stage{--map-h:clamp(15rem,min(81vw,35svh),23rem)}
 }
 @media(max-width:800px) and (max-height:550px){.event-stage{--map-h:66svh}}
 
-.depth #speakers{padding-bottom:clamp(2rem,4svh,4.5rem)}
-.depth #venue{--land:clamp(19.2rem,45svh,32rem);padding-top:var(--land);padding-bottom:clamp(2.6rem,6svh,5rem)}
-.depth .questions details{transform-origin:25% 50%}
-.depth .venue-info{position:relative}
-.depth #contact{
+:where(:scope).depth #speakers{padding-bottom:clamp(2rem,4svh,4.5rem)}
+:where(:scope).depth #venue{--land:clamp(19.2rem,45svh,32rem);padding-top:var(--land);padding-bottom:clamp(2.6rem,6svh,5rem)}
+:where(:scope).depth .questions details{transform-origin:25% 50%}
+:where(:scope).depth .venue-info{position:relative}
+:where(:scope).depth #contact{
   display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;
   min-height:clamp(29rem,64svh,55rem);padding-top:clamp(5.5rem,12svh,9rem);
   background:radial-gradient(ellipse at 55% 87%,#7106292c,transparent 69%)
 }
-.depth #contact .foot{width:100%;margin-top:clamp(10.5rem,24svh,20rem)}
-.depth #contact .mail{transform-origin:left center;max-width:100%}
+:where(:scope).depth #contact .foot{width:100%;margin-top:clamp(10.5rem,24svh,20rem)}
+:where(:scope).depth #contact .mail{transform-origin:left center;max-width:100%}
 @media (max-width:800px){
-  .depth #venue{--land:clamp(16rem,37svh,24rem);padding-bottom:2.4rem}
-  .depth #contact{padding-top:4rem;min-height:clamp(22.5rem,49svh,34rem)}
-  .depth #contact .foot{margin-top:clamp(7.2rem,18.2svh,12rem)}
+  :where(:scope).depth #venue{--land:clamp(16rem,37svh,24rem);padding-bottom:2.4rem}
+  :where(:scope).depth #contact{padding-top:4rem;min-height:clamp(22.5rem,49svh,34rem)}
+  :where(:scope).depth #contact .foot{margin-top:clamp(7.2rem,18.2svh,12rem)}
 }
 
 /* The pinned canvas has one exit point. Beyond it the same floor and
    lights travel with the portrait gallery. Anchors stay in normal flow. */
 .hall-rail{display:none}
-.depth .hall-rail{display:block;position:absolute;left:0;width:100%;pointer-events:none;z-index:3;overflow-anchor:none}
+:where(:scope).depth .hall-rail{display:block;position:absolute;left:0;width:100%;pointer-events:none;z-index:3;overflow-anchor:none}
 .hall-rail canvas{position:sticky;top:0;width:100%;display:block;pointer-events:none}
-.depth #speakers{margin-top:193svh;margin-bottom:245svh;overflow:visible;z-index:4}
-.depth #speakers .cast{position:relative}
-.depth #speakers .title-row{opacity:var(--bill,1);translate:0 calc(17px * (1 - var(--bill,1)))}
-.depth #speakers .reel-light{display:none}
-.depth #speakers .bust,.depth #speakers .portrait:before,.depth #speakers .portrait:after{
+:where(:scope).depth #speakers{margin-top:193svh;margin-bottom:245svh;overflow:visible;z-index:4}
+:where(:scope).depth #speakers .cast{position:relative}
+:where(:scope).depth #speakers .title-row{opacity:var(--bill,1);translate:0 calc(17px * (1 - var(--bill,1)))}
+:where(:scope).depth #speakers .reel-light{display:none}
+:where(:scope).depth #speakers .bust,:where(:scope).depth #speakers .portrait:before,:where(:scope).depth #speakers .portrait:after{
   --lit:clamp(0,(var(--cue,1) - var(--position,0)*.16)*2,1);
 }
-.depth #speakers .bust{opacity:var(--lit)}
-.depth #speakers .portrait:before{opacity:0}
-.depth #speakers .portrait.front:after{opacity:var(--lit)}
-.depth #speakers :is(.deck-controls,.count,.ticks,.portraits){opacity:var(--bill,1)}
-.depth #speakers .cast:has(:focus-visible){--bill:1!important;--cue:1!important}
-.depth #speakers .track{perspective-origin:50% 55%}
+:where(:scope).depth #speakers .bust{opacity:var(--lit)}
+:where(:scope).depth #speakers .portrait:before{opacity:0}
+:where(:scope).depth #speakers .portrait.front:after{opacity:var(--lit)}
+:where(:scope).depth #speakers :is(.deck-controls,.count,.ticks,.portraits){opacity:var(--bill,1)}
+:where(:scope).depth #speakers .cast:has(:focus-visible){--bill:1!important;--cue:1!important}
+:where(:scope).depth #speakers .track{perspective-origin:50% 55%}
 @media(min-width:801px){
-  .depth #speakers .title-row h2{font-size:clamp(3.2rem,min(7.45vw,8.7svh),9rem)}
-  .depth #speakers .reel{--card:clamp(12rem,min(23vw,31svh),29rem);margin-top:clamp(2rem,5svh,5.8rem)}
-  .depth #speakers{padding-top:clamp(4.6rem,9.2svh,8rem)}
+  :where(:scope).depth #speakers .title-row h2{font-size:clamp(3.2rem,min(7.45vw,8.7svh),9rem)}
+  :where(:scope).depth #speakers .reel{--card:clamp(12rem,min(23vw,31svh),29rem);margin-top:clamp(2rem,5svh,5.8rem)}
+  :where(:scope).depth #speakers{padding-top:clamp(4.6rem,9.2svh,8rem)}
 }
 @media(max-width:800px){
-  .depth #speakers{padding-top:clamp(4.35rem,9svh,6.3rem)}
-  .depth #speakers .title-row{flex-wrap:nowrap;align-items:end}
-  .depth #speakers .title-row .more{flex-shrink:0;margin:0 0 2px;white-space:nowrap}
-  .depth #speakers .title-row h2{font-size:min(11.5vw,7.8svh)}
-  .depth #speakers .title-row .kicker{font-size:.73rem;letter-spacing:.07em}
+  :where(:scope).depth #speakers{padding-top:clamp(4.35rem,9svh,6.3rem)}
+  :where(:scope).depth #speakers .title-row{flex-wrap:nowrap;align-items:end}
+  :where(:scope).depth #speakers .title-row .more{flex-shrink:0;margin:0 0 2px;white-space:nowrap}
+  :where(:scope).depth #speakers .title-row h2{font-size:min(11.5vw,7.8svh)}
+  :where(:scope).depth #speakers .title-row .kicker{font-size:.73rem;letter-spacing:.07em}
 }
 
-.depth #venue{z-index:4;--land:clamp(24rem,59svh,47rem)}
-.depth #contact{min-height:max(39rem,95svh);align-items:center;justify-content:flex-end;background:radial-gradient(ellipse at 50% 100%,#4e092f73,transparent 68%);isolation:isolate}
-.depth #contact .foot{margin-top:clamp(5rem,13svh,13rem)}
-.depth #contact .mail{transform-origin:center;letter-spacing:-.046em}
+:where(:scope).depth #venue{z-index:4;--land:clamp(24rem,59svh,47rem)}
+:where(:scope).depth #contact{min-height:max(39rem,95svh);align-items:center;justify-content:flex-end;background:radial-gradient(ellipse at 50% 100%,#4e092f73,transparent 68%);isolation:isolate}
+:where(:scope).depth #contact .foot{margin-top:clamp(5rem,13svh,13rem)}
+:where(:scope).depth #contact .mail{transform-origin:center;letter-spacing:-.046em}
 @media(max-width:800px){
-  .depth #venue{--land:clamp(18rem,min(108vw,49svh),30rem)}
-  .depth #contact{min-height:max(32rem,83svh)}
-  .depth #contact .foot{margin-top:clamp(4rem,12svh,8rem)}
+  :where(:scope).depth #venue{--land:clamp(18rem,min(108vw,49svh),30rem)}
+  :where(:scope).depth #contact{min-height:max(32rem,83svh)}
+  :where(:scope).depth #contact .foot{margin-top:clamp(4rem,12svh,8rem)}
 }
 .hall-rail canvas{contain:strict;isolation:isolate}
-.depth #speakers .bust{mask-image:linear-gradient(#000 81%,#000e 88%,transparent 100%),linear-gradient(90deg,transparent,#000 9% 91%,transparent)}
+:where(:scope).depth #speakers .bust{mask-image:linear-gradient(#000 81%,#000e 88%,transparent 100%),linear-gradient(90deg,transparent,#000 9% 91%,transparent)}
 @media(max-width:800px){
-  .depth #speakers .title-row{gap:.64rem}
-  .depth #speakers .title-row h2{font-size:clamp(1.62rem,min(9.1vw,6.34svh),3.65rem)}
-  .depth #speakers .title-row .more{font-size:clamp(.66rem,2.78vw,.8rem);padding-inline:clamp(.5rem,3.2vw,1.1rem)}
-  .depth #speakers .title-row .kicker{font-size:clamp(.62rem,2.68vw,.75rem);letter-spacing:.045em}
-  .depth #contact{min-height:max(35rem,94svh)}
+  :where(:scope).depth #speakers .title-row{gap:.64rem}
+  :where(:scope).depth #speakers .title-row h2{font-size:clamp(1.62rem,min(9.1vw,6.34svh),3.65rem)}
+  :where(:scope).depth #speakers .title-row .more{font-size:clamp(.66rem,2.78vw,.8rem);padding-inline:clamp(.5rem,3.2vw,1.1rem)}
+  :where(:scope).depth #speakers .title-row .kicker{font-size:clamp(.62rem,2.68vw,.75rem);letter-spacing:.045em}
+  :where(:scope).depth #contact{min-height:max(35rem,94svh)}
 }
 @media(min-width:801px) and (max-height:749px){
-  .depth #speakers .reel{--card:clamp(10.5rem,min(24vw,31svh),18rem);margin-top:1.8rem}
-  .depth #speakers .title-row{margin-bottom:1.8rem}
-  .depth #speakers .title-row .kicker{margin-bottom:.55rem}
-  .depth #speakers .title-row h2{font-size:clamp(2.4rem,9svh,4.6rem)}
-  .depth #speakers .deck-controls{margin-top:1.16rem}
-  .depth #speakers .ticks{margin-top:.15rem}
+  :where(:scope).depth #speakers .reel{--card:clamp(10.5rem,min(24vw,31svh),18rem);margin-top:1.8rem}
+  :where(:scope).depth #speakers .title-row{margin-bottom:1.8rem}
+  :where(:scope).depth #speakers .title-row .kicker{margin-bottom:.55rem}
+  :where(:scope).depth #speakers .title-row h2{font-size:clamp(2.4rem,9svh,4.6rem)}
+  :where(:scope).depth #speakers .deck-controls{margin-top:1.16rem}
+  :where(:scope).depth #speakers .ticks{margin-top:.15rem}
 }
-.depth .hall-rail.catalogue canvas{mask-image:linear-gradient(#000 30%,rgb(0 0 0/calc(1 - .42 * var(--mask))) 50%,rgb(0 0 0/calc(1 - var(--mask))) 67%)}
-.depth #speakers :is(.deck-controls,.count,.ticks,.title-row){text-shadow:0 2px 14px #09050a,0 1px 3px #060509}
-.depth #speakers .portrait.front:after{transition:transform .64s cubic-bezier(.19,.7,.23,1)}
+:where(:scope).depth .hall-rail.catalogue canvas{mask-image:linear-gradient(#000 30%,rgb(0 0 0/calc(1 - .42 * var(--mask))) 50%,rgb(0 0 0/calc(1 - var(--mask))) 67%)}
+:where(:scope).depth #speakers :is(.deck-controls,.count,.ticks,.title-row){text-shadow:0 2px 14px #09050a,0 1px 3px #060509}
+:where(:scope).depth #speakers .portrait.front:after{transition:transform .64s cubic-bezier(.19,.7,.23,1)}
 
 @media(max-width:800px) and (max-height:755px){
-  .depth #speakers .reel{--card:min(57vw,29svh);margin-top:clamp(1rem,3.9svh,2.1rem)}
-  .depth #speakers .title-row{margin-bottom:1.15rem}
-  .depth #speakers .deck-controls{margin-top:1.1rem}
-  .depth #speakers .credit strong{font-size:clamp(1.1rem,5vw,1.6rem)}
-  .depth #speakers .ticks{margin-top:.15rem}
+  :where(:scope).depth #speakers .reel{--card:min(57vw,29svh);margin-top:clamp(1rem,3.9svh,2.1rem)}
+  :where(:scope).depth #speakers .title-row{margin-bottom:1.15rem}
+  :where(:scope).depth #speakers .deck-controls{margin-top:1.1rem}
+  :where(:scope).depth #speakers .credit strong{font-size:clamp(1.1rem,5vw,1.6rem)}
+  :where(:scope).depth #speakers .ticks{margin-top:.15rem}
 }
 @media(max-height:590px) and (orientation:landscape){
-  .depth #speakers{padding-top:1.25rem}
-  .depth #speakers .kicker,.depth #speakers .count{display:none}
-  .depth #speakers .title-row h2{font-size:min(7.2svh,6.3vw)}
-  .depth #speakers .title-row{margin-bottom:1.2svh}
-  .depth #speakers .reel{--card:29svh;margin-top:1.2svh}
-  .depth #speakers .credit strong{font-size:4.6svh}
-  .depth #speakers .credit span{font-size:clamp(.68rem,2.5svh,.91rem)}
-  .depth #speakers .ticks{margin:0}
-  .depth #speakers .deck-controls{margin-top:2svh}
-  .depth #venue{--land:70svh}
+  :where(:scope).depth #speakers{padding-top:1.25rem}
+  :where(:scope).depth #speakers .kicker,:where(:scope).depth #speakers .count{display:none}
+  :where(:scope).depth #speakers .title-row h2{font-size:min(7.2svh,6.3vw)}
+  :where(:scope).depth #speakers .title-row{margin-bottom:1.2svh}
+  :where(:scope).depth #speakers .reel{--card:29svh;margin-top:1.2svh}
+  :where(:scope).depth #speakers .credit strong{font-size:4.6svh}
+  :where(:scope).depth #speakers .credit span{font-size:clamp(.68rem,2.5svh,.91rem)}
+  :where(:scope).depth #speakers .ticks{margin:0}
+  :where(:scope).depth #speakers .deck-controls{margin-top:2svh}
+  :where(:scope).depth #venue{--land:70svh}
 }
 
 /* Stage, lights and audience. Without motion the two chapters are stills. */
@@ -728,7 +729,7 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 @media(max-width:370px){.header-ops{gap:.42rem}}
 .story{position:relative;isolation:isolate;z-index:5}
 .story-pin{position:relative;overflow:hidden;height:80svh;min-height:23rem;background:var(--black);contain:paint}
-.depth .story-pin{position:sticky;top:0;height:100vh;height:100svh;min-height:0}
+:where(:scope).depth .story-pin{position:sticky;top:0;height:100vh;height:100svh;min-height:0}
 /* A compact visitor guide with a drawn icon for each answer. */
 .faq-head button{font-size:.9rem;color:#f4c1ce;min-height:44px;text-decoration:underline;text-decoration-color:#fd397b94;text-underline-offset:.4em}
 .faq-head button:hover{color:#fff}
@@ -755,10 +756,10 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 /* The reverse of the pass becomes a personalised, perforated ticket. */
 /* The gallery overlaps the departure of the logo. The two scenes share
    one viewport of scroll travel, followed by a brief stop for selection. */
-.depth{--montage:139svh}
-.depth #about{height:var(--montage)}
+:where(:scope).depth{--montage:139svh}
+:where(:scope).depth #about{height:var(--montage)}
 
-.depth .gallery-rail{position:absolute;inset:-100svh 0 0;pointer-events:none}
+:where(:scope).depth .gallery-rail{position:absolute;inset:-100svh 0 0;pointer-events:none}
 #about .story-pin{isolation:isolate;background:transparent;touch-action:pan-y pinch-zoom}
 #about .story-pin:not([inert]){pointer-events:auto}
 #about .story-pin[inert]{pointer-events:none}
@@ -817,8 +818,8 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 }
 .follow-light:after{height:calc(var(--item)*.37);background:radial-gradient(ellipse closest-side,#ffea98,transparent 33%),radial-gradient(ellipse 50% 20%,var(--tint),transparent);--shine:.83;opacity:var(--shine)}
 @keyframes hover-model{0%{transform:translate3d(0,-1.4%,0) rotate(-1.8deg) scale(.666667)}100%{transform:translate3d(0,1.4%,0) rotate(1.8deg) scale(.666667)}}
-.depth .incline img{animation:hover-model 2.05s ease-in-out var(--delay) infinite alternate paused}
-.depth .in-view .incline img{animation-play-state:running}
+:where(:scope).depth .incline img{animation:hover-model 2.05s ease-in-out var(--delay) infinite alternate paused}
+:where(:scope).depth .in-view .incline img{animation-play-state:running}
 .lineup span{position:absolute;top:calc(47% + var(--item)*.58 + var(--gap));left:0;width:100%;padding:0 .2em;pointer-events:none;color:#f2e6eb;text-shadow:0 2px 4px #090208,0 0 15px #090208;font-size:clamp(.875rem,1.25vw,1.45rem);line-height:1.2;letter-spacing:-.022em;text-wrap:balance;transition:color .32s ease,transform .32s ease}
 .lineup [aria-pressed=true] span{color:var(--color);font-weight:600;transform:translateY(.14em)}
 /* The departing pink bar unfolds horizontally. While the lockup moves
@@ -849,14 +850,14 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
 .lineup button{--cue:show-model;--from:.22;--to:.79}
 .lineup span{--cue:gallery-back;--from:.55;--to:.90}
 .playbill,.jump{--cue:gallery-info;--from:.61;--to:.95}
-.depth #about :is(header,.shelf,.lineup button,.lineup span,.playbill,.jump),
-.depth #about .story-pin:before,.depth #about .follow-light:before,.depth #about .follow-light:after{
+:where(:scope).depth #about :is(header,.shelf,.lineup button,.lineup span,.playbill,.jump),
+:where(:scope).depth #about .story-pin:before,:where(:scope).depth #about .follow-light:before,:where(:scope).depth #about .follow-light:after{
   animation:var(--cue) 1s cubic-bezier(.31,.04,.31,1) backwards paused;
   animation-delay:calc(1s * (var(--from) - var(--progress,0)) / (var(--to) - var(--from)));
 }
 @supports (animation-timeline:scroll(root)) and (animation-range:0px 100svh){
-  .depth #about :is(header,.shelf,.lineup button,.lineup span,.playbill,.jump),
-  .depth #about .story-pin:before,.depth #about .follow-light:before,.depth #about .follow-light:after{
+  :where(:scope).depth #about :is(header,.shelf,.lineup button,.lineup span,.playbill,.jump),
+  :where(:scope).depth #about .story-pin:before,:where(:scope).depth #about .follow-light:before,:where(:scope).depth #about .follow-light:after{
     animation-duration:auto;animation-play-state:running;animation-delay:0s;
     animation-timeline:scroll(root);animation-range:calc(var(--from)*100svh) calc(var(--to)*100svh);
   }
@@ -924,8 +925,8 @@ footer.section{padding-bottom:2rem;background:radial-gradient(ellipse at 85% 150
  .venue-tag{font-size:.75rem;letter-spacing:.01em}
  .challenge{font-size:.97rem}
 }
-html:not(.depth) #about .story-pin{height:max(38rem,100svh)}
-html:not(.depth) .lineup button{transform:none}
+:scope:not(.depth) #about .story-pin{height:max(38rem,100svh)}
+:scope:not(.depth) .lineup button{transform:none}
 @media(prefers-reduced-motion:reduce){
  .lineup .artifact,.lineup [aria-pressed=true] .artifact,.lineup button+button .artifact,.lineup button:has(+[aria-pressed=true]) .artifact{transform:scale(.84);translate:none}
 }
@@ -948,19 +949,19 @@ html:not(.depth) .lineup button{transform:none}
 
 /* Extend the same optical plane from Venue to the end of Contact.
    The intervening sections keep their native positions and hit targets. */
-.depth .earth-turn{height:185svh;pointer-events:none}
-.depth #contact{background:radial-gradient(ellipse at 50% 100%,#44051f4f,transparent 60%)}
+:where(:scope).depth .earth-turn{height:185svh;pointer-events:none}
+:where(:scope).depth #contact{background:radial-gradient(ellipse at 50% 100%,#44051f4f,transparent 60%)}
 @media(max-aspect-ratio:1/1){
-  .depth .earth-turn{height:170svh}
+  :where(:scope).depth .earth-turn{height:170svh}
 }
 /* Anchor at the resolved seal. Let the artwork keep the space above the
    email address even when a phone is turned on its side. */
-.depth #contact{z-index:4;scroll-margin-top:-5.5rem;min-height:94svh}
+:where(:scope).depth #contact{z-index:4;scroll-margin-top:-5.5rem;min-height:94svh}
 @media(max-height:560px){
-  .depth #contact{padding-block:3.75rem 3.7svh}
-  .depth #contact .foot{margin-top:6.4svh;padding-top:3.1svh;row-gap:3.3svh}
-  .depth #contact .kicker{margin-bottom:2.4svh}
-  .depth #contact .mail{font-size:min(6.2vw,11svh)}
+  :where(:scope).depth #contact{padding-block:3.75rem 3.7svh}
+  :where(:scope).depth #contact .foot{margin-top:6.4svh;padding-top:3.1svh;row-gap:3.3svh}
+  :where(:scope).depth #contact .kicker{margin-bottom:2.4svh}
+  :where(:scope).depth #contact .mail{font-size:min(6.2vw,11svh)}
 }
 
 .summit-pages{display:flex;flex-wrap:wrap;gap:1rem 2rem;margin-top:3rem}
@@ -973,7 +974,7 @@ html:not(.depth) .lineup button{transform:none}
   --room:calc(100svh - var(--mast) - var(--head) - var(--foot));--row:clamp(2.5rem,calc(var(--room)/8.6 - 1px),6.2rem);
   padding-block:0
 }
-.depth #events{scroll-margin-top:-5.5rem}
+:where(:scope).depth #events{scroll-margin-top:-5.5rem}
 #events:has(details[open]){--row:clamp(2.2rem,calc((var(--room) - 12.5rem)/8.6 - 1px),6.2rem)}
 .events-frame{display:flex;flex-direction:column;min-height:100svh;padding-block:var(--mast) var(--foot)}
 #events .title-row{height:var(--head);margin:0;align-items:center;flex-wrap:nowrap}
@@ -1010,14 +1011,14 @@ html:not(.depth) .lineup button{transform:none}
 @media(max-width:800px) and (max-height:550px){#events{--map-h:62svh}}
 
 /* The room the camera needs to come down from the last date and open the map. */
-.depth.landing #events{--descent:185svh;scroll-margin-top:calc(-5.5rem - var(--descent))}
-.landing #events:after{content:'';display:block;height:var(--descent)}
+:where(:scope).depth.landing #events{--descent:185svh;scroll-margin-top:calc(-5.5rem - var(--descent))}
+:where(:scope).landing #events:after{content:'';display:block;height:var(--descent)}
 @media print{.landing #events:after{display:none}}
 
 /* The campus fills the frame, forest and all. The map's canvas covers the same
    ground for its names and routes, and the programme stands over the trees. */
 #events{--gut:max(6.7vw,calc((100vw - 1550px)/2));--air:calc(var(--mast)*.72);padding-inline:0}
-.depth.gl:not(.unlit) #events{z-index:7}
+:where(:scope).depth.gl:not(.unlit) #events{z-index:7}
 .events-frame{position:relative;padding-inline:var(--gut);overflow-x:clip}
 .events-frame:before{
   content:'';position:absolute;inset:0 0 -70svh;z-index:1;pointer-events:none;mask-image:linear-gradient(#000 70%,transparent);
@@ -1033,24 +1034,24 @@ html:not(.depth) .lineup button{transform:none}
 #events .map-bar{justify-content:flex-start;gap:1.6rem}
 #events .map-tools{margin-top:auto;width:min(100%,24rem)}
 #events .map-source{text-align:left}
-#events .map-view,.depth #events .campus-map.flying .map-view{
+#events .map-view,:where(:scope).depth #events .campus-map.flying .map-view{
   position:absolute;left:1.5%;width:57%;top:var(--air);height:calc(100svh - var(--air) - 1.4rem);margin:0;will-change:auto
 }
-#events #campus-map,.depth #events .campus-map.flying #campus-map{
+#events #campus-map,:where(:scope).depth #events .campus-map.flying #campus-map{
   inset:auto;left:calc(-1.5%/.57);top:calc(-1*var(--air));width:calc(100%/.57);height:100svh;mask-image:linear-gradient(90deg,#000 53%,transparent 62%)
 }
 @media(max-width:960px){#events{--gut:var(--side)}}
 @media(max-width:800px){
   .events-frame:before{background:linear-gradient(#060507a8,transparent 9rem,transparent calc(var(--mast) + var(--head) + var(--map-h)),#060507eb calc(var(--mast) + var(--head) + var(--map-h) + var(--under)),#060507f5)}
-  #events .map-view,.depth #events .campus-map.flying .map-view{position:static;width:100%;height:var(--map-h);margin:0}
-  #events #campus-map,.depth #events .campus-map.flying #campus-map{inset:0;width:100%;height:100%;mask-image:linear-gradient(#000 calc(var(--mast) + var(--head) + var(--map-h)),#0003 calc(var(--mast) + var(--head) + var(--map-h) + var(--under)))}
+  #events .map-view,:where(:scope).depth #events .campus-map.flying .map-view{position:static;width:100%;height:var(--map-h);margin:0}
+  #events #campus-map,:where(:scope).depth #events .campus-map.flying #campus-map{inset:0;width:100%;height:100%;mask-image:linear-gradient(#000 calc(var(--mast) + var(--head) + var(--map-h)),#0003 calc(var(--mast) + var(--head) + var(--map-h) + var(--under)))}
   #events .map-bar{height:0;top:.7rem;margin:0;max-width:none}
   #events .map-tools{width:100%;max-width:none}
   #events .map-source{text-align:center;max-width:none}
 }
 /* The events hold still while the camera leaves the map for the auditorium. */
-.depth .events-frame{position:sticky;top:var(--pin,0px)}
-.depth .events-exit{height:95svh}
+:where(:scope).depth .events-frame{position:sticky;top:var(--pin,0px)}
+:where(:scope).depth .events-exit{height:95svh}
 .flight-name{
   position:fixed;left:0;top:0;z-index:7;pointer-events:none;opacity:0;white-space:nowrap;
   padding:.5rem .9rem;border-radius:5px;background:#ff397b;color:#10060c;font:700 .95rem/1 var(--site-font);letter-spacing:.01em
@@ -1058,7 +1059,7 @@ html:not(.depth) .lineup button{transform:none}
 .flight-name:after{content:'';position:absolute;left:50%;top:100%;height:1.5rem;width:1.5px;background:linear-gradient(#ff8fb4,#ff8fb400)}
 
 #sponsors{background:#0c0b0d;border-bottom:1px solid var(--line)}
-.depth #sponsors{z-index:4;border:none;background:linear-gradient(transparent,#060507b0 22% 80%,transparent);padding-block:clamp(5rem,13svh,9rem)}
+:where(:scope).depth #sponsors{z-index:4;border:none;background:linear-gradient(transparent,#060507b0 22% 80%,transparent);padding-block:clamp(5rem,13svh,9rem)}
 #sponsors h2{font-size:clamp(3.2rem,min(7.45vw,8.7svh),9rem)}
 #sponsors .title-row{margin-bottom:clamp(1.6rem,4svh,4rem)}
 .sponsor-wall{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:1px;overflow:hidden}
@@ -1090,7 +1091,7 @@ html:not(.depth) .lineup button{transform:none}
 }
 #faqs{display:grid;grid-template-columns:1fr 1.35fr;gap:6vw;align-items:start;background:#0c0b0d}
 #faqs h2{text-transform:none;font-size:clamp(3.2rem,min(7.45vw,8.7svh),9rem);margin-bottom:1.2rem}
-.depth #faqs{z-index:4;background:linear-gradient(transparent,#06050780 22% 80%,transparent);padding-block:clamp(4rem,10svh,8rem)}
+:where(:scope).depth #faqs{z-index:4;background:linear-gradient(transparent,#06050780 22% 80%,transparent);padding-block:clamp(4rem,10svh,8rem)}
 @media(max-width:800px){
   #faqs{grid-template-columns:100%;gap:1.4rem}
   #faqs h2{font-size:min(12.4vw,3.6rem);margin-bottom:.6rem}
@@ -1141,4 +1142,6 @@ html:not(.depth) .lineup button{transform:none}
   #events details[open] .event-card img{animation:icon-in .6s cubic-bezier(.2,.9,.25,1.15) backwards}
   @keyframes card-in{from{opacity:0;translate:0 .6rem}}
   @keyframes icon-in{from{opacity:0;scale:.6;rotate:-14deg}}
+}
+
 }

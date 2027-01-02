@@ -8,7 +8,6 @@ import {
 } from "react";
 import {
   animateCurvedWipe,
-  consumePendingCurvedEnter,
   WIPE_MS,
   prefersReducedMotion,
   setCurvedWipeStatic,
@@ -24,8 +23,6 @@ export function useCurvedWipeController() {
   const ruleRef = useRef<HTMLSpanElement>(null);
 
   const busyRef = useRef(false);
-  const didCheckIncomingRef = useRef(false);
-  const hasIncomingEnterRef = useRef(false);
   const cancelAnimRef = useRef<(() => void) | null>(null);
   const safetyTimerRef = useRef<number>(0);
 
@@ -47,7 +44,6 @@ export function useCurvedWipeController() {
     cancelAnimRef.current = null;
     window.clearTimeout(safetyTimerRef.current);
     document.documentElement.classList.remove(
-      "pt-pre-enter",
       "pt-leave",
       "pt-curtain-on",
       "pt-enter"
@@ -55,7 +51,6 @@ export function useCurvedWipeController() {
     setCurvedWipeStatic(getTargets(), "idle");
     setCurtainPhase("idle");
     busyRef.current = false;
-    hasIncomingEnterRef.current = false;
   }, [getTargets]);
 
   useLayoutEffect(() => {
@@ -76,16 +71,13 @@ export function useCurvedWipeController() {
     const targets = getTargets();
 
     if (prefersReducedMotion()) {
-      document.documentElement.classList.remove("pt-pre-enter");
       setCurvedWipeStatic(targets, "idle");
       setCurtainPhase("idle");
       busyRef.current = false;
-      hasIncomingEnterRef.current = false;
       return () => {};
     }
 
     busyRef.current = true;
-    document.documentElement.classList.remove("pt-pre-enter");
     setCurtainPhase("enter");
     const cancel = animateCurvedWipe(targets, "enter", WIPE_MS, resetImmediate);
     cancelAnimRef.current = cancel;
@@ -94,23 +86,6 @@ export function useCurvedWipeController() {
       if (cancelAnimRef.current === cancel) cancelAnimRef.current = null;
     };
   }, [getTargets, resetImmediate]);
-
-  useLayoutEffect(() => {
-    if (!didCheckIncomingRef.current) {
-      didCheckIncomingRef.current = true;
-      if (consumePendingCurvedEnter()) {
-        hasIncomingEnterRef.current = true;
-      }
-    }
-
-    if (!hasIncomingEnterRef.current) {
-      document.documentElement.classList.remove("pt-pre-enter");
-      setCurvedWipeStatic(getTargets(), "idle");
-      return;
-    }
-
-    return runEnterReveal();
-  }, [getTargets, runEnterReveal]);
 
   const startExit = useCallback(
     (onClosed: () => void, onFallbackReset?: () => void) => {

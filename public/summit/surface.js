@@ -1,7 +1,7 @@
 /* Flowing dust and the campus. Render on a worker where available so that
    the foreground, scroll and pointer never have to wait for a full frame. */
 'use strict';
-function createSurface(canvas){
+export function createSurface(canvas){
   const inWorker=typeof document==='undefined';
   const gl=inWorker && canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,failIfMajorPerformanceCaveat:true});
   const ctx=gl?null:canvas.getContext('2d',{alpha:false,willReadFrequently:true});

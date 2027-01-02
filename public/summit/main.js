@@ -1,7 +1,10 @@
+export function initMain(session) {
+const { requestAnimationFrame, clearInterval, setInterval, campusGuide, cancelAnimationFrame, setTimeout } = session;
 (() => {
   'use strict';
-  const select = s => document.querySelector(s);
-  const all = s => Array.from(document.querySelectorAll(s));
+  const home = document.querySelector('.summit-home');
+  const select = s => home.querySelector(s);
+  const all = s => Array.from(home.querySelectorAll(s));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const mast=select('.mast'), menu=select('.menu');
   function toggleNav(open){
@@ -9,36 +12,41 @@
     menu.setAttribute('aria-expanded',String(open));
     menu.setAttribute('aria-label',open?'Close menu':'Open menu');
   }
-  menu.addEventListener('click',e=>{
+  session.listen(menu, 'click',e=>{
     const opening = !mast.classList.contains('open');
     toggleNav(opening);
-    if(opening && e.detail===0)select('nav a').focus({preventScroll:true});
+    if(opening && e.detail===0)mast.querySelector('nav a')?.focus({preventScroll:true});
   });
-  document.addEventListener('click',e=>{
+  session.listen(document, 'click',e=>{
     if(!menu.contains(e.target))toggleNav(false);
   });
-  document.addEventListener('keydown',e=>{
+  session.listen(document, 'keydown',e=>{
     if(e.key==='Escape' && mast.classList.contains('open')){toggleNav(false);menu.focus()}
   });
-  document.addEventListener('focusin',e=>{if(!mast.contains(e.target))toggleNav(false)});
-  matchMedia('(min-width:801px)').addEventListener('change',()=>toggleNav(false));
-  const links=all('nav a');
-  // Page links name their homepage section in data-section; the rest use the hash.
-  const anchors=links.map(a=>select(a.dataset.section?'#'+a.dataset.section:a.hash));
+  session.listen(document, 'focusin',e=>{if(!mast.contains(e.target))toggleNav(false)});
+  session.listen(matchMedia('(min-width:801px)'), 'change',()=>toggleNav(false));
+  // Cached routes can keep their own navigation in the document.
+  const sections = [];
+  for (const link of mast.querySelectorAll('nav a')) {
+    const id = link.dataset.section || link.hash.slice(1);
+    if (!id) continue;
+    const target = home.querySelector('#' + CSS.escape(id));
+    if (target) sections.push({ link, target });
+  }
   let checkpoints=[],navBottom=0,lastMark=-2;
   function measureNav(){
-    checkpoints=anchors.map(a=>a.getBoundingClientRect().top+scrollY);
+    checkpoints=sections.map(({target})=>target.getBoundingClientRect().top+scrollY);
     navBottom=document.documentElement.scrollHeight-6;
   }
-  window.summitNav={measure:measureNav};
+  session.summitNav={measure:measureNav};
   measureNav();
   function mark(){
     const topY=scrollY,h=innerHeight;
     const bottom=h+topY>=navBottom;
-    const on=bottom?anchors.length-1:checkpoints.reduce((i,top,n)=>top-topY<=h*.31?n:i,-1);
+    const on=bottom?sections.length-1:checkpoints.reduce((i,top,n)=>top-topY<=h*.31?n:i,-1);
     mast.classList.toggle('scrolled',topY>28);
     if(on===lastMark)return;lastMark=on;
-    links.forEach((a,i)=>{
+    sections.forEach(({link:a},i)=>{
       a.classList.toggle('current',i===on);
       if(i===on){if(!a.hasAttribute('aria-current'))a.setAttribute('aria-current','location')}
       else a.removeAttribute('aria-current');
@@ -48,10 +56,10 @@
   function requestMark(){
     if(!markTick)markTick=requestAnimationFrame(()=>{markTick=0;mark()});
   }
-  window.addEventListener('scroll',requestMark,{passive:true});
-  new ResizeObserver(()=>{measureNav();requestMark()}).observe(document.body);
-  window.addEventListener('resize',()=>{measureNav();requestMark()});
-  window.addEventListener('summit:layout',requestMark);
+  session.listen(window, 'scroll',requestMark,{passive:true});
+  session.resize(()=>{measureNav();requestMark()}).observe(document.body);
+  session.listen(window, 'resize',()=>{measureNav();requestMark()});
+  session.listen(window, 'summit:layout',requestMark);
   mark();
 
   const clock=select('#local-time');
@@ -64,8 +72,8 @@
     refresh();clockTimer=setInterval(refresh,1000);
   }
   let clockInView=true;
-  new IntersectionObserver(([e])=>{clockInView=e.isIntersecting;clockState()}).observe(clock);
-  document.addEventListener('visibilitychange',clockState);
+  session.intersection(([e])=>{clockInView=e.isIntersecting;clockState()}).observe(clock);
+  session.listen(document, 'visibilitychange',clockState);
   clockState();
 
   const filters=all('.filters button'),events=all('.event-list details');
@@ -75,7 +83,7 @@
     const row=events.find(item=>item.dataset.site===site&&!item.hidden);
     if(row){if(row.open)preview(row);else row.open=true}
   });
-  window.venueMap=guide;
+  session.venueMap=guide;
   function preview(row){
     if(row?.hidden)return;
     events.forEach(item=>item.classList.toggle('selected',item===row));
@@ -87,7 +95,7 @@
     preview(chosen);
   }
   let checkScroll=0,fromMontage=null;
-  window.summitProgramme=row=>{
+  session.summitProgramme=row=>{
     if(row.hidden)filters.find(filter=>filter.dataset.show==='all').click();
     fromMontage=row;
     if(row.open){preview(row);revealDetails(row)}else row.open=true;
@@ -104,22 +112,22 @@
       const dy=jumping?Math.max(select('#events').getBoundingClientRect().bottom-select('.events-frame').offsetHeight-select('.events-exit').offsetHeight,detailY):detailY;
       if(jumping)row.querySelector('summary').focus({preventScroll:true});
       if(Math.abs(dy)<=1)return;
-      if(jumping&&!reduced.matches&&window.summitNav.flyToEvent?.(dy))return;
+      if(jumping&&!reduced.matches&&session.summitNav.flyToEvent?.(dy))return;
       window.scrollBy({top:dy,behavior:reduced.matches?'instant':'smooth'});
     });
   }
   for(const row of events){
     const summary=row.querySelector('summary');
     // Preview the route without moving the selected camera or opening a row.
-    summary.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')guide.scout(row.dataset.site)});
-    summary.addEventListener('pointerleave',()=>guide.scout(null));
-    summary.addEventListener('focus',()=>{if(summary.matches(':focus-visible'))guide.scout(row.dataset.site)});
-    summary.addEventListener('blur',()=>guide.scout(null));
+    session.listen(summary, 'pointerenter',e=>{if(e.pointerType==='mouse')guide.scout(row.dataset.site)});
+    session.listen(summary, 'pointerleave',()=>guide.scout(null));
+    session.listen(summary, 'focus',()=>{if(summary.matches(':focus-visible'))guide.scout(row.dataset.site)});
+    session.listen(summary, 'blur',()=>guide.scout(null));
     const venue=document.createElement('span');
     venue.className='room mono';
     venue.textContent=guide.name(row.dataset.site)+' · Proposed';
     row.querySelector('.event-foot').prepend(venue);
-    row.addEventListener('toggle',()=>{
+    session.listen(row, 'toggle',()=>{
       if(row.hidden)return;
       if(row.open){
         events.forEach(d=>{if(d!==row&&d.open)d.open=false});
@@ -129,7 +137,7 @@
   }
   restore();
   select('.filters').hidden=false;
-  filters.forEach(filter=>filter.addEventListener('click',()=>{
+  filters.forEach(filter=>session.listen(filter, 'click',()=>{
     filters.forEach(b=>b.setAttribute('aria-pressed',String(b===filter)));
     let n=0;
     events.forEach(item=>{
@@ -247,8 +255,8 @@
     const bust=document.createElement("span");bust.className="bust";bust.append(image);card.append(bust);trackEl.append(card);buttons.push(card);
     dot.setAttribute('aria-label','Show '+pic.alt);
     dot.title=pic.alt;ticks.append(dot);steps.push(dot);
-    dot.addEventListener('click',()=>choose(goal+relative(i,goal)));
-    card.addEventListener('click',e=>{
+    session.listen(dot, 'click',()=>choose(goal+relative(i,goal)));
+    session.listen(card, 'click',e=>{
       if(suppress&&e.detail)return;
       if(selected===i)setZoom(!zoom);
       else choose(goal+relative(i,goal));
@@ -257,20 +265,20 @@
     link.className='open-portrait';
     link.setAttribute('aria-label','View '+pic.alt+' in gallery');
     f.append(link);
-    link.addEventListener('click',()=>{
+    session.listen(link, 'click',()=>{
       showGrid(false,i);
       select('#speakers').scrollIntoView({block:'start',behavior:reduced.matches?'instant':'smooth'});
       buttons[i].focus({preventScroll:true});
     });
   });
-  new IntersectionObserver(([e],obs)=>{
+  session.intersection(([e],obs)=>{
     if(!e.isIntersecting)return;
     loadPortraits();
     obs.disconnect();
   },{rootMargin:'1850px'}).observe(select('#speakers'));
-  select('.prev').addEventListener('click',()=>choose(goal-1));
-  select('.next').addEventListener('click',()=>choose(goal+1));
-  reel.addEventListener('keydown',e=>{
+  session.listen(select('.prev'), 'click',()=>choose(goal-1));
+  session.listen(select('.next'), 'click',()=>choose(goal+1));
+  session.listen(reel, 'keydown',e=>{
     if(e.key==='Escape'){setZoom(false);return}
     const n={ArrowLeft:goal-1,ArrowRight:goal+1,Home:0,End:total-1}[e.key];
     if(n===undefined)return;
@@ -278,12 +286,12 @@
     if(trackEl.contains(e.target))buttons[selected].focus({preventScroll:true});
     if(ticks.contains(e.target))steps[selected].focus({preventScroll:true});
   });
-  trackEl.addEventListener('pointerdown',e=>{
+  session.listen(trackEl, 'pointerdown',e=>{
     if(e.button!==0||!e.isPrimary)return;
     suppress=false;
     grab={x:e.clientX,id:e.pointerId,base:pos,speed:0,last:e.clientX,when:e.timeStamp,step:buttons[selected].offsetWidth*.91};
   });
-  trackEl.addEventListener('pointermove',e=>{
+  session.listen(trackEl, 'pointermove',e=>{
     if(grab?.id!==e.pointerId)return;
     const travel=grab.x-e.clientX;
     if(Math.abs(travel)<5&&!suppress)return;
@@ -301,22 +309,22 @@
     grab=null;choose(goal+momentum);
     setTimeout(()=>suppress=false,0);
   }
-  window.addEventListener('pointerup',release);
-  window.addEventListener('pointercancel',release);
+  session.listen(window, 'pointerup',release);
+  session.listen(window, 'pointercancel',release);
   more.hidden=false;grid.hidden=true;reel.hidden=false;
-  more.addEventListener('click',()=>showGrid(grid.hidden));
+  session.listen(more, 'click',()=>showGrid(grid.hidden));
   syncInfo();render();
-  new IntersectionObserver(([e])=>{live=e.isIntersecting;prevTime=0;queue()},{rootMargin:'120px'}).observe(reel);
-  window.summitGallery={setDepth(p){const next=reduced.matches?0:p;if(phase!==next){phase=next;queue()}}};
-  reduced.addEventListener('change',queue);
+  session.intersection(([e])=>{live=e.isIntersecting;prevTime=0;queue()},{rootMargin:'120px'}).observe(reel);
+  session.summitGallery={setDepth(p){const next=reduced.matches?0:p;if(phase!==next){phase=next;queue()}}};
+  session.listen(reduced, 'change',queue);
 })();
 
 /* Native summaries handle focus, keyboard activation and no-script use.
    Keep an answer in layout during its exit so the adjacent rows glide. */
 (() => {
   const nodes=[...document.querySelectorAll('.questions details')];
-  document.querySelector('#find-birla').addEventListener('click',()=>{
-    window.summitProgramme(document.querySelector('.event-list [data-site="gp"]'));
+  session.listen(document.querySelector('#find-birla'), 'click',()=>{
+    session.summitProgramme(document.querySelector('.event-list [data-site="gp"]'));
   });
   if(!Element.prototype.animate)return;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -330,7 +338,7 @@
     const expanded=rows.every(row=>row.to);
     expand.textContent=expanded?'Collapse all':'Expand all';
   }
-  expand.addEventListener('click',()=>{
+  session.listen(expand, 'click',()=>{
     const open=!rows.every(row=>row.to);
     for(const row of rows)if(row.to!==open)change(row,open);
     refresh();
@@ -374,7 +382,7 @@
   }
   rows.forEach(r=>{
     change(r,r.to,true);
-    r.button.addEventListener('click',e=>{
+    session.listen(r.button, 'click',e=>{
       e.preventDefault();
       if(!r.to&&rows.filter(item=>item.to).length<2){
         for(const other of rows)if(other!==r&&other.to)change(other,false);
@@ -384,9 +392,10 @@
     });
   });
   let vw=innerWidth;
-  window.addEventListener('resize',()=>{
+  session.listen(window, 'resize',()=>{
     if(innerWidth===vw)return;
     vw=innerWidth;
     rows.forEach(r=>{if(r.height)change(r,r.to,true)});
   });
 })();
+}

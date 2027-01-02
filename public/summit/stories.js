@@ -1,3 +1,5 @@
+export function initStories(session) {
+const { requestAnimationFrame } = session;
 function summitStories(){
   'use strict';
   const {min,max,abs,floor}=Math;
@@ -75,7 +77,7 @@ function summitStories(){
     bill.style.setProperty('--tint',next.tint);
     focusLight();
     pitch.textContent=next.text;
-    venue.textContent='Proposed venue · '+window.venueMap.name(next.key);
+    venue.textContent='Proposed venue · '+session.venueMap.name(next.key);
     visit.setAttribute('aria-label','View '+next.button.textContent+' on the campus map');
     if(!reduce.matches&&pitch.animate){
       for(const motion of pitch.parentNode.getAnimations())motion.cancel();
@@ -106,15 +108,15 @@ function summitStories(){
   }
   for(const [i,item] of items.entries()){
     const btn=item.button;
-    btn.addEventListener('pointerdown',e=>{
+    session.listen(btn, 'pointerdown',e=>{
       if(e.isPrimary){if(e.pointerType==='touch')touch=e.pointerId;pick(i);track(e)}
     },{passive:true});
-    btn.addEventListener('click',e=>{
+    session.listen(btn, 'click',e=>{
       if(e.pointerType==='touch'||(e.detail&&touchOnly.matches))return;
-      pick(i);window.summitProgramme(item.row);
+      pick(i);session.summitProgramme(item.row);
     });
-    btn.addEventListener('focus',()=>{if(btn.matches(':focus-visible'))pick(i)});
-    btn.addEventListener('keydown',e=>{
+    session.listen(btn, 'focus',()=>{if(btn.matches(':focus-visible'))pick(i)});
+    session.listen(btn, 'keydown',e=>{
       const dir={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns(),ArrowDown:columns(),Home:-i,End:7-i}[e.key];
       if(dir===undefined)return;
       e.preventDefault();
@@ -122,17 +124,17 @@ function summitStories(){
       items[n].button.focus({preventScroll:true});
     });
   }
-  stage.addEventListener('pointermove',track,{passive:true});
+  session.listen(stage, 'pointermove',track,{passive:true});
   for(const event of ['pointerleave','pointercancel','pointerup']){
-    stage.addEventListener(event,e=>{
+    session.listen(stage, event,e=>{
       touch=null;
       if(event!=='pointerup'||e.pointerType==='touch')release();
     },{passive:true});
   }
-  visit.addEventListener('click',()=>window.summitProgramme(items[selected].row));
+  session.listen(visit, 'click',()=>session.summitProgramme(items[selected].row));
   arrange();pick(3);
-  rows.addEventListener('change',arrange);
-  window.addEventListener('scroll',()=>{metrics=null},{passive:true});
+  session.listen(rows, 'change',arrange);
+  session.listen(window, 'scroll',()=>{metrics=null},{passive:true});
 
   // The lineup timeline normally runs on the compositor. The fallback
   // drives the same keyframes from a paused animation on scroll only.
@@ -158,4 +160,6 @@ function summitStories(){
     release();
   }
   return {fit,gallery,reset};
+}
+Object.assign(session, { summitStories });
 }

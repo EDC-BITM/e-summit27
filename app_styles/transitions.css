@@ -1,15 +1,5 @@
 /* E-Summit '27 — Smooth 60fps bottom-to-top curved wipe & reveal cross-page transition */
 
-/* Pre-paint veil during cross-router arrival so destination page never flashes */
-html.pt-pre-enter::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  pointer-events: auto;
-  background: linear-gradient(115deg, #07020a 0%, #240717 50%, #07020a 100%);
-}
-
 .pt-curtain {
   position: fixed;
   inset: 0;
@@ -70,22 +60,11 @@ html.pt-pre-enter::after {
 }
 
 /* ---------- Visibility states (opacity/transform synced in rAF with SVG curve) ---------- */
-html.pt-pre-enter .pt-curtain,
 .pt-curtain.is-active,
 html.pt-leave.pt-curtain-on .pt-curtain,
 .pt-curtain--enter {
   visibility: visible;
   pointer-events: auto;
-}
-
-html.pt-pre-enter .pt-curtain__brand {
-  opacity: 1;
-  transform: none;
-}
-
-html.pt-pre-enter .pt-curtain__rule {
-  opacity: 1;
-  transform: scaleX(1);
 }
 
 /* ---------- Reduced motion ---------- */
@@ -113,12 +92,12 @@ html.pt-pre-enter .pt-curtain__rule {
 }
 
 /* Keep the destination's CSS clock at zero until the wipe is complete. */
-html:is(.pt-pre-enter, .pt-leave, .pt-enter) :is(
+html:is(.pt-leave, .pt-enter) :is(
   .bd-opening, .bd-opening *, .bd-hero[data-opening="true"] *,
   .evx.is-open .evx-quote, .evx.is-open .evx-hero-row, .evx.is-open .evx-heading,
   .evx.is-open .evx-pin, .evx.is-open #evx-chapters
 ),
-html:is(.pt-pre-enter, .pt-leave, .pt-enter) .bd-opening::before,
-html:is(.pt-pre-enter, .pt-leave, .pt-enter) .bd-load-meter::before {
+html:is(.pt-leave, .pt-enter) .bd-opening::before,
+html:is(.pt-leave, .pt-enter) .bd-load-meter::before {
   animation-play-state: paused;
 }

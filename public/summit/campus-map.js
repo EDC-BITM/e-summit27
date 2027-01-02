@@ -1,3 +1,5 @@
+export function initCampusMap(session) {
+const { clearTimeout, setTimeout, cancelAnimationFrame, requestAnimationFrame } = session;
 /* BIT Mesra inner campus. Hand-modelled in local drawing coordinates, with
    the main building as origin. Road topology and landmarks follow the
    institute campus layout (linked under the view). The small hall footprints
@@ -391,8 +393,8 @@ function campusGuide(wrap,reduce,choose){
           catch{self.postMessage([c,d,model,false],[c,d,...arrays])}
           self.onmessage=render;
         }`;
-      const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'}));
-      worker=new Worker(url);URL.revokeObjectURL(url);
+      const url=session.objectURL(new Blob([src],{type:'text/javascript'}));
+      worker=session.worker(url);URL.revokeObjectURL(url);
       worker.onmessage=e=>{
         [plate,soil,scene,offscreen]=e.data;
         if(offscreen){
@@ -412,7 +414,7 @@ function campusGuide(wrap,reduce,choose){
   let high=1,travelScale=1,sharpen=0,slow=0,requestedDpr=1;
   const callouts=document.createElement('canvas'),labelsCtx=callouts.getContext('2d');
   let labelKey='',cachedTargets=[];
-  document.fonts.ready.then(()=>{labelKey='';wake()});
+  document.fonts.ready.then(session.guard(()=>{labelKey='';wake()}));
   let scouting=null,scoutTime=0;
   let current=null,allowed=keys,pose=full.slice(),flight=null,drag=null,targets=[];
   let particle=0,dots=false,routeTime=0,ripple=0;
@@ -725,11 +727,11 @@ function campusGuide(wrap,reduce,choose){
     wake();
   }
   let cursorX=-500,cursorY=-500,heat=0,hover=0;
-  canvas.addEventListener('pointermove',e=>{
+  session.listen(canvas, 'pointermove',e=>{
     if(e.pointerType==='touch'||reduce.matches||(!dots&&particle<.01))return;
     cursorX=e.offsetX;cursorY=e.offsetY;hover=1;wake();
   },{passive:true});
-  canvas.addEventListener('pointerleave',()=>{hover=0;wake()});
+  session.listen(canvas, 'pointerleave',()=>{hover=0;wake()});
   const pal=['#bb458a','#ff519b','#ff95b4','#fff2ee'];
   const specks=pal.map(color=>{
     const tile=document.createElement('canvas');tile.width=tile.height=24;
@@ -1102,10 +1104,10 @@ function campusGuide(wrap,reduce,choose){
     // Overview keeps the selected row and its route visible.
     move(full.slice(),920);
   }
-  mode.addEventListener('click',()=>{dots=!dots;mode.setAttribute('aria-pressed',String(dots));wake()});
-  fit.addEventListener('click',centerMap);
-  plus.addEventListener('click',()=>zoom(1.55));minus.addEventListener('click',()=>zoom(1/1.55));
-  canvas.addEventListener('keydown',e=>{
+  session.listen(mode, 'click',()=>{dots=!dots;mode.setAttribute('aria-pressed',String(dots));wake()});
+  session.listen(fit, 'click',centerMap);
+  session.listen(plus, 'click',()=>zoom(1.55));session.listen(minus, 'click',()=>zoom(1/1.55));
+  session.listen(canvas, 'keydown',e=>{
     const keys={ArrowLeft:[-54,0],ArrowRight:[54,0],ArrowUp:[0,-54],ArrowDown:[0,54]};
     if(keys[e.key])pan(...keys[e.key]);
     else if(e.key==='+'||e.key==='=')zoom(1.45);
@@ -1115,19 +1117,19 @@ function campusGuide(wrap,reduce,choose){
     else return;
     e.preventDefault();
   });
-  canvas.addEventListener('pointerdown',e=>{
+  session.listen(canvas, 'pointerdown',e=>{
     if(!e.isPrimary||e.button!==0)return;
     drag={x:e.clientX,y:e.clientY,id:e.pointerId,d:0};
     canvas.setPointerCapture(e.pointerId);
   });
-  canvas.addEventListener('pointermove',e=>{
+  session.listen(canvas, 'pointermove',e=>{
     if(e.pointerId!==drag?.id)return;
     const dx=drag.x-e.clientX,dy=drag.y-e.clientY;
     drag.d+=hypot(dx,dy);
     if(drag.d>5)pan(dx,dy);
     drag.x=e.clientX;drag.y=e.clientY;
   });
-  canvas.addEventListener('pointerup',e=>{
+  session.listen(canvas, 'pointerup',e=>{
     if(e.pointerId!==drag?.id||drag.d>5)return;
     const rect=canvas.getBoundingClientRect();
     const x=e.clientX-rect.left,y=e.clientY-rect.top;
@@ -1143,20 +1145,20 @@ function campusGuide(wrap,reduce,choose){
     if(target)choose(target);
     else if(current)focus(current);
   });
-  canvas.addEventListener('lostpointercapture',()=>drag=null);
-  const sized=new ResizeObserver(resize);sized.observe(canvas);sized.observe(canvas.parentElement);
-  window.addEventListener('summit:layout',()=>requestAnimationFrame(resize));
+  session.listen(canvas, 'lostpointercapture',()=>drag=null);
+  const sized=session.resize(resize);sized.observe(canvas);sized.observe(canvas.parentElement);
+  session.listen(window, 'summit:layout',()=>requestAnimationFrame(resize));
   // Warm the atlas at the first opportunity to select an event. On
   // browsers without a worker keep the shorter, near-map threshold.
   const warmEarly=window.Worker&&window.OffscreenCanvas;
-  const preload=new IntersectionObserver(entries=>{
+  const preload=session.intersection(entries=>{
     if(entries.some(e=>e.isIntersecting)){preload.disconnect();prepareOnce()}
   },{rootMargin:warmEarly?'0px':'1150px'});
   preload.observe(canvas);
   if(warmEarly)preload.observe(document.querySelector('#about'));
-  new IntersectionObserver(([e])=>{active=e.isIntersecting;last=0;wake()},{rootMargin:'42px'}).observe(canvas);
-  reduce.addEventListener('change',wake);
-  document.addEventListener('visibilitychange',()=>{last=0;wake()});
+  session.intersection(([e])=>{active=e.isIntersecting;last=0;wake()},{rootMargin:'42px'}).observe(canvas);
+  session.listen(reduce, 'change',wake);
+  session.listen(document, 'visibilitychange',()=>{last=0;wake()});
   resize();
   // Read the real map camera without disturbing its active route or zoom.
   // The other renderer shares the same bitmaps and building coordinates.
@@ -1173,4 +1175,6 @@ function campusGuide(wrap,reduce,choose){
     // the 3D campus stands behind: draw only the route, the names and the lights
     bare(k){if(plain!==1-k){plain=1-k;wake()}},
     pause(value){if(paused===value)return;paused=value;last=0;if(!paused)wake()},name:names,filter(list){allowed=list;wake()}};
+}
+Object.assign(session, { campusGuide });
 }

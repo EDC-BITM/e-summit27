@@ -1,3 +1,5 @@
+export function initAuditorium(session) {
+const { clearTimeout, setTimeout, makeWorld } = session;
 /* A reversible shot from the atlas into GP Birla Auditorium, back through the same
    doors, and out to the Earth. The house, campus and globe share one
    sticky canvas. All cues use measured layout and native scroll distance. */
@@ -100,8 +102,8 @@ function auditoriumScene(){
       // Landing directly on Speakers or Venue can bypass both the campus
       // observer and the About flyover. Start building the shared atlas
       // before the camera turns back down the aisle.
-      if(t>0&&!prepared){prepared=true;window.venueMap.auditorium();engine.warm()}
-      window.venueMap.pause(t>.035);
+      if(t>0&&!prepared){prepared=true;session.venueMap.auditorium();engine.warm()}
+      session.venueMap.pause(t>.035);
       const title=smooth(.832,.982,t)*(1-smooth(.002,.071,exit));
       const lights=smooth(.757,.953,t)*(1-smooth(.005,.109,exit));
       if(gridOpen||initial){
@@ -114,7 +116,7 @@ function auditoriumScene(){
       show.style.setProperty('--bill',title);
       show.style.pointerEvents=t<.913||exit>.058?'none':'';
       show.style.opacity=t<.692||exit>.11?'0':'';
-      if(t===0){window.summitFlight={p:0};clearTimeout(polish);track.style.translate='';rail.style.opacity='0';start=null;return settling}
+      if(t===0){session.summitFlight={p:0};clearTimeout(polish);track.style.translate='';rail.style.opacity='0';start=null;return settling}
       rail.style.opacity='1';
     }
     // Only change drawing resolution when the measured frame budget is
@@ -123,7 +125,7 @@ function auditoriumScene(){
     if(inMotion&&layout.budget.busy)density(low);
     if(t===1||t===2||!inMotion&&!settling||t>=2+journey.end)density(high);
     const p=exit?cap(1-2.29*exit+1.097*exit*exit):t;
-    const data=exit>.76?null:window.venueMap.auditorium();
+    const data=exit>.76?null:session.venueMap.auditorium();
     if(!start&&data)start=data.pose.slice();
     if(p>.748&&!gridOpen){
       const align=(H*(W<H*.88?.575:.602)-baseLine-stageUnit(W,H,p)*.17)*(1-smooth(.637,.926,p));
@@ -134,11 +136,11 @@ function auditoriumScene(){
     if(!exit&&start&&t<1){
       const c=Math.cos(.735),s=Math.sin(.735),{x,y:v}=data?.hall||{x:64,y:-360};
       job.ax=x*c-v*s;job.ay=(x*s+v*c)*.68-5.85*.8;
-      window.summitFlight={p:t,view:auditoriumFlight(t,job),x,y:v};
-    }else window.summitFlight={p:1};
+      session.summitFlight={p:t,view:auditoriumFlight(t,job),x,y:v};
+    }else session.summitFlight={p:1};
     if(steering&&light.x>0)job.aim={x:yaw.x,y:pitch.x,light:light.x};
     // nothing to paint while the 3D campus covers all of it
-    const covered=!exit&&t<.3&&window.summitCovered;
+    const covered=!exit&&t<.3&&session.summitCovered;
     if(!covered)engine.paint(job);
     clearTimeout(polish);
     if(k<high&&!settling&&!covered)polish=setTimeout(()=>{
@@ -153,7 +155,7 @@ function auditoriumScene(){
     show.style.transform=show.style.opacity=show.style.pointerEvents='';
     track.style.translate='';
     show.style.removeProperty('--cue');show.style.removeProperty('--bill');
-    window.venueMap.pause(false);t=prevY=-1;settling=false;
+    session.venueMap.pause(false);t=prevY=-1;settling=false;
   }
   return {engine,fit,draw,reset,aim,get opaque(){return t>.093&&!(gridOpen&&t>.77&&exit<.114)},get covers(){return t>.093&&t<.70||t>1.122&&t<1.827},get stageY(){return gridOpen?max(prevY,end):end},get settling(){return settling}};
 }
@@ -935,10 +937,10 @@ function sceneEngine(screen){
   }
   function syncMap(){
     if(!started||preparing||landReady)return;
-    const data=window.venueMap.auditorium();
+    const data=session.venueMap.auditorium();
     if(!data.plate||!data.scene)return;
     const {plate,soil,angle,atlasScale,hall}=data;
-    const atlas={angle,atlasScale,hall,scene:{blocks:data.scene.blocks},paths:{gp:data.paths.gp},woods:window.venueMap.woods};
+    const atlas={angle,atlasScale,hall,scene:{blocks:data.scene.blocks},paths:{gp:data.paths.gp},woods:session.venueMap.woods};
     if(local){
       local.atlas({...atlas,plate,soil});landReady=true;
       if(latest)local.paint(latest);
@@ -981,16 +983,16 @@ function sceneEngine(screen){
     if(mark.complete)logo();
     landReady=false;syncMap();
     if(latest)local.paint(latest);
-    const idle=window.requestIdleCallback?.bind(window)||((fn)=>setTimeout(fn,45));
+    const idle=session.idle;
     idle(()=>local.prepare(),{timeout:2400});
   }
   function warm(){
     if(started)return;
     started=true;
-    if(!official.complete)official.addEventListener('load',emblem,{once:true});
-    window.addEventListener('summit:atlas',syncMap,{once:true});
-    window.addEventListener('summit:woods',()=>{landReady=false;syncMap()});
-    if(!mark.complete)mark.addEventListener('load',logo,{once:true});
+    if(!official.complete)session.listen(official, 'load',emblem,{once:true});
+    session.listen(window, 'summit:atlas',syncMap,{once:true});
+    session.listen(window, 'summit:woods',()=>{landReady=false;syncMap()});
+    if(!mark.complete)session.listen(mark, 'load',logo,{once:true});
     if(!screen.transferControlToOffscreen||!window.Worker||!window.createImageBitmap||!window.OffscreenCanvas){
       fallback();return;
     }
@@ -1010,8 +1012,8 @@ function sceneEngine(screen){
             self.postMessage('painted');
           }
         };`;
-      sourceURL=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
-      thread=new Worker(sourceURL);
+      sourceURL=session.objectURL(new Blob([code],{type:'text/javascript'}));
+      thread=session.worker(sourceURL);
       thread.onerror=fallback;thread.onmessageerror=fallback;
       thread.onmessage=e=>{
         if(e.data==='ready'){release();screen.dataset.renderer='worker'}
@@ -1026,11 +1028,13 @@ function sceneEngine(screen){
       setTimeout(()=>thread?.postMessage({prepare:true}),110);
     }catch{fallback()}
   }
-  const ahead=new IntersectionObserver((entries,observer)=>{
+  const ahead=session.intersection((entries,observer)=>{
     if(!entries.some(e=>e.isIntersecting)||!document.documentElement.classList.contains('depth'))return;
     observer.disconnect();warm();
   },{rootMargin:'650px'});
   for(const id of ['events','speakers','venue'])ahead.observe(document.getElementById(id));
   return {paint,warm,get screen(){return screen},
     reset(){waiting=null;latest=null}};
+}
+Object.assign(session, { auditoriumScene });
 }

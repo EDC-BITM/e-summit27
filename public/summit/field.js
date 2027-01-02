@@ -1,3 +1,5 @@
+export function initField(session) {
+const { createOptics, requestAnimationFrame, createSurface, setTimeout, clearTimeout } = session;
 (() => {
   'use strict';
   const root=document.documentElement, stage=document.querySelector('#hero');
@@ -36,11 +38,11 @@
     portraitKey=key;
     const job=++ticket,img=new Image();
     img.onload=async()=>{
-      if(job!==ticket)return;
+      if(session.signal.aborted||job!==ticket)return;
       if(worker){
         try{
           const bitmap=await createImageBitmap(img);
-          if(job!==ticket||!worker){bitmap.close();return}
+          if(session.signal.aborted||job!==ticket||!worker){bitmap.close();return}
           worker.postMessage({speaker:bitmap,aspect},[bitmap]);
         }catch{useLocal()}
       }else local.speaker(img,aspect);
@@ -62,7 +64,7 @@
     }
   }
   function useLocal(){
-    if(local)return;
+    if(session.signal.aborted||local)return;
     if(worker){
       worker.terminate();worker=null;
       const replacement=canvas.cloneNode(false);
@@ -76,7 +78,7 @@
       useLocal();return;
     }
     try{
-      worker=new Worker('/summit/surface.js');
+      worker=session.worker('/summit/surface.js',{type:'module'});
       worker.onerror=useLocal;
       worker.onmessage=({data})=>{
         if(data==='lost'){useLocal();return}
@@ -164,7 +166,7 @@
         {opacity:1,filter:'blur(0px)',translate:'0 0'}
       ],delay,910,'cubic-bezier(.22,.68,.24,1)');
     }
-    document.querySelectorAll('nav a').forEach((el,i)=>{
+    document.querySelectorAll('.summit-home .mast nav a').forEach((el,i)=>{
       play(el,[{opacity:0,translate:'0 -6px',filter:'blur(5px)'},{opacity:1,translate:'0 0',filter:'blur(0px)'}],2420+55*i,735,'cubic-bezier(.24,.72,.18,1)');
     });
   }
@@ -303,32 +305,32 @@
     else change(false);
     held=null;
   }
-  stage.addEventListener('pointerdown',down);
-  stage.addEventListener('contextmenu',e=>{if(held!==null)e.preventDefault()});
-  window.addEventListener('pointerup',up);
-  window.addEventListener('pointercancel',up);
-  window.addEventListener('blur',()=>{if(held!==null){held=null;clearTimeout(holdTimer);change(false)}});
-  hand.addEventListener('click',e=>{if(e.detail===0)change(!target)});
-  skip.addEventListener('click',finish);
-  document.addEventListener('keydown',e=>{
+  session.listen(stage, 'pointerdown',down);
+  session.listen(stage, 'contextmenu',e=>{if(held!==null)e.preventDefault()});
+  session.listen(window, 'pointerup',up);
+  session.listen(window, 'pointercancel',up);
+  session.listen(window, 'blur',()=>{if(held!==null){held=null;clearTimeout(holdTimer);change(false)}});
+  session.listen(hand, 'click',e=>{if(e.detail===0)change(!target)});
+  session.listen(skip, 'click',finish);
+  session.listen(document, 'keydown',e=>{
     if(opening&&['Enter','Escape','Tab',' '].includes(e.key)){
       if(e.key!=='Tab')e.preventDefault();
       finish();return;
     }
     if(e.key==='Escape'&&target)change(false);
   });
-  logo.addEventListener('click',e=>{
+  session.listen(logo, 'click',e=>{
     if(scrollY>2||reduce.matches||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
     e.preventDefault();
     if(opening){finish();return}
     if(target){change(false);return}
     requestAnimationFrame(now=>openScene(now));
   });
-  stage.addEventListener('pointermove',e=>{
+  session.listen(stage, 'pointermove',e=>{
     if(e.pointerType==='touch'||reduce.matches)return;
     over=true;mx=e.clientX/w*2-1;my=e.clientY/h*2-1;
   });
-  stage.addEventListener('pointerleave',()=>{over=false;mx=my=0});
+  session.listen(stage, 'pointerleave',()=>{over=false;mx=my=0});
   function onScroll(){
     if(scrollY>2&&(opening||root.classList.contains('arriving')))finish();
     const replay=scrollY<=2&&!reduce.matches;
@@ -366,16 +368,17 @@
     if(stage.inert!==inert)stage.inert=inert;
     if(p<1.5)request();
   }
-  window.addEventListener('summit:scroll',event=>exitScene(event.detail));
-  window.addEventListener('scroll',onScroll,{passive:true});
-  new IntersectionObserver(([v])=>{visible=v.isIntersecting;last=0;if(visible)request()}).observe(stage);
-  reduce.addEventListener('change',()=>{
+  session.listen(window, 'summit:scroll',event=>exitScene(event.detail));
+  session.listen(window, 'scroll',onScroll,{passive:true});
+  session.intersection(([v])=>{visible=v.isIntersecting;last=0;if(visible)request()}).observe(stage);
+  session.listen(reduce, 'change',()=>{
     finish();onScroll();dirty=true;request();
   });
-  document.addEventListener('visibilitychange',()=>{last=0;request()});
-  new ResizeObserver(resize).observe(stage);
+  session.listen(document, 'visibilitychange',()=>{last=0;request()});
+  session.resize(resize).observe(stage);
   resize();
   startField();preparePortrait();
-  photo.onload=sample;
+  photo.onload=session.guard(sample);
   photo.src='/summit/assets/panorama.jpg';
 })();
+}

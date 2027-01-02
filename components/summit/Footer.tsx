@@ -1,3 +1,4 @@
+import { TransitionLink } from "@/components/TransitionProvider";
 /* eslint-disable @next/next/no-img-element */
 export function Footer() {
   return (
@@ -19,13 +20,13 @@ export function Footer() {
           role="navigation"
           aria-label="Summit pages"
         >
-          <a href="/events">All events</a>
-          <a href="/buildathon">Build-a-thon</a>
-          <a href="/investor-summit">Investor’s Summit</a>
-          <a href="/speakers">Speakers</a>
-          <a href="/sponsors">Sponsors</a>
-          <a href="/venue">Venue</a>
-          <a href="/contact">Contact</a>
+          <TransitionLink href="/events">All events</TransitionLink>
+          <TransitionLink href="/buildathon">Build-a-thon</TransitionLink>
+          <TransitionLink href="/investor-summit">Investor’s Summit</TransitionLink>
+          <TransitionLink href="/speakers">Speakers</TransitionLink>
+          <TransitionLink href="/sponsors">Sponsors</TransitionLink>
+          <TransitionLink href="/venue">Venue</TransitionLink>
+          <TransitionLink href="/contact">Contact</TransitionLink>
         </div>
         <div className="foot mono">
           <span>© 2027 EDC BIT Mesra</span>

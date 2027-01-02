@@ -1,9 +1,6 @@
 export type CurtainPhase = "idle" | "exit" | "enter";
 
 export const WIPE_MS = 700;
-export const PENDING_ENTER_STORAGE_KEY = "esummit-pt-enter";
-const PENDING_ENTER_TTL_MS = 5000;
-
 export const CURVED_WIPE_VIEWBOX = "0 0 1000 1000";
 export const CLOSED_MAIN_PATH =
   "M -4 1004 L -4 -4 C 260 -4 740 -4 1004 -4 L 1004 1004 Z";
@@ -15,21 +12,11 @@ export const TOP_RIM_PATH = "M -4 -4 C 260 -4 740 -4 1004 -4";
 const STATIC_ASSET_RE =
   /\.(?:pdf|ics|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|glb|gltf|mp4|webm|json|xml|txt)(?:[?#].*)?$/i;
 
-export const CURVED_WIPE_PREPAINT_SCRIPT = `try {
-  var arrival = JSON.parse(sessionStorage.getItem("${PENDING_ENTER_STORAGE_KEY}"));
-  if (arrival && arrival.targetPath === location.pathname &&
-      Date.now() - arrival.ts < ${PENDING_ENTER_TTL_MS} &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.documentElement.classList.add("pt-pre-enter");
-    setTimeout(function(){document.documentElement.classList.remove("pt-pre-enter")}, 4000);
-  }
-} catch {}`;
-
 // Check on the next frame so child effects cannot race the router's commit.
 export function afterPageReveal(start: () => void) {
   let frame = requestAnimationFrame(check);
   function check() {
-    if (document.documentElement.matches(".pt-pre-enter, .pt-leave, .pt-enter")) {
+    if (document.documentElement.matches(".pt-leave, .pt-enter")) {
       frame = requestAnimationFrame(check);
     } else {
       start();
@@ -93,30 +80,6 @@ export function prefersReducedMotion(): boolean {
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
-}
-
-export function markPendingCurvedEnter(targetPath: string): void {
-  try {
-    sessionStorage.setItem(
-      PENDING_ENTER_STORAGE_KEY,
-      JSON.stringify({ targetPath, ts: Date.now() })
-    );
-  } catch {
-    // Ignore storage restrictions in private browsing modes.
-  }
-}
-
-export function consumePendingCurvedEnter(): boolean {
-  try {
-    const raw = sessionStorage.getItem(PENDING_ENTER_STORAGE_KEY);
-    if (!raw) return false;
-    sessionStorage.removeItem(PENDING_ENTER_STORAGE_KEY);
-    const parsed = JSON.parse(raw) as { ts?: number; targetPath?: string } | null;
-    if (!parsed || typeof parsed.ts !== "number") return false;
-    return parsed.targetPath === location.pathname && Date.now() - parsed.ts < PENDING_ENTER_TTL_MS;
-  } catch {
-    return false;
-  }
 }
 
 function solveCubicBezier(

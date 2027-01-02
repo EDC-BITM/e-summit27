@@ -1,3 +1,4 @@
+import { TransitionLink } from "@/components/TransitionProvider";
 import { EdcBrand } from "@/components/layout/EdcBrand";
 export function Masthead() {
   return (
@@ -11,10 +12,10 @@ export function Masthead() {
         </a>
         <nav id="nav" aria-label="Primary navigation">
           <a href="#home">Home</a>
-          <a href="/events" data-section="events">Events</a>
-          <a href="/speakers" data-section="speakers">Speakers</a>
-          <a href="/venue" data-section="venue">Venue</a>
-          <a href="/contact" data-section="contact">Contact</a>
+          <TransitionLink href="/events" data-section="events">Events</TransitionLink>
+          <TransitionLink href="/speakers" data-section="speakers">Speakers</TransitionLink>
+          <TransitionLink href="/venue" data-section="venue">Venue</TransitionLink>
+          <TransitionLink href="/contact" data-section="contact">Contact</TransitionLink>
         </nav>
         <div className="header-ops">
           <button

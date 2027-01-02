@@ -1,3 +1,4 @@
+export function initOptics(session) {
 /* The foreground has its own focal plane. Large, out-of-focus points are
    drawn from small, precomputed textures rather than a full-screen blur. */
 'use strict';
@@ -8,7 +9,7 @@ const edcSamples=(async()=>{
   let rgba;
   try{
     if(image.decode)await image.decode();
-    else if(!image.complete)await new Promise(resolve=>image.addEventListener('load',resolve,{once:true}));
+    else if(!image.complete)await new Promise(resolve=>session.listen(image, 'load',resolve,{once:true}));
     const sample=document.createElement('canvas');
     sample.width=sample.height=n;
     const ctx=sample.getContext('2d',{willReadFrequently:true});
@@ -230,8 +231,8 @@ function createOptics(canvas){
     const code=opticsPainter.toString()+'\n'+
       'let view;self.onmessage=({data:d})=>{if(d.canvas){view=opticsPainter(d.canvas);self.postMessage("ready");return}'+
       'if(d.targets){view.signature(d.targets);return}view.resize(...d.size);view.draw(...d.pose);self.postMessage("done")}';
-    url=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
-    worker=new Worker(url);
+    url=session.objectURL(new Blob([code],{type:'text/javascript'}));
+    worker=session.worker(url);
     worker.onmessage=({data})=>{
       if(data==='ready'){canvas.dataset.renderer='worker';release();return}
       painting=false;flush();
@@ -249,4 +250,6 @@ function createOptics(canvas){
     resize(w,h){size=[w,h,window.devicePixelRatio||1];if(local)local.resize(...size)},
     draw(...pose){if(local)local.draw(...pose);else{latest=pose;flush()}}
   };
+}
+Object.assign(session, { createOptics });
 }

@@ -57,6 +57,8 @@ export function SiteNavbar() {
     };
   }, [isOpen]);
 
+  if (pathname === "/") return null;
+
   return (
     <header
       ref={headerRef}

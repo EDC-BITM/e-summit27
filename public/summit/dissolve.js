@@ -1,3 +1,5 @@
+export function initDissolve(session) {
+const { requestAnimationFrame } = session;
 /* Disintegrate the original transparent wordmark in place. Every fleck follows
    the same path in reverse, with its final brightness sampled from the concert hall it lands in. */
 (()=>{
@@ -70,7 +72,7 @@
     }
     prev=-1;request();
   }
-  image.onload=sample;
+  image.onload=session.guard(sample);
   function draw(p){
     const W=canvas.width,H=canvas.height,buf=frame.data;
     buf.fill(0);
@@ -116,11 +118,12 @@
     if(active)draw(p);
   }
   function request(){if(!queued)queued=requestAnimationFrame(render)}
-  addEventListener('scroll',request,{passive:true});
-  addEventListener('resize',measure);
-  logo.addEventListener('load',measure);
-  document.fonts.ready.then(measure);
-  reduce.addEventListener('change',()=>{measure();request()});
-  new ResizeObserver(measure).observe(hero);
+  session.listen(window, 'scroll',request,{passive:true});
+  session.listen(window, 'resize',measure);
+  session.listen(logo, 'load',measure);
+  document.fonts.ready.then(session.guard(measure));
+  session.listen(reduce, 'change',()=>{measure();request()});
+  session.resize(measure).observe(hero);
   measure();
 })();
+}

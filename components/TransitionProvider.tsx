@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, {
   createContext,
   useCallback,
@@ -10,7 +11,6 @@ import React, {
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  markPendingCurvedEnter,
   normalizeAppHref,
   prefersReducedMotion,
   shouldInterceptAnchor,
@@ -118,17 +118,10 @@ export function TransitionProvider({ children }: { children: React.ReactNode }) 
         return;
       }
 
-      if (targetPath !== "/") router.prefetch(href);
+      router.prefetch(href);
       pendingRef.current = targetPath;
       startExit(
         () => {
-          if (targetPath === "/") {
-            // Crossing back to Pages Router `/` triggers a document navigation.
-            markPendingCurvedEnter(targetPath);
-            pendingRef.current = null;
-            window.location.assign(href);
-            return;
-          }
           router.push(href, { scroll: false });
         },
         () => {
@@ -196,26 +189,17 @@ export function TransitionLink({
 }: TransitionLinkProps) {
   const { navigate } = usePageTransition();
 
-  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    onClick?.(e);
-    if (e.defaultPrevented) return;
-    if (
-      e.button !== 0 ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.shiftKey ||
-      e.altKey ||
-      !shouldInterceptAnchor(e.currentTarget, href)
-    ) {
-      return;
-    }
-    e.preventDefault();
-    navigate(href);
-  };
-
   return (
-    <a href={href} onClick={handleClick} {...rest}>
+    <Link
+      {...rest}
+      href={href}
+      onClick={onClick}
+      onNavigate={(event) => {
+        event.preventDefault();
+        navigate(href);
+      }}
+    >
       {children}
-    </a>
+    </Link>
   );
 }

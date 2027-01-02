@@ -1,7 +1,8 @@
+export function initGround(session) {
 /* The campus of the event map, standing up. After the last date the camera drops
    from the 7 to street level, looks up, and rises again until it sees exactly what
    the interactive map draws. five.js owns the canvas; this adds the ground to it. */
-window.summitGround=(g,program)=>{
+session.summitGround=(g,program)=>{
   const {sin,cos,min,max,PI}=Math;
   const clamp=(x,a=0,b=1)=>min(b,max(a,x)),mix=(a,b,t)=>a+(b-a)*t;
   const ease=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
@@ -474,3 +475,4 @@ void main(){
   }
   return {build,camera,hang,draw,flat,follow,get ready(){return ready}};
 };
+}

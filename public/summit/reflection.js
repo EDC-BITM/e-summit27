@@ -1,3 +1,5 @@
+export function initReflection(session) {
+const { setTimeout } = session;
 /* Only the light that would hit the glass is visible. The two reflections
    share the hero's colour, and move at different depths behind the page. */
 function makeReflection(layer){
@@ -906,4 +908,6 @@ function makeWorld(){
     prepare(){nightLights();mapEarth();buildRibbons();castSurface(true)},
     draw(g,job,steady){width=job.W;height=job.H;globe(g,job.exit,job.foot,job,steady)}
   };
+}
+Object.assign(session, { makeWorld, makeReflection });
 }

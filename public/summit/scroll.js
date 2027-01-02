@@ -1,3 +1,5 @@
+export function initScroll(session) {
+const { requestAnimationFrame, auditoriumScene, summitStories, makeReflection, cancelAnimationFrame } = session;
 /* One continuous, reversible camera track for the E-Summit homepage.
    Scroll input and anchor navigation always remain with the browser. */
 (() => {
@@ -74,18 +76,18 @@
     lastT=-1;
     // From the last date to the open map. The number's camera needs to know where the map will be.
     // Without room for that (a direct link, say) the map simply has the campus behind it.
-    window.summitDescent={landing,from:top(events)-h,to:end-h*.2,end,over,x:mx,y:my-end};
+    session.summitDescent={landing,from:top(events)-h,to:end-h*.2,end,over,x:mx,y:my-end};
     hall.fit({w,h,top,events,stage,guide,panel,mx,my,end,over,seam,budget});
   }
   let travel=-1,lastScroll=-1;
   function shot(dt,initial){
     const {start,end}=geometry;
-    const down=window.summitDescent;
+    const down=session.summitDescent;
     if(down?.landing){
       // The number's canvas lies over the whole frame and hands it over by fading.
       const v=clamp((y-down.from)/(down.to-down.from)),open=v>.9,shown=smooth(.80,.97,v);
       travel=-1;
-      if(y<=end)window.venueMap?.pause(v<.7);
+      if(y<=end)session.venueMap?.pause(v<.7);
       panel.style.opacity=panel.style.transform='';
       guide.style.removeProperty('--controls');guide.style.removeProperty('--light');
       guide.classList.toggle('flying',!open);
@@ -131,7 +133,7 @@
     guide.classList.remove('flying');
     frameOfEvents.style.pointerEvents=frameOfEvents.style.translate=frameOfEvents.style.opacity='';
     frameOfEvents.style.removeProperty('--pin');
-    window.venueMap?.fly(null);
+    session.venueMap?.fly(null);
     hall.reset();
   }
   function measure(){
@@ -154,7 +156,7 @@
     }
     // Finish measurements before touching backing stores or rail styles.
     stories.fit(top);
-    window.summitNav?.measure();
+    session.summitNav?.measure();
     plan();
     if(motion)motion.resize(w,h);
     for(const line of headlines)line.pose=null;
@@ -229,7 +231,7 @@
     let transform='';
     if(kind==='gallery'){
       const phase=-smooth(.36,-.39,u);
-      window.summitGallery?.setDepth(phase);
+      session.summitGallery?.setDepth(phase);
       return;
     }else if(kind==='answer'){
       // Keep the native summary and the answer animation independent.
@@ -322,9 +324,9 @@
   let flight=null;
   function interrupt(){flight=null}
   for(const event of ['pointerdown','wheel','touchstart','keydown','resize','hashchange','pagehide']){
-    window.addEventListener(event,interrupt,{passive:true,capture:true});
+    session.listen(window, event,interrupt,{passive:true,capture:true});
   }
-  window.summitNav.flyToEvent=distance=>{
+  session.summitNav.flyToEvent=distance=>{
     if(!enabled||document.hidden||reduced.matches)return false;
     const from=window.scrollY;
     flight={from,distance,elapsed:0,lastY:from,duration:min(1.36,.72+.137*abs(distance)/max(1,h))};
@@ -397,7 +399,7 @@
     else previous=0;
   }
 
-  const size=new ResizeObserver(invalidate);
+  const size=session.resize(invalidate);
   function start(){
     if(enabled||reduced.matches)return;
     enabled=true;
@@ -416,7 +418,7 @@
     root.classList.remove('depth');
     stories.reset();
     clearPassage();
-    window.summitGallery?.setDepth(0);
+    session.summitGallery?.setDepth(0);
 
     for(const {el,holder,old,oldHolderLabel} of headlines){
       el.replaceChildren(...old);
@@ -431,12 +433,12 @@
     window.dispatchEvent(new CustomEvent('summit:scroll',{detail:{offset:0}}));
     previous=velocity=0;
   }
-  window.addEventListener('resize',invalidate);
-  window.addEventListener('scroll',schedule,{passive:true});
-  window.addEventListener('pageshow',invalidate);
-  window.addEventListener('summit:atlas',invalidate);
-  window.addEventListener('summit:layout',invalidate);
-  window.addEventListener('pointermove',event=>{
+  session.listen(window, 'resize',invalidate);
+  session.listen(window, 'scroll',schedule,{passive:true});
+  session.listen(window, 'pageshow',invalidate);
+  session.listen(window, 'summit:atlas',invalidate);
+  session.listen(window, 'summit:layout',invalidate);
+  session.listen(window, 'pointermove',event=>{
     if(!enabled||!w||!h)return;
     if(event.pointerType==='touch'){if(hall.aim(null))schedule();return}
     if(hall.aim(event.clientX,event.clientY))schedule();
@@ -448,25 +450,26 @@
     if(!enabled)return;
     mouseX=mouseY=0;hall.aim(null);wake();
   }
-  document.addEventListener('pointerleave',releasePointer);
-  document.addEventListener('pointercancel',releasePointer);
-  window.addEventListener('blur',releasePointer);
-  document.addEventListener('focusin',e=>{
+  session.listen(document, 'pointerleave',releasePointer);
+  session.listen(document, 'pointercancel',releasePointer);
+  session.listen(window, 'blur',releasePointer);
+  session.listen(document, 'focusin',e=>{
     lastFocus=e.target;wake();
     // Tabbing into the events while the camera is still above them goes straight to the open map.
-    const down=window.summitDescent;
+    const down=session.summitDescent;
     if(down?.landing&&scrollY<down.to-1&&frameOfEvents.contains(e.target)&&e.target.matches(':focus-visible'))window.scrollTo({top:geometry.end,behavior:'instant'});
   });
-  document.addEventListener('focusout',()=>{lastFocus=null;wake()});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden){interrupt();releasePointer()}previous=0;schedule()});
-  document.addEventListener('toggle',invalidate,true);
-  document.addEventListener('click',e=>{
+  session.listen(document, 'focusout',()=>{lastFocus=null;wake()});
+  session.listen(document, 'visibilitychange',()=>{if(document.hidden){interrupt();releasePointer()}previous=0;schedule()});
+  session.listen(document, 'toggle',invalidate,true);
+  session.listen(document, 'click',e=>{
     if(!enabled)return;
     if(e.target.closest('.filters,.more')){
       invalidate();
     }
   });
-  document.fonts.ready.then(invalidate);
-  reduced.addEventListener('change',()=>reduced.matches?stop():start());
+  document.fonts.ready.then(session.guard(invalidate));
+  session.listen(reduced, 'change',()=>reduced.matches?stop():start());
   start();
 })();
+}

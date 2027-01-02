@@ -1,8 +1,10 @@
+export function initFive(session) {
+const { setTimeout, fetch } = session;
 /* The three dates as amber crystal numerals: the "Crystal 5", "6" and "7" studies,
    standing one behind another in one space. The crystals of the night scene settle
    into the first; the camera then goes through the gap in the 5 to the 6, and
    through the 6 to the 7. chapters.js drives it. */
-window.summitFive=(()=>{
+session.summitFive=(()=>{
   const FIVE='M99 65H412V166H174L159 284C275 214 442 273 442 445C442 571 357 636 248 636C132 636 65 560 56 439H146C156 505 191 541 248 541C311 541 339 501 339 446C339 350 232 322 147 382L60 382Z';
   const OUTLINES=[FIVE,
     'M424 203 C410 111 350 65 263 65 C124 65 51 178 51 369 C51 546 117 636 249 636 C368 636 445 559 445 440 C445 330 375 260 274 260 C221 260 181 278 151 313 C157 210 194 157 259 157 C297 157 318 175 329 211 Z M161 445 C161 387 196 349 248 349 C304 349 341 388 341 445 C341 504 305 544 250 544 C196 544 161 504 161 445 Z',
@@ -306,8 +308,9 @@ pen.putImageData(mask,0,0)
     if(!c||navigator.connection?.saveData||navigator.deviceMemory<3||!window.DecompressionStream){state='off';return}
     try{
       g=c.getContext('webgl2',{alpha:true,antialias:false});
+      session.trackGL(g);
       if(!g){state='off';return}
-      c.addEventListener('webglcontextlost',e=>{e.preventDefault();state='off';show(0)});
+      session.listen(c, 'webglcontextlost',e=>{e.preventDefault();state='off';show(0)});
       mineralMap();
       flightMap=g.createTexture();
       g.activeTexture(g.TEXTURE4);g.bindTexture(g.TEXTURE_2D,flightMap);
@@ -349,23 +352,23 @@ void main(){
       size();draw();g.flush();
       grab();
       state='ready';
-      for(const n of numerals.slice(1))await bring(n).catch(error=>console.warn('Crystal numeral unavailable',error));
+      for(const n of numerals.slice(1))await bring(n).catch(error=>!session.signal.aborted&&console.warn('Crystal numeral unavailable',error));
       // the event map's own ground and buildings, once it has drawn them
       for(let i=0;i<120&&state==='ready';i++){
-        const source=window.venueMap?.auditorium();
+        const source=session.venueMap?.auditorium();
         if(source?.soil&&source.scene){
-          const made=window.summitGround(g,program);
+          const made=session.summitGround(g,program);
           await made.build(source);ground=made;await keepsake().catch(()=>{});break;
         }
         await rest(500);
       }
-    }catch(error){console.warn('Crystal numeral unavailable',error);state='off';show(0)}
+    }catch(error){if(session.signal.aborted)return;console.warn('Crystal numeral unavailable',error);state='off';show(0)}
   }
 
   // One picture of the whole campus and its forest, for the flight to the auditorium that follows the map.
   async function keepsake(){
-    box=document.querySelector('.map-view'),frame=document.querySelector('.events-frame');
-    const base=window.venueMap.auditorium().base,a=box.getBoundingClientRect(),b=frame.getBoundingClientRect();
+    const box=document.querySelector('.map-view'),frame=document.querySelector('.events-frame');
+    const base=session.venueMap.auditorium().base,a=box.getBoundingClientRect(),b=frame.getBoundingClientRect();
     const cx=a.left+a.width/2,cy=a.top-b.top+a.height/2,pad=130;
     const left=cx/base+pad,right=(innerWidth-cx)/base+pad,above=cy/base+pad,below=(innerHeight*1.6-cy)/base+pad;
     const wide=left+right,high=above+below,px=Math.min(base*c.width/innerWidth,g.getParameter(g.MAX_TEXTURE_SIZE)/Math.max(wide,high),Math.sqrt(6e6/(wide*high)));
@@ -397,7 +400,7 @@ void main(){
     tex.forEach((t,i)=>{g.activeTexture(g.TEXTURE0+i);g.bindTexture(g.TEXTURE_2D,t)});
     held='';
     const image=await createImageBitmap(new ImageData(bits,w,h),{imageOrientation:'flipY'});
-    window.venueMap.woods={image,x,y,scale:px};
+    session.venueMap.woods={image,x,y,scale:px};
     window.dispatchEvent(new Event('summit:woods'));
   }
 
@@ -461,19 +464,19 @@ void main(){
   function grab(){
     const pad=document.querySelector('.days__pin');
     if(!pad)return;
-    pad.addEventListener('pointerdown',e=>{
+    session.listen(pad, 'pointerdown',e=>{
       if(alpha<.9||free<.9||e.button||e.target.closest('a,li'))return;
       dragging=[e.pointerId,e.clientX,e.clientY];pad.setPointerCapture(e.pointerId);
       if(e.pointerType==='mouse')e.preventDefault();
     });
-    pad.addEventListener('pointermove',e=>{
+    session.listen(pad, 'pointermove',e=>{
       if(!dragging||dragging[0]!==e.pointerId)return;
       spun+=(e.clientX-dragging[1])*.008;
       tipped=clamp(tipped+(e.clientY-dragging[2])*.006,-.7,.7);
       dragging=[e.pointerId,e.clientX,e.clientY];rested=0;
     });
     const drop=()=>{dragging=null};
-    for(const type of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(type,drop);
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])session.listen(pad, type,drop);
   }
 
   function govern(dt){
@@ -523,3 +526,4 @@ void main(){
     }
   };
 })();
+}
