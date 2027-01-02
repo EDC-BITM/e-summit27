@@ -7,7 +7,7 @@ export function Masthead() {
         Skip to summit details
       </a>
       <header className="mast">
-        <a href="#home" className="brand" aria-label="Entrepreneurship Development Cell, BIT Mesra, home">
+        <a href="#home" className="brand" aria-label="EDC BIT Mesra, Entrepreneurship Development Cell, home">
           <EdcBrand />
         </a>
         <nav id="nav" aria-label="Primary navigation">

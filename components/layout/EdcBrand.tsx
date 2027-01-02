@@ -14,7 +14,7 @@ export function EdcBrand() {
         draggable={false}
       />
       <span>
-        <strong>Entrepreneurship Development Cell</strong>
+        <strong>EDC</strong>
         <small>BIT Mesra</small>
       </span>
     </div>

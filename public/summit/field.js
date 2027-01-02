@@ -1,5 +1,5 @@
 export function initField(session) {
-const { createOptics, requestAnimationFrame, createSurface, setTimeout, clearTimeout } = session;
+const { createOptics, edcSamples, requestAnimationFrame, createSurface, setTimeout, clearTimeout } = session;
 (() => {
   'use strict';
   const root=document.documentElement, stage=document.querySelector('#hero');
@@ -170,6 +170,16 @@ const { createOptics, requestAnimationFrame, createSurface, setTimeout, clearTim
       play(el,[{opacity:0,translate:'0 -6px',filter:'blur(5px)'},{opacity:1,translate:'0 0',filter:'blur(0px)'}],2420+55*i,735,'cubic-bezier(.24,.72,.18,1)');
     });
   }
+  // The intro's clock starts once the page's scripts have run, its artwork is decoded
+  // and frames arrive on time. Otherwise its first moments are lost in one long frame.
+  let waitingSince=0,lastWait=0,quick=0,decoded=false;
+  Promise.allSettled([art.decode?.(),edcSamples]).then(()=>{decoded=true});
+  function settled(now){
+    if(!waitingSince)waitingSince=now;
+    quick=lastWait&&now-lastWait<34?quick+1:0;
+    lastWait=now;
+    return session.summitReady&&decoded&&quick>2||now-waitingSince>1500;
+  }
   function openScene(now){
     if(opening||reduce.matches||scrollY>2||!Element.prototype.animate)return;
     opening=true;started=now;elapsed=0;
@@ -220,7 +230,11 @@ const { createOptics, requestAnimationFrame, createSurface, setTimeout, clearTim
     }
     if(root.classList.contains('arriving')){
       if(scrollY>2||reduce.matches)finish();
-      else openScene(now);
+      else if(settled(now))openScene(now);
+      else{
+        if(dirty||!ready)renderField(0);
+        request();return;
+      }
     }
     if(opening){
       elapsed=(now-started)*.001;
@@ -334,7 +348,7 @@ const { createOptics, requestAnimationFrame, createSurface, setTimeout, clearTim
   function onScroll(){
     if(scrollY>2&&(opening||root.classList.contains('arriving')))finish();
     const replay=scrollY<=2&&!reduce.matches;
-    const description=replay?'Entrepreneurship Development Cell, BIT Mesra, replay intro':'Entrepreneurship Development Cell, BIT Mesra, home';
+    const description=replay?'EDC BIT Mesra, Entrepreneurship Development Cell, replay intro':'EDC BIT Mesra, Entrepreneurship Development Cell, home';
     if(logo.getAttribute('aria-label')!==description)logo.setAttribute('aria-label',description);
     const title=replay?'Replay intro':'Home';
     if(logo.title!==title)logo.title=title;

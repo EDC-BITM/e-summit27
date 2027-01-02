@@ -1632,7 +1632,7 @@ ${PF}`], gem: [GV, GF], phone: [HV, HF], screen: [SV, SF], back: [SV, BF], edge:
                   flights[4 * home + 2] = growth;
                   flights[4 * home + 3] = 1;
                   // a stone with nothing to hand over to stays whole until it lands
-                  if (!window.summitFive.owned[home]) growth = sm(join, .95, 1);
+                  if (!session.summitFive.owned[home]) growth = sm(join, .95, 1);
                 }
                 if (growth < 1) {
                   const m = gAt + nG++ * 8;
@@ -5469,7 +5469,18 @@ ${view[0]} x ${view[1]}`;
   }
 
 const LAST=17,clamp2=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),sm2=v=>{const x=clamp2(v);return x*x*(3-2*x)},jump=top=>scrollTo({top,behavior:'instant'});
-const siteFetch=(...args)=>fetch(...args);
+// Files asked for during the intro are kept here until the scene that needs them is built.
+const held=new Map();
+const siteFetch=(url,...rest)=>{const got=held.get(url);held.delete(url);return got||fetch(url,...rest)};
+function fetchAhead(){
+ const pin=crowd.querySelector('[data-night-gl]'),t=isTall(pin.clientWidth/pin.clientHeight),T=t?'-tall':'';
+ const files=['people.json','people.pack.gz','plate.webp',...['d2298','d0151','city','d0170','d1216','d2302'].map(k=>'m-'+k+T+'.webp'),
+ ...(t?[]:['d0184','d1229','d2376','d0192','d1222','d1248','d1233','d0155']).map(k=>'s-'+k+'.webp')].map(f=>'/summit/assets/night/'+f);
+ for(const url of [...files,'/summit/assets/hero/logo-2400.webp']){
+ const got=fetch(url,{priority:'low'}).then(async r=>r.ok?new Response(await r.blob(),{headers:r.headers}):r);
+ got.catch(()=>{});held.set(url,got);
+ }
+}
 const root=document.documentElement, get=s=>document.querySelector(s);
 const canvas=get('[data-stage]'),crowd=get('.night');
 const days=[...document.querySelectorAll('[data-day]')],stones=[...document.querySelectorAll('[data-stone-link]')];
@@ -5578,6 +5589,8 @@ async function start(){
  init_stage();
  root.classList.add('gl','chapter-open');
  session.listen(canvas, 'webglcontextlost',()=>fallback());
+ // Building the scenes takes the whole machine for a moment: download now, build once the intro is over.
+ if(root.classList.contains('arriving')){fetchAhead();await window.summitSettled?.();if(stopped)return}
  const timer=setTimeout(()=>{if(!stage)fallback()},16000);
  try{
  const s=await createStage(canvas,{small:narrow.matches,intro:false,seen});

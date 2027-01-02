@@ -65,7 +65,7 @@ export function SiteNavbar() {
       ref={headerRef}
       className={`site-mast${isScrolled ? " is-scrolled" : ""}${isOpen ? " is-open" : ""}`}
     >
-      <TransitionLink href="/" className="site-mast__brand" aria-label="Entrepreneurship Development Cell, BIT Mesra, home">
+      <TransitionLink href="/" className="site-mast__brand" aria-label="EDC BIT Mesra, Entrepreneurship Development Cell, home">
         <EdcBrand />
       </TransitionLink>
 
